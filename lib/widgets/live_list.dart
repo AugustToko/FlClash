@@ -76,6 +76,7 @@ class LiveListController<T> {
   bool _isDisposed = false;
   bool _isRefreshing = false;
   bool _refreshQueued = false;
+  Completer<void>? _refreshCompleter;
   final ListEquality<T> _equals = ListEquality<T>();
 
   List<T> get visibleItems {
@@ -123,18 +124,33 @@ class LiveListController<T> {
     if (_isDisposed || onRefresh == null) return;
     if (_isRefreshing) {
       _refreshQueued = true;
-      return;
+      return _refreshCompleter?.future ?? Future.value();
     }
     _isRefreshing = true;
+    final completer = Completer<void>();
+    _refreshCompleter = completer;
     try {
       do {
         _refreshQueued = false;
         final items = await onRefresh!();
-        if (_isDisposed) return;
-        setItems(items);
+        if (!_isDisposed) {
+          setItems(items);
+        }
       } while (_refreshQueued && !_isDisposed);
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+      return completer.future;
+    } catch (error, stackTrace) {
+      if (!completer.isCompleted) {
+        completer.completeError(error, stackTrace);
+      }
+      rethrow;
     } finally {
       _isRefreshing = false;
+      if (identical(_refreshCompleter, completer)) {
+        _refreshCompleter = null;
+      }
     }
   }
 

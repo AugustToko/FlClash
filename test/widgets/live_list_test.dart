@@ -169,6 +169,41 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40));
   });
 
+  testWidgets('queued refresh waits for the final refresh cycle', (
+    tester,
+  ) async {
+    var refreshCount = 0;
+
+    final controller = LiveListController<String>(
+      matches: (item, keywords, lowerQuery) => true,
+      onRefresh: () async {
+        refreshCount += 1;
+        final current = refreshCount;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return ['item-$current'];
+      },
+    );
+
+    final first = controller.refresh();
+    await tester.pump(const Duration(milliseconds: 5));
+    var secondCompleted = false;
+    final second = controller.refresh().then((_) {
+      secondCompleted = true;
+    });
+
+    await tester.pump();
+    expect(secondCompleted, isFalse);
+
+    await tester.pump(const Duration(milliseconds: 40));
+
+    expect(refreshCount, 2);
+    expect(controller.state.value.items, const ['item-2']);
+
+    await first;
+    await second;
+    controller.dispose();
+  });
+
   testWidgets('LiveListScaffold.realtime applies shared realtime chrome', (
     tester,
   ) async {
