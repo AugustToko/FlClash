@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:collection/collection.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/live_list_filters.dart';
@@ -15,7 +14,6 @@ void main() {
       'applies throttled items, query, keywords, and auto-scroll state',
       () async {
         final controller = LiveListController<String>(
-          equals: const ListEquality<String>().equals,
           matches: (item, keywords, lowerQuery) {
             final normalized = item.toLowerCase();
             return keywords.every(normalized.contains) &&
@@ -213,5 +211,13 @@ void main() {
     expect(source.contains('abstract class TrackerInfosState'), isFalse);
     expect(generated.contains('mixin _\$LogsState'), isFalse);
     expect(generated.contains('mixin _\$TrackerInfosState'), isFalse);
+  });
+
+  test('legacy custom live list equality hook is removed', () async {
+    final source = await File('lib/widgets/live_list.dart').readAsString();
+
+    expect(source.contains('typedef LiveListEquals'), isFalse);
+    expect(source.contains('this.equals'), isFalse);
+    expect(source.contains('final LiveListEquals<T>? equals;'), isFalse);
   });
 }

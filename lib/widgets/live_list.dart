@@ -12,7 +12,6 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 typedef LiveListMatches<T> =
     bool Function(T item, List<String> keywords, String lowerQuery);
 
-typedef LiveListEquals<T> = bool Function(List<T> previous, List<T> next);
 typedef LiveListItemBuilder<T> = Widget Function(BuildContext context, T item);
 typedef LiveListSeparatorBuilder = Widget Function(BuildContext context);
 typedef LiveListWrapperBuilder =
@@ -56,7 +55,6 @@ class LiveListState<T> {
 class LiveListController<T> {
   LiveListController({
     required this.matches,
-    this.equals,
     this.onRefresh,
     this.pollInterval,
     this.throttleDuration = const Duration(milliseconds: 300),
@@ -67,7 +65,6 @@ class LiveListController<T> {
        );
 
   final LiveListMatches<T> matches;
-  final LiveListEquals<T>? equals;
   final LiveListRefresh<T>? onRefresh;
   final Duration? pollInterval;
   final Duration throttleDuration;
@@ -79,7 +76,7 @@ class LiveListController<T> {
   bool _isDisposed = false;
   bool _isRefreshing = false;
   bool _refreshQueued = false;
-  late final LiveListEquals<T> _equals = equals ?? ListEquality<T>().equals;
+  final ListEquality<T> _equals = ListEquality<T>();
 
   List<T> get visibleItems {
     final current = state.value;
@@ -91,7 +88,7 @@ class LiveListController<T> {
 
   void setItems(List<T> items, {bool throttled = false}) {
     if (_isDisposed) return;
-    if (_equals(state.value.items, items)) {
+    if (_equals.equals(state.value.items, items)) {
       return;
     }
     if (!throttled) {
