@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'item.dart';
-import '../live_list_filters.dart';
 
 class RequestsView extends ConsumerStatefulWidget {
   const RequestsView({super.key});

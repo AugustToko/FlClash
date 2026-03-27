@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/common/live_list_filters.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/views/live_list_filters.dart';
 import 'package:fl_clash/widgets/fade_box.dart';
 import 'package:fl_clash/widgets/live_list.dart';
 import 'package:flutter/material.dart';
@@ -219,5 +219,10 @@ void main() {
     expect(source.contains('typedef LiveListEquals'), isFalse);
     expect(source.contains('this.equals'), isFalse);
     expect(source.contains('final LiveListEquals<T>? equals;'), isFalse);
+  });
+
+  test('live list filters live under common instead of views', () async {
+    expect(await File('lib/common/live_list_filters.dart').exists(), isTrue);
+    expect(await File('lib/views/live_list_filters.dart').exists(), isFalse);
   });
 }
