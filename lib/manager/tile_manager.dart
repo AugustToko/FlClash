@@ -29,7 +29,7 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
     if (isStart && coreController.isCompleted) {
       return;
     }
-    appController.updateStatus(true);
+    await appController.updateStatus(true);
     app?.tip(appLocalizations.startVpn);
     super.onStart();
   }
@@ -39,7 +39,7 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
     if (!isStart) {
       return;
     }
-    appController.updateStatus(false);
+    await appController.updateStatus(false);
     app?.tip(appLocalizations.stopVpn);
     super.onStop();
   }
