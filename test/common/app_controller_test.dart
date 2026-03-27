@@ -67,4 +67,10 @@ void main() {
       isTrue,
     );
   });
+
+  test('tools disclaimer action awaits exit handling', () async {
+    final toolsView = await File('lib/views/tools.dart').readAsString();
+
+    expect(toolsView.contains('await appController.handleExit();'), isTrue);
+  });
 }
