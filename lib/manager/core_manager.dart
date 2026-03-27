@@ -46,11 +46,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(appSettingProvider.select((state) => state.openLogs), (
       prev,
       next,
-    ) {
+    ) async {
       if (next) {
-        coreController.startLog();
+        await coreController.startLog();
       } else {
-        coreController.stopLog();
+        await coreController.stopLog();
       }
     }, fireImmediately: true);
   }

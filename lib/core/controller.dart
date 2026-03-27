@@ -248,12 +248,12 @@ class CoreController {
     _interface.resetTraffic();
   }
 
-  void startLog() {
-    _interface.startLog();
+  Future<void> startLog() async {
+    await _interface.startLog();
   }
 
-  void stopLog() {
-    _interface.stopLog();
+  Future<void> stopLog() async {
+    await _interface.stopLog();
   }
 
   Future<void> requestGc() async {

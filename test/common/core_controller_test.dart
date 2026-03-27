@@ -17,6 +17,14 @@ void main() {
     expect(resetConnections, isA<Function>());
   });
 
+  test('log control methods are awaitable futures', () {
+    final Future<void> Function() startLog = coreController.startLog;
+    final Future<void> Function() stopLog = coreController.stopLog;
+
+    expect(startLog, isA<Function>());
+    expect(stopLog, isA<Function>());
+  });
+
   test(
     'connection control callers await side effects before continuing',
     () async {
@@ -48,5 +56,14 @@ void main() {
     final developerView = await File('lib/views/developer.dart').readAsString();
 
     expect(developerView.contains('await coreController.crash();'), isTrue);
+  });
+
+  test('core manager awaits log start and stop side effects', () async {
+    final coreManager = await File(
+      'lib/manager/core_manager.dart',
+    ).readAsString();
+
+    expect(coreManager.contains('await coreController.startLog();'), isTrue);
+    expect(coreManager.contains('await coreController.stopLog();'), isTrue);
   });
 }
