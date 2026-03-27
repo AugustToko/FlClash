@@ -54,7 +54,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     if (res != true) {
       return;
     }
-    appController.restartCore();
+    await appController.restartCore();
   }
 
   List<Widget> _buildActions(bool isEdit) {

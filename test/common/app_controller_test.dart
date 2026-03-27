@@ -20,4 +20,15 @@ void main() {
       );
     },
   );
+
+  test('dashboard restart action awaits core restart completion', () async {
+    final dashboardView = await File(
+      'lib/views/dashboard/dashboard.dart',
+    ).readAsString();
+
+    expect(
+      dashboardView.contains('await appController.restartCore();'),
+      isTrue,
+    );
+  });
 }
