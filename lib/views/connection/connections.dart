@@ -31,7 +31,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView> {
     return [
       IconButton(
         onPressed: () async {
-          coreController.closeConnections();
+          await coreController.closeConnections();
           await _controller.refresh();
         },
         icon: const Icon(Icons.delete_sweep_outlined),
@@ -40,7 +40,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView> {
   }
 
   Future<void> _handleBlockConnection(String id) async {
-    coreController.closeConnection(id);
+    await coreController.closeConnection(id);
     await _controller.refresh();
   }
 
