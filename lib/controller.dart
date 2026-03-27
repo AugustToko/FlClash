@@ -374,7 +374,7 @@ extension ProfilesControllerExt on AppController {
   Future<void> addProfileFormQrCode() async {
     final url = await safeRun(picker.pickerConfigQRCode);
     if (url == null) return;
-    addProfileFormURL(url);
+    await addProfileFormURL(url);
   }
 
   void reorder(List<Profile> profiles) {

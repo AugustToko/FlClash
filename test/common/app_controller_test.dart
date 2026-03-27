@@ -31,4 +31,29 @@ void main() {
       isTrue,
     );
   });
+
+  test('add profile flows await import actions before continuing', () async {
+    final addProfileView = await File(
+      'lib/views/profiles/add.dart',
+    ).readAsString();
+    final appController = await File('lib/controller.dart').readAsString();
+
+    expect(
+      addProfileView.contains('await appController.addProfileFormFile();'),
+      isTrue,
+    );
+    expect(
+      addProfileView.contains('await appController.addProfileFormURL(url);'),
+      isTrue,
+    );
+    expect(
+      addProfileView.contains('await appController.addProfileFormQrCode();'),
+      isTrue,
+    );
+    expect(
+      addProfileView.contains('await _handleAddProfileFormURL(url);'),
+      isTrue,
+    );
+    expect(appController.contains('await addProfileFormURL(url);'), isTrue);
+  });
 }
