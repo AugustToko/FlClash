@@ -47,7 +47,7 @@ class DeveloperView extends ConsumerWidget {
               if (res != true) {
                 return;
               }
-              coreController.crash();
+              await coreController.crash();
             },
           ),
         ListItem(

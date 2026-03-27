@@ -43,4 +43,10 @@ void main() {
       );
     },
   );
+
+  test('developer crash action awaits core crash completion', () async {
+    final developerView = await File('lib/views/developer.dart').readAsString();
+
+    expect(developerView.contains('await coreController.crash();'), isTrue);
+  });
 }
