@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:fl_clash/widgets/live_list.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -31,5 +32,33 @@ void main() {
 
       controller.dispose();
     });
+  });
+
+  testWidgets('LiveListScaffold renders empty and populated states',
+      (tester) async {
+    final controller = LiveListController<String>(
+      matches: (item, keywords, lowerQuery) => true,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveListScaffold<String>(
+          title: 'Logs',
+          controller: controller,
+          emptyBuilder: (_) => const Text('EMPTY'),
+          itemBuilder: (_, item) => Text('row:$item'),
+        ),
+      ),
+    );
+
+    expect(find.text('EMPTY'), findsOneWidget);
+
+    controller.setItems(const ['alpha']);
+    await tester.pump();
+
+    expect(find.text('row:alpha'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+
+    controller.dispose();
   });
 }

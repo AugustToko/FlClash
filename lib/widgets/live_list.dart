@@ -1,6 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/widgets/scaffold.dart';
+import 'package:fl_clash/widgets/scroll.dart';
+import 'package:flutter/material.dart';
+import 'package:super_sliver_list/super_sliver_list.dart';
 
 typedef LiveListMatches<T> = bool Function(
   T item,
@@ -9,6 +13,7 @@ typedef LiveListMatches<T> = bool Function(
 );
 
 typedef LiveListEquals<T> = bool Function(List<T> previous, List<T> next);
+typedef LiveListItemBuilder<T> = Widget Function(BuildContext context, T item);
 
 class LiveListState<T> {
   final List<T> items;
@@ -104,5 +109,65 @@ class LiveListController<T> {
     _throttleTimer?.cancel();
     scrollController.dispose();
     state.dispose();
+  }
+}
+
+class LiveListScaffold<T> extends StatelessWidget {
+  const LiveListScaffold({
+    super.key,
+    required this.title,
+    required this.controller,
+    required this.emptyBuilder,
+    required this.itemBuilder,
+  });
+
+  final String title;
+  final LiveListController<T> controller;
+  final WidgetBuilder emptyBuilder;
+  final LiveListItemBuilder<T> itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<LiveListState<T>>(
+      valueListenable: controller.state,
+      builder: (context, state, _) {
+        final items = controller.visibleItems;
+        return CommonScaffold(
+          title: title,
+          onKeywordsUpdate: controller.setKeywords,
+          searchState: AppBarSearchState(onSearch: controller.setQuery),
+          floatingActionButton: FloatingActionButton(
+            onPressed: controller.toggleAutoScrollToEnd,
+            child: Icon(
+              state.autoScrollToEnd
+                  ? Icons.block
+                  : Icons.vertical_align_top,
+            ),
+          ),
+          body: items.isEmpty
+              ? emptyBuilder(context)
+              : CommonScrollBar(
+                  controller: controller.scrollController,
+                  child: ScrollToEndBox<T>(
+                    controller: controller.scrollController,
+                    dataSource: items,
+                    enable: state.autoScrollToEnd,
+                    onCancelToEnd: () {
+                      if (state.autoScrollToEnd) {
+                        controller.toggleAutoScrollToEnd();
+                      }
+                    },
+                    child: SuperListView.builder(
+                      controller: controller.scrollController,
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        return itemBuilder(context, items[index]);
+                      },
+                    ),
+                  ),
+                ),
+        );
+      },
+    );
   }
 }
