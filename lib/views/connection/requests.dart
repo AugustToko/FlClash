@@ -43,27 +43,9 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
 
   @override
   Widget build(BuildContext context) {
-    return LiveListScaffold<TrackerInfo>(
+    return LiveListScaffold<TrackerInfo>.realtime(
       title: appLocalizations.requests,
       controller: _controller,
-      reverse: true,
-      shrinkWrap: true,
-      physics: NextClampingScrollPhysics(),
-      separatorBuilder: (_) => const Divider(height: 0),
-      listWrapperBuilder: (_, child) =>
-          Align(alignment: Alignment.topCenter, child: child),
-      floatingActionButtonBuilder: (_, state, toggleAutoScroll) {
-        final autoScrollToEnd = state.autoScrollToEnd;
-        return FadeRotationScaleBox(
-          child: FloatingActionButton(
-            key: ValueKey(autoScrollToEnd),
-            onPressed: toggleAutoScroll,
-            child: autoScrollToEnd
-                ? const Icon(Icons.block)
-                : const Icon(Icons.vertical_align_top),
-          ),
-        );
-      },
       emptyBuilder: (_) => NullStatus(
         label: appLocalizations.nullTip(appLocalizations.requests),
       ),

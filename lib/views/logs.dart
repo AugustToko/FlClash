@@ -64,28 +64,10 @@ class _LogsViewState extends ConsumerState<LogsView> {
 
   @override
   Widget build(BuildContext context) {
-    return LiveListScaffold<Log>(
+    return LiveListScaffold<Log>.realtime(
       title: appLocalizations.logs,
       controller: _controller,
       actions: _buildActions(),
-      reverse: true,
-      shrinkWrap: true,
-      physics: NextClampingScrollPhysics(),
-      separatorBuilder: (_) => const Divider(height: 0),
-      listWrapperBuilder: (_, child) =>
-          Align(alignment: Alignment.topCenter, child: child),
-      floatingActionButtonBuilder: (_, state, toggleAutoScroll) {
-        final autoScrollToEnd = state.autoScrollToEnd;
-        return FadeRotationScaleBox(
-          child: FloatingActionButton(
-            key: ValueKey(autoScrollToEnd),
-            onPressed: toggleAutoScroll,
-            child: autoScrollToEnd
-                ? const Icon(Icons.block)
-                : const Icon(Icons.vertical_align_top),
-          ),
-        );
-      },
       emptyBuilder: (_) => NullStatus(
         illustration: LogEmptyIllustration(),
         label: appLocalizations.nullTip(appLocalizations.logs),

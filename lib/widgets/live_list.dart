@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/scroll.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/widgets/fade_box.dart';
 import 'package:fl_clash/widgets/scaffold.dart';
 import 'package:fl_clash/widgets/scroll.dart';
 import 'package:flutter/material.dart';
@@ -159,6 +161,42 @@ class LiveListScaffold<T> extends StatelessWidget {
     this.listWrapperBuilder,
     this.floatingActionButtonBuilder,
   });
+
+  LiveListScaffold.realtime({
+    Key? key,
+    required String title,
+    required LiveListController<T> controller,
+    required WidgetBuilder emptyBuilder,
+    required LiveListItemBuilder<T> itemBuilder,
+    List<Widget>? actions,
+    bool trackVisibility = false,
+  }) : this(
+         key: key,
+         title: title,
+         controller: controller,
+         emptyBuilder: emptyBuilder,
+         itemBuilder: itemBuilder,
+         actions: actions,
+         reverse: true,
+         shrinkWrap: true,
+         physics: const NextClampingScrollPhysics(),
+         trackVisibility: trackVisibility,
+         separatorBuilder: (_) => const Divider(height: 0),
+         listWrapperBuilder: (_, child) =>
+             Align(alignment: Alignment.topCenter, child: child),
+         floatingActionButtonBuilder: (_, state, toggleAutoScroll) {
+           final autoScrollToEnd = state.autoScrollToEnd;
+           return FadeRotationScaleBox(
+             child: FloatingActionButton(
+               key: ValueKey(autoScrollToEnd),
+               onPressed: toggleAutoScroll,
+               child: autoScrollToEnd
+                   ? const Icon(Icons.block)
+                   : const Icon(Icons.vertical_align_top),
+             ),
+           );
+         },
+       );
 
   final String title;
   final LiveListController<T> controller;

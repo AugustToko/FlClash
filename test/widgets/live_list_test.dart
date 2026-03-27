@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/live_list_filters.dart';
+import 'package:fl_clash/widgets/fade_box.dart';
 import 'package:fl_clash/widgets/live_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,5 +121,37 @@ void main() {
     controller.dispose();
     await tester.pump(const Duration(milliseconds: 40));
     expect(refreshCalls, 1);
+  });
+
+  testWidgets('LiveListScaffold.realtime applies shared realtime chrome', (
+    tester,
+  ) async {
+    final controller = LiveListController<String>(
+      matches: (item, keywords, lowerQuery) => true,
+    );
+
+    controller.setItems(const ['alpha', 'beta']);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveListScaffold<String>.realtime(
+          title: 'Realtime',
+          controller: controller,
+          emptyBuilder: (_) => const Text('EMPTY'),
+          itemBuilder: (_, item) => Text('row:$item'),
+        ),
+      ),
+    );
+
+    expect(find.byType(FadeRotationScaleBox), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Align && widget.alignment == Alignment.topCenter,
+      ),
+      findsWidgets,
+    );
+    expect(find.byType(Divider), findsOneWidget);
+
+    controller.dispose();
   });
 }
