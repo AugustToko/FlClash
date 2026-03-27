@@ -219,8 +219,8 @@ class _WindowHeaderState extends State<WindowHeader> {
           ),
         ),
         IconButton(
-          onPressed: () {
-            appController.handleBackOrExit();
+          onPressed: () async {
+            await appController.handleBackOrExit();
           },
           icon: const Icon(Icons.close),
         ),

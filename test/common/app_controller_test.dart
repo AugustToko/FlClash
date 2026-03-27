@@ -73,4 +73,29 @@ void main() {
 
     expect(toolsView.contains('await appController.handleExit();'), isTrue);
   });
+
+  test('hotkey and window actions await async app controller calls', () async {
+    final hotkeyManager = await File(
+      'lib/manager/hotkey_manager.dart',
+    ).readAsString();
+    final windowManager = await File(
+      'lib/manager/window_manager.dart',
+    ).readAsString();
+
+    expect(
+      hotkeyManager.contains('await appController.updateVisible();'),
+      isTrue,
+    );
+    expect(
+      hotkeyManager.contains(
+        'onInvoke: (_) async => await appController.handleBackOrExit(),',
+      ),
+      isTrue,
+    );
+    expect(
+      windowManager.contains('onPressed: () async {') &&
+          windowManager.contains('await appController.handleBackOrExit();'),
+      isTrue,
+    );
+  });
 }
