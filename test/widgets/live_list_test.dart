@@ -77,4 +77,25 @@ void main() {
     expect(matchesLog(log, const ['error'], 'dns'), isFalse);
     expect(matchesLog(log, const [], 'proxy'), isFalse);
   });
+
+  test('matchesTrackerInfo preserves query and keyword behavior', () {
+    final tracker = TrackerInfo(
+      id: '1',
+      start: DateTime.parse('2026-03-27T12:00:00Z'),
+      metadata: Metadata(
+        host: 'example.com',
+        destinationIP: '1.1.1.1',
+        destinationPort: '443',
+        process: 'chrome',
+        network: 'tcp',
+      ),
+      chains: const ['ProxyA'],
+      rule: 'DOMAIN',
+      rulePayload: 'example.com',
+    );
+
+    expect(matchesTrackerInfo(tracker, const [], 'example'), isTrue);
+    expect(matchesTrackerInfo(tracker, const ['ProxyA'], 'chrome'), isTrue);
+    expect(matchesTrackerInfo(tracker, const ['DIRECT'], 'chrome'), isFalse);
+  });
 }
