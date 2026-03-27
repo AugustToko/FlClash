@@ -38,6 +38,23 @@ void main() {
         controller.dispose();
       },
     );
+
+    test('ignores equivalent item updates by default', () {
+      final controller = LiveListController<String>(
+        matches: (item, keywords, lowerQuery) => true,
+      );
+
+      final first = ['alpha', 'beta'];
+      final equivalent = ['alpha', 'beta'];
+
+      controller.setItems(first);
+      expect(identical(controller.state.value.items, first), isTrue);
+
+      controller.setItems(equivalent);
+      expect(identical(controller.state.value.items, first), isTrue);
+
+      controller.dispose();
+    });
   });
 
   testWidgets('LiveListScaffold renders empty and populated states', (

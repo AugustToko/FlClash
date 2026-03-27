@@ -23,7 +23,6 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
     super.initState();
     _controller = LiveListController<TrackerInfo>(
       matches: matchesTrackerInfo,
-      equals: trackerInfoListEquality.equals,
       initialScrollOffset: double.maxFinite,
     );
     _controller.setItems(ref.read(requestsProvider).list);

@@ -25,7 +25,6 @@ class _LogsViewState extends ConsumerState<LogsView> {
     super.initState();
     _controller = LiveListController<Log>(
       matches: matchesLog,
-      equals: logListEquality.equals,
       initialScrollOffset: double.maxFinite,
     );
     _controller.setItems(ref.read(logsProvider).list);

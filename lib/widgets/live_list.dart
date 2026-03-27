@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:fl_clash/common/scroll.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/widgets/fade_box.dart';
@@ -78,6 +79,7 @@ class LiveListController<T> {
   bool _isDisposed = false;
   bool _isRefreshing = false;
   bool _refreshQueued = false;
+  late final LiveListEquals<T> _equals = equals ?? ListEquality<T>().equals;
 
   List<T> get visibleItems {
     final current = state.value;
@@ -89,7 +91,7 @@ class LiveListController<T> {
 
   void setItems(List<T> items, {bool throttled = false}) {
     if (_isDisposed) return;
-    if (equals != null && equals!(state.value.items, items)) {
+    if (_equals(state.value.items, items)) {
       return;
     }
     if (!throttled) {
