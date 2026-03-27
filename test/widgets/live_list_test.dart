@@ -98,4 +98,24 @@ void main() {
     expect(matchesTrackerInfo(tracker, const ['ProxyA'], 'chrome'), isTrue);
     expect(matchesTrackerInfo(tracker, const ['DIRECT'], 'chrome'), isFalse);
   });
+
+  testWidgets('LiveListController polling stops after dispose', (tester) async {
+    var refreshCalls = 0;
+
+    final controller = LiveListController<String>(
+      matches: (item, keywords, lowerQuery) => true,
+      pollInterval: const Duration(milliseconds: 20),
+      onRefresh: () async {
+        refreshCalls += 1;
+        return ['item-$refreshCalls'];
+      },
+    )..startPolling();
+
+    await tester.pump();
+    expect(controller.state.value.items, const ['item-1']);
+
+    controller.dispose();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(refreshCalls, 1);
+  });
 }

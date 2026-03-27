@@ -24,6 +24,7 @@ typedef LiveListFabBuilder<T> = Widget Function(
   LiveListState<T> state,
   VoidCallback toggleAutoScroll,
 );
+typedef LiveListRefresh<T> = Future<List<T>> Function();
 
 class LiveListState<T> {
   final List<T> items;
@@ -57,6 +58,8 @@ class LiveListController<T> {
   LiveListController({
     required this.matches,
     this.equals,
+    this.onRefresh,
+    this.pollInterval,
     this.throttleDuration = const Duration(milliseconds: 300),
     double initialScrollOffset = 0,
   }) : state = ValueNotifier(LiveListState<T>()),
@@ -66,11 +69,14 @@ class LiveListController<T> {
 
   final LiveListMatches<T> matches;
   final LiveListEquals<T>? equals;
+  final LiveListRefresh<T>? onRefresh;
+  final Duration? pollInterval;
   final Duration throttleDuration;
   final ValueNotifier<LiveListState<T>> state;
   final ScrollController scrollController;
 
   Timer? _throttleTimer;
+  Timer? _pollTimer;
   bool _isDisposed = false;
 
   List<T> get visibleItems {
@@ -114,8 +120,24 @@ class LiveListController<T> {
     );
   }
 
+  Future<void> refresh() async {
+    if (_isDisposed || onRefresh == null) return;
+    final items = await onRefresh!();
+    if (_isDisposed) return;
+    setItems(items);
+  }
+
+  void startPolling() {
+    if (pollInterval == null || onRefresh == null || _pollTimer != null) return;
+    refresh();
+    _pollTimer = Timer.periodic(pollInterval!, (_) {
+      refresh();
+    });
+  }
+
   void dispose() {
     _isDisposed = true;
+    _pollTimer?.cancel();
     _throttleTimer?.cancel();
     scrollController.dispose();
     state.dispose();
@@ -134,6 +156,7 @@ class LiveListScaffold<T> extends StatelessWidget {
     this.shrinkWrap = false,
     this.enableScrollToEnd = true,
     this.showAutoScrollButton = true,
+    this.showScrollBar = true,
     this.trackVisibility = false,
     this.physics,
     this.separatorBuilder,
@@ -150,6 +173,7 @@ class LiveListScaffold<T> extends StatelessWidget {
   final bool shrinkWrap;
   final bool enableScrollToEnd;
   final bool showAutoScrollButton;
+  final bool showScrollBar;
   final bool trackVisibility;
   final ScrollPhysics? physics;
   final LiveListSeparatorBuilder? separatorBuilder;
@@ -213,19 +237,22 @@ class LiveListScaffold<T> extends StatelessWidget {
                         : Icons.vertical_align_top,
                   ),
                 );
+        final body = items.isEmpty
+            ? emptyBuilder(context)
+            : showScrollBar
+                ? CommonScrollBar(
+                    controller: controller.scrollController,
+                    trackVisibility: trackVisibility,
+                    child: wrappedContent,
+                  )
+                : wrappedContent;
         return CommonScaffold(
           title: title,
           actions: actions,
           onKeywordsUpdate: controller.setKeywords,
           searchState: AppBarSearchState(onSearch: controller.setQuery),
           floatingActionButton: floatingActionButton,
-          body: items.isEmpty
-              ? emptyBuilder(context)
-              : CommonScrollBar(
-                  controller: controller.scrollController,
-                  trackVisibility: trackVisibility,
-                  child: wrappedContent,
-                ),
+          body: body,
         );
       },
     );
