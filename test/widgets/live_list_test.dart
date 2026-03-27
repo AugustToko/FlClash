@@ -123,6 +123,35 @@ void main() {
     expect(refreshCalls, 1);
   });
 
+  testWidgets('LiveListController polling does not overlap async refreshes', (
+    tester,
+  ) async {
+    var activeRefreshes = 0;
+    var maxActiveRefreshes = 0;
+
+    final controller = LiveListController<String>(
+      matches: (item, keywords, lowerQuery) => true,
+      pollInterval: const Duration(milliseconds: 10),
+      onRefresh: () async {
+        activeRefreshes += 1;
+        if (activeRefreshes > maxActiveRefreshes) {
+          maxActiveRefreshes = activeRefreshes;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        activeRefreshes -= 1;
+        return const ['item'];
+      },
+    )..startPolling();
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+
+    expect(maxActiveRefreshes, 1);
+
+    controller.dispose();
+    await tester.pump(const Duration(milliseconds: 40));
+  });
+
   testWidgets('LiveListScaffold.realtime applies shared realtime chrome', (
     tester,
   ) async {

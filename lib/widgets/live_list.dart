@@ -76,6 +76,8 @@ class LiveListController<T> {
   Timer? _throttleTimer;
   Timer? _pollTimer;
   bool _isDisposed = false;
+  bool _isRefreshing = false;
+  bool _refreshQueued = false;
 
   List<T> get visibleItems {
     final current = state.value;
@@ -120,9 +122,21 @@ class LiveListController<T> {
 
   Future<void> refresh() async {
     if (_isDisposed || onRefresh == null) return;
-    final items = await onRefresh!();
-    if (_isDisposed) return;
-    setItems(items);
+    if (_isRefreshing) {
+      _refreshQueued = true;
+      return;
+    }
+    _isRefreshing = true;
+    try {
+      do {
+        _refreshQueued = false;
+        final items = await onRefresh!();
+        if (_isDisposed) return;
+        setItems(items);
+      } while (_refreshQueued && !_isDisposed);
+    } finally {
+      _isRefreshing = false;
+    }
   }
 
   void startPolling() {
