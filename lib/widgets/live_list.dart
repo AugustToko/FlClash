@@ -6,24 +6,20 @@ import 'package:fl_clash/widgets/scroll.dart';
 import 'package:flutter/material.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
-typedef LiveListMatches<T> = bool Function(
-  T item,
-  List<String> keywords,
-  String lowerQuery,
-);
+typedef LiveListMatches<T> =
+    bool Function(T item, List<String> keywords, String lowerQuery);
 
 typedef LiveListEquals<T> = bool Function(List<T> previous, List<T> next);
 typedef LiveListItemBuilder<T> = Widget Function(BuildContext context, T item);
 typedef LiveListSeparatorBuilder = Widget Function(BuildContext context);
-typedef LiveListWrapperBuilder = Widget Function(
-  BuildContext context,
-  Widget child,
-);
-typedef LiveListFabBuilder<T> = Widget Function(
-  BuildContext context,
-  LiveListState<T> state,
-  VoidCallback toggleAutoScroll,
-);
+typedef LiveListWrapperBuilder =
+    Widget Function(BuildContext context, Widget child);
+typedef LiveListFabBuilder<T> =
+    Widget Function(
+      BuildContext context,
+      LiveListState<T> state,
+      VoidCallback toggleAutoScroll,
+    );
 typedef LiveListRefresh<T> = Future<List<T>> Function();
 
 class LiveListState<T> {
@@ -194,8 +190,8 @@ class LiveListScaffold<T> extends StatelessWidget {
           itemCount: separatorBuilder == null
               ? items.length
               : items.isEmpty
-                  ? 0
-                  : items.length * 2 - 1,
+              ? 0
+              : items.length * 2 - 1,
           itemBuilder: (context, index) {
             if (separatorBuilder == null) {
               return itemBuilder(context, items[index]);
@@ -225,27 +221,27 @@ class LiveListScaffold<T> extends StatelessWidget {
         final floatingActionButton = !showAutoScrollButton || !enableScrollToEnd
             ? null
             : floatingActionButtonBuilder?.call(
-                  context,
-                  state,
-                  controller.toggleAutoScrollToEnd,
-                ) ??
-                FloatingActionButton(
-                  onPressed: controller.toggleAutoScrollToEnd,
-                  child: Icon(
-                    state.autoScrollToEnd
-                        ? Icons.block
-                        : Icons.vertical_align_top,
-                  ),
-                );
+                    context,
+                    state,
+                    controller.toggleAutoScrollToEnd,
+                  ) ??
+                  FloatingActionButton(
+                    onPressed: controller.toggleAutoScrollToEnd,
+                    child: Icon(
+                      state.autoScrollToEnd
+                          ? Icons.block
+                          : Icons.vertical_align_top,
+                    ),
+                  );
         final body = items.isEmpty
             ? emptyBuilder(context)
             : showScrollBar
-                ? CommonScrollBar(
-                    controller: controller.scrollController,
-                    trackVisibility: trackVisibility,
-                    child: wrappedContent,
-                  )
-                : wrappedContent;
+            ? CommonScrollBar(
+                controller: controller.scrollController,
+                trackVisibility: trackVisibility,
+                child: wrappedContent,
+              )
+            : wrappedContent;
         return CommonScaffold(
           title: title,
           actions: actions,

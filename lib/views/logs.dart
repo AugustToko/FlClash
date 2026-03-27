@@ -72,10 +72,8 @@ class _LogsViewState extends ConsumerState<LogsView> {
       shrinkWrap: true,
       physics: NextClampingScrollPhysics(),
       separatorBuilder: (_) => const Divider(height: 0),
-      listWrapperBuilder: (_, child) => Align(
-        alignment: Alignment.topCenter,
-        child: child,
-      ),
+      listWrapperBuilder: (_, child) =>
+          Align(alignment: Alignment.topCenter, child: child),
       floatingActionButtonBuilder: (_, state, toggleAutoScroll) {
         final autoScrollToEnd = state.autoScrollToEnd;
         return FadeRotationScaleBox(

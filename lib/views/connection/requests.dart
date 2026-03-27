@@ -50,10 +50,8 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
       shrinkWrap: true,
       physics: NextClampingScrollPhysics(),
       separatorBuilder: (_) => const Divider(height: 0),
-      listWrapperBuilder: (_, child) => Align(
-        alignment: Alignment.topCenter,
-        child: child,
-      ),
+      listWrapperBuilder: (_, child) =>
+          Align(alignment: Alignment.topCenter, child: child),
       floatingActionButtonBuilder: (_, state, toggleAutoScroll) {
         final autoScrollToEnd = state.autoScrollToEnd;
         return FadeRotationScaleBox(
@@ -76,9 +74,7 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
           onClickKeyword: (value) {
             context.commonScaffoldState?.addKeyword(value);
           },
-          detailTitle: appLocalizations.details(
-            appLocalizations.request,
-          ),
+          detailTitle: appLocalizations.details(appLocalizations.request),
         );
       },
     );

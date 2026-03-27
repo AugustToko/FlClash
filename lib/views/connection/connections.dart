@@ -81,9 +81,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView> {
               _handleBlockConnection(trackerInfo.id);
             },
           ),
-          detailTitle: appLocalizations.details(
-            appLocalizations.connection,
-          ),
+          detailTitle: appLocalizations.details(appLocalizations.connection),
         );
       },
     );
