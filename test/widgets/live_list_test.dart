@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -199,5 +201,17 @@ void main() {
     expect(find.byType(Divider), findsOneWidget);
 
     controller.dispose();
+  });
+
+  test('legacy live list state models are removed', () async {
+    final source = await File('lib/models/common.dart').readAsString();
+    final generated = await File(
+      'lib/models/generated/common.freezed.dart',
+    ).readAsString();
+
+    expect(source.contains('abstract class LogsState'), isFalse);
+    expect(source.contains('abstract class TrackerInfosState'), isFalse);
+    expect(generated.contains('mixin _\$LogsState'), isFalse);
+    expect(generated.contains('mixin _\$TrackerInfosState'), isFalse);
   });
 }
