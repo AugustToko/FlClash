@@ -30,7 +30,7 @@ class AboutView extends StatelessWidget {
       request.checkForUpdate,
       title: appLocalizations.checkUpdate,
     );
-    appController.checkUpdateResultHandle(data: data, isUser: true);
+    await appController.checkUpdateResultHandle(data: data, isUser: true);
   }
 
   List<Widget> _buildMoreSection(BuildContext context) {
