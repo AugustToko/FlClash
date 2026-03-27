@@ -7,7 +7,8 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:super_sliver_list/super_sliver_list.dart';
+
+import 'live_list_filters.dart';
 
 class LogsView extends ConsumerStatefulWidget {
   const LogsView({super.key});
@@ -17,25 +18,19 @@ class LogsView extends ConsumerStatefulWidget {
 }
 
 class _LogsViewState extends ConsumerState<LogsView> {
-  final _logsStateNotifier = ValueNotifier<LogsState>(LogsState());
-  late ScrollController _scrollController;
-
-  List<Log> _logs = [];
+  late final LiveListController<Log> _controller;
 
   @override
   void initState() {
     super.initState();
-    _logs = ref.read(logsProvider).list;
-    _scrollController = ScrollController(initialScrollOffset: double.maxFinite);
-    _logsStateNotifier.value = _logsStateNotifier.value.copyWith(logs: _logs);
+    _controller = LiveListController<Log>(
+      matches: matchesLog,
+      equals: logListEquality.equals,
+      initialScrollOffset: double.maxFinite,
+    );
+    _controller.setItems(ref.read(logsProvider).list);
     ref.listenManual(logsProvider.select((state) => state.list), (prev, next) {
-      if (prev != next) {
-        final isEquality = logListEquality.equals(prev, next);
-        if (!isEquality) {
-          _logs = next;
-          updateLogsThrottler();
-        }
-      }
+      _controller.setItems(next, throttled: true);
     });
   }
 
@@ -50,20 +45,9 @@ class _LogsViewState extends ConsumerState<LogsView> {
     ];
   }
 
-  void _onSearch(String value) {
-    _logsStateNotifier.value = _logsStateNotifier.value.copyWith(query: value);
-  }
-
-  void _onKeywordsUpdate(List<String> keywords) {
-    _logsStateNotifier.value = _logsStateNotifier.value.copyWith(
-      keywords: keywords,
-    );
-  }
-
   @override
   void dispose() {
-    _logsStateNotifier.dispose();
-    _scrollController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -78,104 +62,45 @@ class _LogsViewState extends ConsumerState<LogsView> {
     );
   }
 
-  void updateLogsThrottler() {
-    throttler.call(FunctionTag.logs, () {
-      if (!mounted) {
-        return;
-      }
-      final isEquality = logListEquality.equals(
-        _logs,
-        _logsStateNotifier.value.logs,
-      );
-      if (isEquality) {
-        return;
-      }
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _logsStateNotifier.value = _logsStateNotifier.value.copyWith(
-            logs: _logs,
-          );
-        }
-      });
-    }, duration: commonDuration);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return CommonScaffold(
-      actions: _buildActions(),
-      onKeywordsUpdate: _onKeywordsUpdate,
-      searchState: AppBarSearchState(onSearch: _onSearch),
+    return LiveListScaffold<Log>(
       title: appLocalizations.logs,
-      floatingActionButton: ValueListenableBuilder(
-        valueListenable: _logsStateNotifier,
-        builder: (_, state, _) {
-          final autoScrollToEnd = state.autoScrollToEnd;
-          return FadeRotationScaleBox(
-            child: FloatingActionButton(
-              key: ValueKey(autoScrollToEnd),
-              onPressed: () {
-                _logsStateNotifier.value = _logsStateNotifier.value.copyWith(
-                  autoScrollToEnd: !_logsStateNotifier.value.autoScrollToEnd,
-                );
-              },
-              child: autoScrollToEnd
-                  ? const Icon(Icons.block)
-                  : const Icon(Icons.vertical_align_top),
-            ),
-          );
-        },
+      controller: _controller,
+      actions: _buildActions(),
+      reverse: true,
+      shrinkWrap: true,
+      physics: NextClampingScrollPhysics(),
+      separatorBuilder: (_) => const Divider(height: 0),
+      listWrapperBuilder: (_, child) => Align(
+        alignment: Alignment.topCenter,
+        child: child,
       ),
-      body: ValueListenableBuilder<LogsState>(
-        valueListenable: _logsStateNotifier,
-        builder: (context, state, _) {
-          final logs = state.list;
-          if (logs.isEmpty) {
-            return NullStatus(
-              illustration: LogEmptyIllustration(),
-              label: appLocalizations.nullTip(appLocalizations.logs),
-            );
-          }
-          final items = logs
-              .map<Widget>(
-                (log) => LogItem(
-                  key: Key(log.dateTime),
-                  log: log,
-                  onClick: (value) {
-                    context.commonScaffoldState?.addKeyword(value);
-                  },
-                ),
-              )
-              .separated(const Divider(height: 0))
-              .toList();
-          return Align(
-            alignment: Alignment.topCenter,
-            child: ScrollToEndBox(
-              onCancelToEnd: () {
-                _logsStateNotifier.value = _logsStateNotifier.value.copyWith(
-                  autoScrollToEnd: false,
-                );
-              },
-              controller: _scrollController,
-              enable: state.autoScrollToEnd,
-              dataSource: logs,
-              child: CommonScrollBar(
-                controller: _scrollController,
-                child: SuperListView.builder(
-                  physics: NextClampingScrollPhysics(),
-                  reverse: true,
-                  shrinkWrap: true,
-                  controller: _scrollController,
-                  itemBuilder: (_, index) {
-                    return items[index];
-                  },
-                  itemCount: items.length,
-                ),
-              ),
-            ),
-          );
-        },
+      floatingActionButtonBuilder: (_, state, toggleAutoScroll) {
+        final autoScrollToEnd = state.autoScrollToEnd;
+        return FadeRotationScaleBox(
+          child: FloatingActionButton(
+            key: ValueKey(autoScrollToEnd),
+            onPressed: toggleAutoScroll,
+            child: autoScrollToEnd
+                ? const Icon(Icons.block)
+                : const Icon(Icons.vertical_align_top),
+          ),
+        );
+      },
+      emptyBuilder: (_) => NullStatus(
+        illustration: LogEmptyIllustration(),
+        label: appLocalizations.nullTip(appLocalizations.logs),
       ),
+      itemBuilder: (context, log) {
+        return LogItem(
+          key: Key(log.dateTime),
+          log: log,
+          onClick: (value) {
+            context.commonScaffoldState?.addKeyword(value);
+          },
+        );
+      },
     );
   }
 }

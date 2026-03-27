@@ -14,6 +14,16 @@ typedef LiveListMatches<T> = bool Function(
 
 typedef LiveListEquals<T> = bool Function(List<T> previous, List<T> next);
 typedef LiveListItemBuilder<T> = Widget Function(BuildContext context, T item);
+typedef LiveListSeparatorBuilder = Widget Function(BuildContext context);
+typedef LiveListWrapperBuilder = Widget Function(
+  BuildContext context,
+  Widget child,
+);
+typedef LiveListFabBuilder<T> = Widget Function(
+  BuildContext context,
+  LiveListState<T> state,
+  VoidCallback toggleAutoScroll,
+);
 
 class LiveListState<T> {
   final List<T> items;
@@ -119,12 +129,32 @@ class LiveListScaffold<T> extends StatelessWidget {
     required this.controller,
     required this.emptyBuilder,
     required this.itemBuilder,
+    this.actions,
+    this.reverse = false,
+    this.shrinkWrap = false,
+    this.enableScrollToEnd = true,
+    this.showAutoScrollButton = true,
+    this.trackVisibility = false,
+    this.physics,
+    this.separatorBuilder,
+    this.listWrapperBuilder,
+    this.floatingActionButtonBuilder,
   });
 
   final String title;
   final LiveListController<T> controller;
   final WidgetBuilder emptyBuilder;
   final LiveListItemBuilder<T> itemBuilder;
+  final List<Widget>? actions;
+  final bool reverse;
+  final bool shrinkWrap;
+  final bool enableScrollToEnd;
+  final bool showAutoScrollButton;
+  final bool trackVisibility;
+  final ScrollPhysics? physics;
+  final LiveListSeparatorBuilder? separatorBuilder;
+  final LiveListWrapperBuilder? listWrapperBuilder;
+  final LiveListFabBuilder<T>? floatingActionButtonBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -132,39 +162,69 @@ class LiveListScaffold<T> extends StatelessWidget {
       valueListenable: controller.state,
       builder: (context, state, _) {
         final items = controller.visibleItems;
+        final listView = SuperListView.builder(
+          controller: controller.scrollController,
+          reverse: reverse,
+          shrinkWrap: shrinkWrap,
+          physics: physics,
+          itemCount: separatorBuilder == null
+              ? items.length
+              : items.isEmpty
+                  ? 0
+                  : items.length * 2 - 1,
+          itemBuilder: (context, index) {
+            if (separatorBuilder == null) {
+              return itemBuilder(context, items[index]);
+            }
+            if (index.isOdd) {
+              return separatorBuilder!(context);
+            }
+            return itemBuilder(context, items[index ~/ 2]);
+          },
+        );
+        final content = enableScrollToEnd
+            ? ScrollToEndBox<T>(
+                controller: controller.scrollController,
+                dataSource: items,
+                enable: state.autoScrollToEnd,
+                onCancelToEnd: () {
+                  if (state.autoScrollToEnd) {
+                    controller.toggleAutoScrollToEnd();
+                  }
+                },
+                child: listView,
+              )
+            : listView;
+        final wrappedContent = listWrapperBuilder == null
+            ? content
+            : listWrapperBuilder!(context, content);
+        final floatingActionButton = !showAutoScrollButton || !enableScrollToEnd
+            ? null
+            : floatingActionButtonBuilder?.call(
+                  context,
+                  state,
+                  controller.toggleAutoScrollToEnd,
+                ) ??
+                FloatingActionButton(
+                  onPressed: controller.toggleAutoScrollToEnd,
+                  child: Icon(
+                    state.autoScrollToEnd
+                        ? Icons.block
+                        : Icons.vertical_align_top,
+                  ),
+                );
         return CommonScaffold(
           title: title,
+          actions: actions,
           onKeywordsUpdate: controller.setKeywords,
           searchState: AppBarSearchState(onSearch: controller.setQuery),
-          floatingActionButton: FloatingActionButton(
-            onPressed: controller.toggleAutoScrollToEnd,
-            child: Icon(
-              state.autoScrollToEnd
-                  ? Icons.block
-                  : Icons.vertical_align_top,
-            ),
-          ),
+          floatingActionButton: floatingActionButton,
           body: items.isEmpty
               ? emptyBuilder(context)
               : CommonScrollBar(
                   controller: controller.scrollController,
-                  child: ScrollToEndBox<T>(
-                    controller: controller.scrollController,
-                    dataSource: items,
-                    enable: state.autoScrollToEnd,
-                    onCancelToEnd: () {
-                      if (state.autoScrollToEnd) {
-                        controller.toggleAutoScrollToEnd();
-                      }
-                    },
-                    child: SuperListView.builder(
-                      controller: controller.scrollController,
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        return itemBuilder(context, items[index]);
-                      },
-                    ),
-                  ),
+                  trackVisibility: trackVisibility,
+                  child: wrappedContent,
                 ),
         );
       },

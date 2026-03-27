@@ -1,4 +1,7 @@
 import 'package:collection/collection.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/views/live_list_filters.dart';
 import 'package:fl_clash/widgets/live_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,5 +63,18 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
 
     controller.dispose();
+  });
+
+  test('matchesLog preserves payload and level filtering', () {
+    final log = Log(
+      logLevel: LogLevel.warning,
+      payload: 'dns timeout',
+      dateTime: '2026-03-27 12:00:00',
+    );
+
+    expect(matchesLog(log, const [], 'dns'), isTrue);
+    expect(matchesLog(log, const ['warning'], 'dns'), isTrue);
+    expect(matchesLog(log, const ['error'], 'dns'), isFalse);
+    expect(matchesLog(log, const [], 'proxy'), isFalse);
   });
 }
