@@ -40,8 +40,8 @@ class AboutView extends StatelessWidget {
       items: [
         ListItem(
           title: Text(appLocalizations.checkUpdate),
-          onTap: () {
-            _checkUpdate(context);
+          onTap: () async {
+            await _checkUpdate(context);
           },
         ),
         ListItem(
