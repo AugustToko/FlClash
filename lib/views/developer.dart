@@ -75,8 +75,8 @@ class DeveloperView extends ConsumerWidget {
         ListItem(
           title: Text(appLocalizations.pruneCache),
           minVerticalPadding: 12,
-          onTap: () {
-            appController.shakingStore();
+          onTap: () async {
+            await appController.shakingStore();
           },
         ),
       ],

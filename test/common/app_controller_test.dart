@@ -74,6 +74,15 @@ void main() {
     expect(toolsView.contains('await appController.handleExit();'), isTrue);
   });
 
+  test('developer prune cache action awaits store cleanup', () async {
+    final developerView = await File('lib/views/developer.dart').readAsString();
+
+    expect(
+      developerView.contains('await appController.shakingStore();'),
+      isTrue,
+    );
+  });
+
   test('hotkey and window actions await async app controller calls', () async {
     final hotkeyManager = await File(
       'lib/manager/hotkey_manager.dart',
