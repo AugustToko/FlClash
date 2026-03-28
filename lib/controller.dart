@@ -46,7 +46,7 @@ extension InitControllerExt on AppController {
         logLevel: LogLevel.warning,
       );
     };
-    updateTray();
+    await updateTray();
     autoUpdateProfiles();
     autoCheckUpdate();
     await autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
@@ -956,7 +956,7 @@ extension SystemControllerExt on AppController {
   }
 
   Future<void> updateTray() async {
-    tray?.update(
+    await tray?.update(
       trayState: _ref.read(trayStateProvider),
       traffic: _ref.read(
         trafficsProvider.select((state) => state.list.safeLast(Traffic())),

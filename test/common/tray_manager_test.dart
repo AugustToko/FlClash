@@ -7,6 +7,7 @@ void main() {
     final trayManagerSource = await File(
       'lib/manager/tray_manager.dart',
     ).readAsString();
+    final appController = await File('lib/controller.dart').readAsString();
 
     expect(
       trayManagerSource.contains(
@@ -22,5 +23,7 @@ void main() {
       trayManagerSource.contains('await tray?.updateTrayTitle('),
       isTrue,
     );
+    expect(appController.contains('await updateTray();'), isTrue);
+    expect(appController.contains('await tray?.update('), isTrue);
   });
 }
