@@ -220,11 +220,11 @@ class _AccessViewState extends ConsumerState<AccessView> {
   }
 
   Future<void> _exportToClipboard() async {
-    await appController.safeRun(() {
+    await appController.safeRun(() async {
       final currentList = ref.read(
         accessControlStateProvider.select((state) => state.currentList),
       );
-      Clipboard.setData(ClipboardData(text: currentList.join('\n')));
+      await Clipboard.setData(ClipboardData(text: currentList.join('\n')));
     });
   }
 
