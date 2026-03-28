@@ -125,13 +125,13 @@ class _HotKeyRecorderState extends ConsumerState<HotKeyRecorder> {
     );
   }
 
-  void _handleConfirm() {
+  Future<void> _handleConfirm() async {
     Navigator.of(context).pop();
     final hotKeyActions = ref.read(hotKeyActionsProvider);
     final currentHotkeyAction = hotKeyActionNotifier.value;
     if (currentHotkeyAction.key == null ||
         currentHotkeyAction.modifiers.isEmpty) {
-      globalState.showMessage(
+      await globalState.showMessage(
         title: appLocalizations.tip,
         message: TextSpan(text: appLocalizations.inputCorrectHotkey),
       );
@@ -146,7 +146,7 @@ class _HotKeyRecorderState extends ConsumerState<HotKeyRecorder> {
           ),
     );
     if (index != -1) {
-      globalState.showMessage(
+      await globalState.showMessage(
         title: appLocalizations.tip,
         message: TextSpan(text: appLocalizations.hotkeyConflict),
       );
@@ -191,8 +191,8 @@ class _HotKeyRecorderState extends ConsumerState<HotKeyRecorder> {
           ),
           const SizedBox(width: 8),
           TextButton(
-            onPressed: () {
-              _handleConfirm();
+            onPressed: () async {
+              await _handleConfirm();
             },
             child: Text(appLocalizations.confirm),
           ),
