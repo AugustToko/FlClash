@@ -159,7 +159,7 @@ extension InitControllerExt on AppController {
   Future<void> autoCheckUpdate() async {
     if (!_ref.read(appSettingProvider).autoCheckUpdate) return;
     final res = await request.checkForUpdate();
-    checkUpdateResultHandle(data: res);
+    await checkUpdateResultHandle(data: res);
   }
 
   Future<void> checkUpdateResultHandle({
@@ -933,7 +933,7 @@ extension SystemControllerExt on AppController {
       if (res != true) {
         return;
       }
-      addProfileFormURL(url);
+      await addProfileFormURL(url);
     });
   }
 

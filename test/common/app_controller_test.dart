@@ -139,4 +139,14 @@ void main() {
     expect(appController.contains('await updateStatus(false);'), isTrue);
     expect(appController.contains('await handleExit(false);'), isTrue);
   });
+
+  test('controller awaits update and deep-link follow-up flows', () async {
+    final appController = await File('lib/controller.dart').readAsString();
+
+    expect(
+      appController.contains('await checkUpdateResultHandle(data: res);'),
+      isTrue,
+    );
+    expect(appController.contains('await addProfileFormURL(url);'), isTrue);
+  });
 }
