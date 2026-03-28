@@ -126,8 +126,8 @@ class ProxyCard extends StatelessWidget {
             );
             return CommonCard(
               key: key,
-              onPressed: () {
-                _changeProxy(ref);
+              onPressed: () async {
+                await _changeProxy(ref);
               },
               isSelected: selectedProxyName == proxy.name,
               child: child!,
