@@ -128,6 +128,11 @@ class LiveListController<T> {
     }
     _isRefreshing = true;
     final completer = Completer<void>();
+    // Polling refreshes may not be awaited; attach a no-op handler so
+    // completeError does not surface as an unhandled async exception.
+    completer.future.catchError((_) {
+      return;
+    });
     _refreshCompleter = completer;
     try {
       do {
@@ -156,9 +161,16 @@ class LiveListController<T> {
 
   void startPolling() {
     if (pollInterval == null || onRefresh == null || _pollTimer != null) return;
-    refresh();
+    _refreshForPolling();
     _pollTimer = Timer.periodic(pollInterval!, (_) {
-      refresh();
+      _refreshForPolling();
+    });
+  }
+
+  void _refreshForPolling() {
+    if (_isDisposed) return;
+    refresh().catchError((_) {
+      return;
     });
   }
 

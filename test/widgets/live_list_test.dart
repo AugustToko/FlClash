@@ -204,6 +204,34 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('polling swallows transient refresh failures and retries', (
+    tester,
+  ) async {
+    var refreshCount = 0;
+
+    final controller = LiveListController<String>(
+      matches: (item, keywords, lowerQuery) => true,
+      pollInterval: const Duration(milliseconds: 100),
+      onRefresh: () async {
+        refreshCount += 1;
+        if (refreshCount == 1) {
+          throw StateError('boom');
+        }
+        return ['item-$refreshCount'];
+      },
+    )..startPolling();
+
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(milliseconds: 110));
+
+    expect(controller.state.value.items, const ['item-2']);
+
+    controller.dispose();
+    await tester.pump(const Duration(milliseconds: 20));
+  });
+
   testWidgets('LiveListScaffold.realtime applies shared realtime chrome', (
     tester,
   ) async {
