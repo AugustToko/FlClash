@@ -33,8 +33,8 @@ class _WindowContainerState extends ConsumerState<WindowManager>
       next,
     ) {
       if (prev != next) {
-        debouncer.call(FunctionTag.autoLaunch, () {
-          autoLaunch?.updateStatus(next);
+        debouncer.call(FunctionTag.autoLaunch, () async {
+          await autoLaunch?.updateStatus(next);
         });
       }
     });
