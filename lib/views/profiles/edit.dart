@@ -86,7 +86,7 @@ class _EditProfileViewState extends State<EditProfileView> {
     } else if (!hasUpdate) {
       appController.putProfile(profile);
     } else {
-      appController.safeRun(() async {
+      await appController.safeRun(() async {
         await Future.delayed(commonDuration);
         if (hasUpdate) {
           await appController.updateProfile(profile);

@@ -8,4 +8,10 @@ void main() {
 
     expect(editView.contains('await _handleConfirm();'), isTrue);
   });
+
+  test('profile edit confirm flow awaits async update path', () async {
+    final editView = await File('lib/views/profiles/edit.dart').readAsString();
+
+    expect(editView.contains('await appController.safeRun(() async {'), isTrue);
+  });
 }
