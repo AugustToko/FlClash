@@ -92,8 +92,8 @@ class _AddedRulesViewState extends ConsumerState<AddedRulesView> {
                     child: Text(appLocalizations.selectAll),
                   )
                 : FilledButton.tonal(
-                    onPressed: () {
-                      _handleAddOrUpdate();
+                    onPressed: () async {
+                      await _handleAddOrUpdate();
                     },
                     child: Text(appLocalizations.add),
                   ),

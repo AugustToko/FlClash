@@ -258,8 +258,8 @@ class __StandardContentState extends ConsumerState<_StandardContent> {
                     if (selectedRules.isNotEmpty) ...[
                       CommonMinIconButtonTheme(
                         child: IconButton.filledTonal(
-                          onPressed: () {
-                            _handleDelete();
+                          onPressed: () async {
+                            await _handleDelete();
                           },
                           icon: Icon(Icons.delete),
                         ),
@@ -275,8 +275,8 @@ class __StandardContentState extends ConsumerState<_StandardContent> {
                               child: Text(appLocalizations.selectAll),
                             )
                           : FilledButton.tonal(
-                              onPressed: () {
-                                _handleAddOrUpdate();
+                              onPressed: () async {
+                                await _handleAddOrUpdate();
                               },
                               child: Text(appLocalizations.add),
                             ),
