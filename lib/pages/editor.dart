@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
@@ -24,7 +25,12 @@ class EditorPage extends ConsumerStatefulWidget {
   final List<Language> languages;
   final bool supportRemoteDownload;
   final bool titleEditable;
-  final Function(BuildContext context, String title, String content)? onSave;
+  final FutureOr<void> Function(
+    BuildContext context,
+    String title,
+    String content,
+  )?
+  onSave;
   final Future<bool> Function(
     BuildContext context,
     String title,
@@ -195,8 +201,8 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                     onPressed:
                         _controller.text != widget.content ||
                             _titleController.text != widget.title
-                        ? () {
-                            widget.onSave!(
+                        ? () async {
+                            await widget.onSave!(
                               context,
                               _titleController.text,
                               _controller.text,

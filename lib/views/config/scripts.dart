@@ -172,11 +172,17 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
         titleEditable: true,
         title: title,
         supportRemoteDownload: true,
-        onSave: (context, title, content) {
-          _handleEditorSave(context, title, content, script: script);
+        onSave: (context, title, content) async {
+          await _handleEditorSave(context, title, content, script: script);
         },
-        onPop: (context, title, content) {
-          return _handleEditorPop(context, title, content, raw, script: script);
+        onPop: (context, title, content) async {
+          return await _handleEditorPop(
+            context,
+            title,
+            content,
+            raw,
+            script: script,
+          );
         },
         languages: const [Language.javaScript],
         content: raw,

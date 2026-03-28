@@ -142,8 +142,8 @@ class _EditProfileViewState extends State<EditProfileView> {
     final editorPage = EditorPage(
       title: title,
       content: _rawText!,
-      onSave: (context, _, content) {
-        _handleSaveEdit(context, content);
+      onSave: (context, _, content) async {
+        await _handleSaveEdit(context, content);
       },
       onPop: (context, _, content) async {
         if (content == _rawText) {
@@ -154,7 +154,7 @@ class _EditProfileViewState extends State<EditProfileView> {
           message: TextSpan(text: appLocalizations.hasCacheChange),
         );
         if (res == true && context.mounted) {
-          _handleSaveEdit(context, content);
+          await _handleSaveEdit(context, content);
         } else {
           return true;
         }
