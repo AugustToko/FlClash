@@ -122,10 +122,9 @@ class _URLFormDialogState extends State<URLFormDialog> {
               keyboardType: TextInputType.url,
               minLines: 1,
               maxLines: 5,
-              onSubmitted: (_) {
-                _handleAddProfileFormURL();
+              onSubmitted: (_) async {
+                await _handleAddProfileFormURL();
               },
-              onEditingComplete: _handleAddProfileFormURL,
               controller: _urlController,
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
