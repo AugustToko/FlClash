@@ -40,7 +40,7 @@ class BackupAndRestore extends ConsumerWidget {
       title: appLocalizations.backup,
     );
     if (res != true) return;
-    globalState.showMessage(
+    await globalState.showMessage(
       title: appLocalizations.backup,
       message: TextSpan(text: appLocalizations.backupSuccess),
     );
@@ -61,7 +61,7 @@ class BackupAndRestore extends ConsumerWidget {
       title: appLocalizations.restore,
     );
     if (res != true) return;
-    globalState.showMessage(
+    await globalState.showMessage(
       title: appLocalizations.restore,
       message: TextSpan(text: appLocalizations.restoreSuccess),
     );
@@ -75,7 +75,7 @@ class BackupAndRestore extends ConsumerWidget {
       child: const RestoreOptionsDialog(),
     );
     if (restoreOption == null || !context.mounted) return;
-    _restoreOnWebDAV(context, client, restoreOption);
+    await _restoreOnWebDAV(context, client, restoreOption);
   }
 
   Future<void> _backupOnLocal(BuildContext context) async {
@@ -96,7 +96,7 @@ class BackupAndRestore extends ConsumerWidget {
       tag: LoadingTag.backup_restore,
     );
     if (res != true) return;
-    globalState.showMessage(
+    await globalState.showMessage(
       title: appLocalizations.backup,
       message: TextSpan(text: appLocalizations.backupSuccess),
     );
@@ -116,7 +116,7 @@ class BackupAndRestore extends ConsumerWidget {
       title: appLocalizations.restore,
     );
     if (res != true) return;
-    globalState.showMessage(
+    await globalState.showMessage(
       title: appLocalizations.restore,
       message: TextSpan(text: appLocalizations.restoreSuccess),
     );
@@ -127,7 +127,7 @@ class BackupAndRestore extends ConsumerWidget {
       child: const RestoreOptionsDialog(),
     );
     if (option == null || !context.mounted) return;
-    _restoreOnLocal(option);
+    await _restoreOnLocal(option);
   }
 
   void _handleChange(String? value, WidgetRef ref) {
@@ -176,8 +176,8 @@ class BackupAndRestore extends ConsumerWidget {
               title: Text(appLocalizations.noInfo),
               subtitle: Text(appLocalizations.pleaseBindWebDAV),
               trailing: FilledButton.tonal(
-                onPressed: () {
-                  _showAddWebDAV(dav);
+                onPressed: () async {
+                  await _showAddWebDAV(dav);
                 },
                 child: Text(appLocalizations.bind),
               ),
@@ -230,8 +230,8 @@ class BackupAndRestore extends ConsumerWidget {
                 ),
               ),
               trailing: FilledButton.tonal(
-                onPressed: () {
-                  _showAddWebDAV(dav);
+                onPressed: () async {
+                  await _showAddWebDAV(dav);
                 },
                 child: Text(appLocalizations.edit),
               ),
@@ -250,15 +250,15 @@ class BackupAndRestore extends ConsumerWidget {
               ),
             ),
             ListItem(
-              onTap: () {
-                _backupOnWebDAV(client);
+              onTap: () async {
+                await _backupOnWebDAV(client);
               },
               title: Text(appLocalizations.backup),
               subtitle: Text(appLocalizations.remoteBackupDesc),
             ),
             ListItem(
-              onTap: () {
-                _handleRestoreOnWebDAV(context, client);
+              onTap: () async {
+                await _handleRestoreOnWebDAV(context, client);
               },
               title: Text(appLocalizations.restore),
               subtitle: Text(appLocalizations.restoreFromWebDAVDesc),
@@ -266,15 +266,15 @@ class BackupAndRestore extends ConsumerWidget {
           ],
           ListHeader(title: appLocalizations.local),
           ListItem(
-            onTap: () {
-              _backupOnLocal(context);
+            onTap: () async {
+              await _backupOnLocal(context);
             },
             title: Text(appLocalizations.backup),
             subtitle: Text(appLocalizations.localBackupDesc),
           ),
           ListItem(
-            onTap: () {
-              _handleRestoreOnLocal(context);
+            onTap: () async {
+              await _handleRestoreOnLocal(context);
             },
             title: Text(appLocalizations.restore),
             subtitle: Text(appLocalizations.restoreFromFileDesc),
@@ -286,13 +286,13 @@ class BackupAndRestore extends ConsumerWidget {
                 appSettingProvider.select((state) => state.restoreStrategy),
               );
               return ListItem(
-                onTap: () {
-                  _handleUpdateRestoreStrategy(ref);
+                onTap: () async {
+                  await _handleUpdateRestoreStrategy(ref);
                 },
                 title: Text(appLocalizations.restoreStrategy),
                 trailing: FilledButton(
-                  onPressed: () {
-                    _handleUpdateRestoreStrategy(ref);
+                  onPressed: () async {
+                    await _handleUpdateRestoreStrategy(ref);
                   },
                   child: Text(
                     Intl.message('restoreStrategy_${restoreStrategy.name}'),

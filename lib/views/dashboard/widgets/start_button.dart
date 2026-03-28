@@ -51,8 +51,11 @@ class _StartButtonState extends ConsumerState<StartButton>
   void handleSwitchStart() {
     isStart = !isStart;
     updateController();
-    debouncer.call(FunctionTag.updateStatus, () {
-      appController.updateStatus(isStart, isInit: !ref.read(initProvider));
+    debouncer.call(FunctionTag.updateStatus, () async {
+      await appController.updateStatus(
+        isStart,
+        isInit: !ref.read(initProvider),
+      );
     }, duration: commonDuration);
   }
 

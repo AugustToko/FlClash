@@ -86,7 +86,7 @@ class _GeoDataListItemState extends State<GeoDataListItem> {
           return state.copyWith(geoXUrl: GeoXUrl.fromJson(map));
         });
       } catch (e) {
-        globalState.showMessage(
+        await globalState.showMessage(
           title: geoItem.label,
           message: TextSpan(text: e.toString()),
         );
@@ -143,8 +143,8 @@ class _GeoDataListItemState extends State<GeoDataListItem> {
                 CommonChip(
                   avatar: const Icon(Icons.edit),
                   label: appLocalizations.edit,
-                  onPressed: () {
-                    _updateUrl(url, ref);
+                  onPressed: () async {
+                    await _updateUrl(url, ref);
                   },
                 ),
                 Row(
@@ -166,8 +166,8 @@ class _GeoDataListItemState extends State<GeoDataListItem> {
                               : CommonChip(
                                   avatar: const Icon(Icons.sync),
                                   label: appLocalizations.sync,
-                                  onPressed: () {
-                                    _handleUpdateGeoDataItem();
+                                  onPressed: () async {
+                                    await _handleUpdateGeoDataItem();
                                   },
                                 );
                         },

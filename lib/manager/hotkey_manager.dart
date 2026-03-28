@@ -33,9 +33,9 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
       case HotAction.mode:
         appController.updateMode();
       case HotAction.start:
-        appController.updateStart();
+        await appController.updateStart();
       case HotAction.view:
-        appController.updateVisible();
+        await appController.updateVisible();
       case HotAction.proxy:
         appController.updateSystemProxy();
       case HotAction.tun:
@@ -78,7 +78,7 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
       child: Actions(
         actions: {
           CloseWindowIntent: CallbackAction<CloseWindowIntent>(
-            onInvoke: (_) => appController.handleBackOrExit(),
+            onInvoke: (_) async => await appController.handleBackOrExit(),
           ),
           DoNothingIntent: CallbackAction<DoNothingIntent>(
             onInvoke: (_) => null,

@@ -280,7 +280,7 @@ class _DisclaimerItem extends StatelessWidget {
       onTap: () async {
         final isDisclaimerAccepted = await appController.showDisclaimer();
         if (!isDisclaimerAccepted) {
-          appController.handleExit();
+          await appController.handleExit();
         }
       },
     );

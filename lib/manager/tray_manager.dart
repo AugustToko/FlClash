@@ -19,15 +19,15 @@ class _TrayContainerState extends ConsumerState<TrayManager> with TrayListener {
   void initState() {
     super.initState();
     trayManager.addListener(this);
-    ref.listenManual(trayStateProvider, (prev, next) {
+    ref.listenManual(trayStateProvider, (prev, next) async {
       if (prev != next) {
-        appController.updateTray();
+        await appController.updateTray();
       }
     });
     if (system.isMacOS) {
-      ref.listenManual(trayTitleStateProvider, (prev, next) {
+      ref.listenManual(trayTitleStateProvider, (prev, next) async {
         if (prev != next) {
-          tray?.updateTrayTitle(
+          await tray?.updateTrayTitle(
             showTrayTitle: next.showTrayTitle,
             traffic: next.traffic,
           );

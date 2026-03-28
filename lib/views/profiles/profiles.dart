@@ -345,16 +345,16 @@ class ProfileItem extends StatelessWidget {
                                   PopupMenuItemData(
                                     icon: Icons.copy,
                                     label: appLocalizations.copyLink,
-                                    onPressed: () {
-                                      _handleCopyLink(context);
+                                    onPressed: () async {
+                                      await _handleCopyLink(context);
                                     },
                                   ),
                                 ],
                                 PopupMenuItemData(
                                   icon: Icons.file_copy_outlined,
                                   label: appLocalizations.exportFile,
-                                  onPressed: () {
-                                    _handleExportFile(context);
+                                  onPressed: () async {
+                                    await _handleExportFile(context);
                                   },
                                 ),
                               ],
@@ -363,8 +363,8 @@ class ProfileItem extends StatelessWidget {
                               danger: true,
                               icon: Icons.delete_outlined,
                               label: appLocalizations.delete,
-                              onPressed: () {
-                                _handleDeleteProfile(context);
+                              onPressed: () async {
+                                await _handleDeleteProfile(context);
                               },
                             ),
                           ],

@@ -32,9 +32,9 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     coreEventManager.addListener(this);
     ref.listenManual(
       currentSetupStateProvider.select((state) => state?.profileId),
-      (prev, next) {
+      (prev, next) async {
         if (prev != next) {
-          appController.fullSetup();
+          await appController.fullSetup();
         }
       },
     );
@@ -46,11 +46,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(appSettingProvider.select((state) => state.openLogs), (
       prev,
       next,
-    ) {
+    ) async {
       if (next) {
-        coreController.startLog();
+        await coreController.startLog();
       } else {
-        coreController.stopLog();
+        await coreController.stopLog();
       }
     }, fireImmediately: true);
   }
