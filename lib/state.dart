@@ -283,7 +283,7 @@ class GlobalState {
     if (res != true) {
       return;
     }
-    launchUrl(Uri.parse(url));
+    await launchUrl(Uri.parse(url));
   }
 
   Future<Map<String, dynamic>> handleEvaluate(

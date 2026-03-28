@@ -111,7 +111,7 @@ class _EditProfileViewState extends State<EditProfileView> {
       return message;
     }, silence: false);
     if (message?.isNotEmpty == true) {
-      globalState.showMessage(
+      await globalState.showMessage(
         title: appLocalizations.tip,
         message: TextSpan(text: message),
       );

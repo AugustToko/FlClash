@@ -124,7 +124,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
           .read(scriptsProvider.notifier)
           .isExits(newScript.label);
       if (isExits) {
-        globalState.showMessage(
+        await globalState.showMessage(
           message: TextSpan(
             text: appLocalizations.existsTip(appLocalizations.name),
           ),

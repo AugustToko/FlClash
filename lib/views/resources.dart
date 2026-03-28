@@ -86,7 +86,7 @@ class _GeoDataListItemState extends State<GeoDataListItem> {
           return state.copyWith(geoXUrl: GeoXUrl.fromJson(map));
         });
       } catch (e) {
-        globalState.showMessage(
+        await globalState.showMessage(
           title: geoItem.label,
           message: TextSpan(text: e.toString()),
         );
