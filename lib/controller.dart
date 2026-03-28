@@ -47,8 +47,6 @@ extension InitControllerExt on AppController {
       );
     };
     await updateTray();
-    autoUpdateProfiles();
-    autoCheckUpdate();
     await autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
     if (!_ref.read(appSettingProvider).silentLaunch) {
       window?.show();
@@ -62,6 +60,8 @@ extension InitControllerExt on AppController {
     await _initCore();
     await _initStatus();
     _ref.read(initProvider.notifier).value = true;
+    await autoUpdateProfiles();
+    await autoCheckUpdate();
   }
 
   Future<void> _handleFailedPreference() async {

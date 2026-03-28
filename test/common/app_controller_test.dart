@@ -201,4 +201,17 @@ void main() {
       isTrue,
     );
   });
+
+  test('controller startup defers background checks until init completes', () async {
+    final appController = await File('lib/controller.dart').readAsString();
+    final initCompleteIndex = appController.indexOf(
+      '_ref.read(initProvider.notifier).value = true;',
+    );
+    final autoUpdateIndex = appController.indexOf('await autoUpdateProfiles();');
+    final autoCheckIndex = appController.indexOf('await autoCheckUpdate();');
+
+    expect(initCompleteIndex, greaterThan(-1));
+    expect(autoUpdateIndex, greaterThan(initCompleteIndex));
+    expect(autoCheckIndex, greaterThan(initCompleteIndex));
+  });
 }
