@@ -9,6 +9,9 @@ void main() {
       final tileManager = await File(
         'lib/manager/tile_manager.dart',
       ).readAsString();
+      final startButton = await File(
+        'lib/views/dashboard/widgets/start_button.dart',
+      ).readAsString();
 
       expect(
         tileManager.contains('await appController.updateStatus(true);'),
@@ -16,6 +19,18 @@ void main() {
       );
       expect(
         tileManager.contains('await appController.updateStatus(false);'),
+        isTrue,
+      );
+      expect(
+        startButton.contains(
+          'debouncer.call(FunctionTag.updateStatus, () async {',
+        ),
+        isTrue,
+      );
+      expect(
+        startButton.contains(
+          'await appController.updateStatus(\n        isStart,\n        isInit: !ref.read(initProvider),\n      );',
+        ),
         isTrue,
       );
     },
