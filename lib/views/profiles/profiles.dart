@@ -58,7 +58,7 @@ class _ProfilesViewState extends State<ProfilesView> {
     });
     await Future.wait(updateProfiles);
     if (messages.isNotEmpty) {
-      globalState.showAllUpdatingMessagesDialog(messages);
+      await globalState.showAllUpdatingMessagesDialog(messages);
     }
     _isUpdating = false;
   }

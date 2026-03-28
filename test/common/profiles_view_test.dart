@@ -14,4 +14,16 @@ void main() {
       isTrue,
     );
   });
+
+  test('profiles batch refresh awaits aggregated error dialog', () async {
+    final profilesView = await File('lib/views/profiles/profiles.dart')
+        .readAsString();
+
+    expect(
+      profilesView.contains(
+        'await globalState.showAllUpdatingMessagesDialog(messages);',
+      ),
+      isTrue,
+    );
+  });
 }

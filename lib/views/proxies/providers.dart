@@ -36,7 +36,7 @@ class _ProvidersViewState extends ConsumerState<ProvidersView> {
     await Future.wait(updateProviders);
     appController.updateGroupsDebounce();
     if (messages.isNotEmpty) {
-      globalState.showAllUpdatingMessagesDialog(messages);
+      await globalState.showAllUpdatingMessagesDialog(messages);
     }
   }
 

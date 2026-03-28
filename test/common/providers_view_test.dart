@@ -21,4 +21,16 @@ void main() {
     );
     expect(providersView.contains('if (success != true) return;'), isTrue);
   });
+
+  test('providers batch refresh awaits aggregated error dialog', () async {
+    final providersView = await File('lib/views/proxies/providers.dart')
+        .readAsString();
+
+    expect(
+      providersView.contains(
+        'await globalState.showAllUpdatingMessagesDialog(messages);',
+      ),
+      isTrue,
+    );
+  });
 }
