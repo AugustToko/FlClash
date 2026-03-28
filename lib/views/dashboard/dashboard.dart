@@ -276,8 +276,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                           _handleSave();
                         },
                       ),
-                      onPop: (context) {
-                        _handleUpdateIsEdit();
+                      onPop: (context) async {
+                        await _handleUpdateIsEdit();
                         return false;
                       },
                     ),
