@@ -14,6 +14,23 @@ void main() {
     );
   });
 
+  test('hotkey dialog validates before closing', () async {
+    final hotkeyView = await File('lib/views/hotkey.dart').readAsString();
+    final handleConfirmStart = hotkeyView.indexOf(
+      'Future<void> _handleConfirm() async {',
+    );
+    final handleConfirmBody = hotkeyView.substring(handleConfirmStart);
+    final popIndex = handleConfirmBody.indexOf('Navigator.of(context).pop();');
+    final validationIndex = handleConfirmBody.indexOf(
+      'if (currentHotkeyAction.key == null ||',
+    );
+
+    expect(handleConfirmStart, greaterThan(-1));
+    expect(popIndex, greaterThan(-1));
+    expect(validationIndex, greaterThan(-1));
+    expect(popIndex, greaterThan(validationIndex));
+  });
+
   test('hotkey confirm flow awaits validation feedback', () async {
     final hotkeyView = await File('lib/views/hotkey.dart').readAsString();
 

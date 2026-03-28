@@ -126,7 +126,6 @@ class _HotKeyRecorderState extends ConsumerState<HotKeyRecorder> {
   }
 
   Future<void> _handleConfirm() async {
-    Navigator.of(context).pop();
     final hotKeyActions = ref.read(hotKeyActionsProvider);
     final currentHotkeyAction = hotKeyActionNotifier.value;
     if (currentHotkeyAction.key == null ||
@@ -153,6 +152,9 @@ class _HotKeyRecorderState extends ConsumerState<HotKeyRecorder> {
       return;
     }
     _updateOrAddHotKeyAction(currentHotkeyAction);
+    if (context.mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   void _updateOrAddHotKeyAction(HotKeyAction hotKeyAction) {
