@@ -160,8 +160,8 @@ class PortItem extends ConsumerWidget {
       leading: const Icon(Icons.adjust_outlined),
       title: Text(appLocalizations.port),
       subtitle: Text('$mixedPort'),
-      onTap: () {
-        handleShowPortDialog();
+      onTap: () async {
+        await handleShowPortDialog();
       },
       // delegate: InputDelegate(
       //   title: appLocalizations.port,
