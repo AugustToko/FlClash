@@ -9,4 +9,28 @@ void main() {
 
     expect(scriptsView.contains('await _clearEffect(id);'), isTrue);
   });
+
+  test('scripts editor pop flow awaits save handling', () async {
+    final scriptsView = await File('lib/views/config/scripts.dart')
+        .readAsString();
+    final handleEditorPopStart = scriptsView.indexOf(
+      'Future<bool> _handleEditorPop(',
+    );
+    final handleToEditorStart = scriptsView.indexOf(
+      'void _handleToEditor(',
+    );
+    final handleEditorPopBody = scriptsView.substring(
+      handleEditorPopStart,
+      handleToEditorStart,
+    );
+
+    expect(handleEditorPopStart, greaterThan(-1));
+    expect(handleToEditorStart, greaterThan(handleEditorPopStart));
+    expect(
+      handleEditorPopBody.contains(
+        'await _handleEditorSave(context, title, content, script: script);',
+      ),
+      isTrue,
+    );
+  });
 }
