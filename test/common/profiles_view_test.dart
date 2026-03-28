@@ -19,6 +19,8 @@ void main() {
     final profilesView = await File('lib/views/profiles/profiles.dart')
         .readAsString();
 
+    expect(profilesView.contains('onPressed: () async {'), isTrue);
+    expect(profilesView.contains('await _updateProfiles(profiles);'), isTrue);
     expect(
       profilesView.contains(
         'await globalState.showAllUpdatingMessagesDialog(messages);',

@@ -67,8 +67,8 @@ class _ProfilesViewState extends State<ProfilesView> {
     return profiles.isNotEmpty
         ? [
             IconButton(
-              onPressed: () {
-                _updateProfiles(profiles);
+              onPressed: () async {
+                await _updateProfiles(profiles);
               },
               icon: const Icon(Icons.sync),
             ),
