@@ -160,4 +160,19 @@ void main() {
     expect(appController.contains('await applyProfile(force: true);'), isTrue);
     expect(coreManager.contains('await appController.fullSetup();'), isTrue);
   });
+
+  test('update checks await user-facing follow-up work', () async {
+    final appController = await File('lib/controller.dart').readAsString();
+
+    expect(
+      appController.contains('await launchUrl('),
+      isTrue,
+    );
+    expect(
+      appController.contains(
+        'else if (isUser) {\n      await globalState.showMessage(',
+      ),
+      isTrue,
+    );
+  });
 }
