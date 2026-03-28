@@ -86,12 +86,15 @@ class _EditProfileViewState extends State<EditProfileView> {
     } else if (!hasUpdate) {
       appController.putProfile(profile);
     } else {
-      await appController.safeRun(() async {
+      final res = await appController.safeRun(() async {
         await Future.delayed(commonDuration);
         if (hasUpdate) {
           await appController.updateProfile(profile);
         }
       });
+      if (res == null) {
+        return;
+      }
     }
     if (mounted) {
       Navigator.of(context).pop();
