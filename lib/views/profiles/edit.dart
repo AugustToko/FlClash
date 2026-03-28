@@ -189,7 +189,7 @@ class _EditProfileViewState extends State<EditProfileView> {
       message: TextSpan(text: appLocalizations.fileIsUpdate),
     );
     if (res == true) {
-      _handleConfirm();
+      await _handleConfirm();
     } else {
       if (mounted) {
         Navigator.of(context).pop();
