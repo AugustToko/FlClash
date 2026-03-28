@@ -10,4 +10,15 @@ void main() {
     expect(providersView.contains('onPressed: () async {'), isTrue);
     expect(providersView.contains('await _updateProviders();'), isTrue);
   });
+
+  test('provider item refresh only updates groups after success', () async {
+    final providersView = await File('lib/views/proxies/providers.dart')
+        .readAsString();
+
+    expect(
+      providersView.contains('final success = await appController.safeRun<bool>('),
+      isTrue,
+    );
+    expect(providersView.contains('if (success != true) return;'), isTrue);
+  });
 }

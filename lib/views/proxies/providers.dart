@@ -80,18 +80,20 @@ class ProviderItem extends StatelessWidget {
 
   Future<void> _handleUpdateProvider() async {
     if (provider.vehicleType != 'HTTP') return;
-    await appController.safeRun(() async {
+    final success = await appController.safeRun<bool>(() async {
       final message = await appController.updateProvider(provider);
       if (message.isNotEmpty) throw message;
+      return true;
     }, silence: false);
+    if (success != true) return;
     appController.updateGroupsDebounce();
   }
 
   Future<void> _handleSideLoadProvider() async {
-    await appController.safeRun<void>(() async {
+    final success = await appController.safeRun<bool>(() async {
       final platformFile = await picker.pickerFile();
       final bytes = platformFile?.bytes;
-      if (bytes == null || provider.path == null) return;
+      if (bytes == null || provider.path == null) return false;
       await File(provider.path!).safeWriteAsBytes(bytes);
       final providerName = provider.name;
       var message = await coreController.sideLoadExternalProvider(
@@ -103,7 +105,9 @@ class ProviderItem extends StatelessWidget {
         await coreController.getExternalProvider(provider.name),
       );
       if (message.isNotEmpty) throw message;
+      return true;
     });
+    if (success != true) return;
     appController.updateGroupsDebounce();
   }
 
