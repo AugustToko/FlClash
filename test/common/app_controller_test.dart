@@ -150,4 +150,14 @@ void main() {
     );
     expect(appController.contains('await addProfileFormURL(url);'), isTrue);
   });
+
+  test('full setup awaits profile application completion', () async {
+    final appController = await File('lib/controller.dart').readAsString();
+    final coreManager = await File('lib/manager/core_manager.dart')
+        .readAsString();
+
+    expect(appController.contains('Future<void> fullSetup() async {'), isTrue);
+    expect(appController.contains('await applyProfile(force: true);'), isTrue);
+    expect(coreManager.contains('await appController.fullSetup();'), isTrue);
+  });
 }

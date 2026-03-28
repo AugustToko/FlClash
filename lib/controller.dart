@@ -543,12 +543,12 @@ extension ProxiesControllerExt on AppController {
 }
 
 extension SetupControllerExt on AppController {
-  void fullSetup() {
+  Future<void> fullSetup() async {
     if (!_ref.read(initProvider)) {
       return;
     }
     _ref.read(delayDataSourceProvider.notifier).value = {};
-    applyProfile(force: true);
+    await applyProfile(force: true);
     _ref.read(logsProvider.notifier).value = FixedList(500);
     _ref.read(requestsProvider.notifier).value = FixedList(500);
   }

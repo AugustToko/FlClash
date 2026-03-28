@@ -32,9 +32,9 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     coreEventManager.addListener(this);
     ref.listenManual(
       currentSetupStateProvider.select((state) => state?.profileId),
-      (prev, next) {
+      (prev, next) async {
         if (prev != next) {
-          appController.fullSetup();
+          await appController.fullSetup();
         }
       },
     );
