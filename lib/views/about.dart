@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/controller.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/widgets/list.dart';
@@ -26,11 +27,18 @@ class AboutView extends StatelessWidget {
   const AboutView({super.key});
 
   Future<void> _checkUpdate(BuildContext context) async {
-    final data = await appController.safeRun<Map<String, dynamic>?>(
-      request.checkForUpdate,
-      title: appLocalizations.checkUpdate,
+    final result = await request.checkForUpdateResult();
+    if (result.isError) {
+      await globalState.showMessage(
+        title: appLocalizations.checkUpdate,
+        message: TextSpan(text: result.message),
+      );
+      return;
+    }
+    await appController.checkUpdateResultHandle(
+      data: result.data,
+      isUser: true,
     );
-    await appController.checkUpdateResultHandle(data: data, isUser: true);
   }
 
   List<Widget> _buildMoreSection(BuildContext context) {

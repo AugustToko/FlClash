@@ -72,22 +72,39 @@ class Request {
   }
 
   Future<Map<String, dynamic>?> checkForUpdate() async {
+    final result = await checkForUpdateResult();
+    return result.isSuccess ? result.data : null;
+  }
+
+  Future<Result<Map<String, dynamic>?>> checkForUpdateResult() async {
     try {
       final response = await dio.get(
         'https://api.github.com/repos/$repository/releases/latest',
         options: Options(responseType: ResponseType.json),
       );
-      if (response.statusCode != 200) return null;
+      if (response.statusCode != 200) {
+        return Result.error(appLocalizations.networkException);
+      }
       final data = response.data as Map<String, dynamic>;
       final remoteVersion = data['tag_name'];
       final version = globalState.packageInfo.version;
       final hasUpdate =
           utils.compareVersions(remoteVersion.replaceAll('v', ''), version) > 0;
-      if (!hasUpdate) return null;
-      return data;
+      if (!hasUpdate) {
+        return Result.success(null);
+      }
+      return Result.success(data);
+    } on DioException catch (e) {
+      commonPrint.log('checkForUpdate failed', logLevel: LogLevel.warning);
+      return switch (e.type) {
+        DioExceptionType.badResponse => Result.error(
+          appLocalizations.networkException,
+        ),
+        _ => Result.error(appLocalizations.unknownNetworkError),
+      };
     } catch (e) {
       commonPrint.log('checkForUpdate failed', logLevel: LogLevel.warning);
-      return null;
+      return Result.error(appLocalizations.unknownNetworkError);
     }
   }
 

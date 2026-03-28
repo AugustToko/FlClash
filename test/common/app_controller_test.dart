@@ -72,12 +72,16 @@ void main() {
     expect(appController.contains('await addProfileFormURL(url);'), isTrue);
   });
 
-  test('about update check awaits result handling before returning', () async {
+  test('about update check awaits result-aware handling before returning', () async {
     final aboutView = await File('lib/views/about.dart').readAsString();
 
     expect(
+      aboutView.contains('await request.checkForUpdateResult();'),
+      isTrue,
+    );
+    expect(
       aboutView.contains(
-        'await appController.checkUpdateResultHandle(data: data, isUser: true);',
+        'await appController.checkUpdateResultHandle(\n      data: result.data,\n      isUser: true,\n    );',
       ),
       isTrue,
     );
