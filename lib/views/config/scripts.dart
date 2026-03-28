@@ -38,7 +38,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     }
     ref.read(scriptsProvider.notifier).del(id);
     ref.read(selectedItemProvider(_key).notifier).value = null;
-    _clearEffect(id);
+    await _clearEffect(id);
   }
 
   Future<void> _clearEffect(int id) async {
