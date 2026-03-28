@@ -132,4 +132,11 @@ void main() {
       isTrue,
     );
   });
+
+  test('controller cleanup paths await shutdown side effects', () async {
+    final appController = await File('lib/controller.dart').readAsString();
+
+    expect(appController.contains('await updateStatus(false);'), isTrue);
+    expect(appController.contains('await handleExit(false);'), isTrue);
+  });
 }

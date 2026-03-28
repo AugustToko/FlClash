@@ -278,7 +278,7 @@ extension ProfilesControllerExt on AppController {
         _ref.read(currentProfileIdProvider.notifier).value = updateId;
       } else {
         _ref.read(currentProfileIdProvider.notifier).value = null;
-        updateStatus(false);
+        await updateStatus(false);
       }
     }
   }
@@ -1087,7 +1087,7 @@ extension StoreControllerExt on AppController {
       await coreController.deleteFile(file.path);
     }
     await preferences.clearPreferences();
-    handleExit(false);
+    await handleExit(false);
   }
 }
 
