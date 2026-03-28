@@ -34,8 +34,8 @@ class _LogsViewState extends ConsumerState<LogsView> {
   List<Widget> _buildActions() {
     return [
       IconButton(
-        onPressed: () {
-          _handleExport();
+        onPressed: () async {
+          await _handleExport();
         },
         icon: const Icon(Icons.save_as_outlined),
       ),
@@ -53,7 +53,7 @@ class _LogsViewState extends ConsumerState<LogsView> {
       return await appController.exportLogs();
     }, title: appLocalizations.exportLogs);
     if (res != true) return;
-    globalState.showMessage(
+    await globalState.showMessage(
       title: appLocalizations.tip,
       message: TextSpan(text: appLocalizations.exportSuccess),
     );
