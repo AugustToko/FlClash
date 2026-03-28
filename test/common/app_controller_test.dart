@@ -96,6 +96,10 @@ void main() {
       isTrue,
     );
     expect(
+      hotkeyManager.contains('await appController.updateStart();'),
+      isTrue,
+    );
+    expect(
       hotkeyManager.contains(
         'onInvoke: (_) async => await appController.handleBackOrExit(),',
       ),
@@ -104,6 +108,27 @@ void main() {
     expect(
       windowManager.contains('onPressed: () async {') &&
           windowManager.contains('await appController.handleBackOrExit();'),
+      isTrue,
+    );
+  });
+
+  test('tray actions await async app controller calls', () async {
+    final traySource = await File('lib/common/tray.dart').readAsString();
+    final appController = await File('lib/controller.dart').readAsString();
+
+    expect(traySource.contains('await appController.updateStart();'), isTrue);
+    expect(
+      traySource.contains('await appController.changeProxy('),
+      isTrue,
+    );
+    expect(
+      appController.contains('Future<void> updateStart() async {'),
+      isTrue,
+    );
+    expect(
+      appController.contains(
+        'await updateStatus(!_ref.read(isStartProvider));',
+      ),
       isTrue,
     );
   });

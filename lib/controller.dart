@@ -1100,8 +1100,8 @@ extension CommonControllerExt on AppController {
     toPage(PageLabel.profiles);
   }
 
-  void updateStart() {
-    updateStatus(!_ref.read(isStartProvider));
+  Future<void> updateStart() async {
+    await updateStatus(!_ref.read(isStartProvider));
   }
 
   void updateSpeedStatistics() {

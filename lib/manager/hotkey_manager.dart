@@ -33,7 +33,7 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
       case HotAction.mode:
         appController.updateMode();
       case HotAction.start:
-        appController.updateStart();
+        await appController.updateStart();
       case HotAction.view:
         await appController.updateVisible();
       case HotAction.proxy:
