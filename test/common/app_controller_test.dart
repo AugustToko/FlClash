@@ -105,11 +105,14 @@ void main() {
     final windowManager = await File(
       'lib/manager/window_manager.dart',
     ).readAsString();
+    final appController = await File('lib/controller.dart').readAsString();
 
     expect(
       hotkeyManager.contains('await appController.updateVisible();'),
       isTrue,
     );
+    expect(appController.contains('await window?.show();'), isTrue);
+    expect(appController.contains('await window?.hide();'), isTrue);
     expect(
       hotkeyManager.contains('await appController.updateStart();'),
       isTrue,
