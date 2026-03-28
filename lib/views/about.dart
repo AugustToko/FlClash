@@ -46,22 +46,22 @@ class AboutView extends StatelessWidget {
         ),
         ListItem(
           title: const Text('Telegram'),
-          onTap: () {
-            globalState.openUrl('https://t.me/FlClash');
+          onTap: () async {
+            await globalState.openUrl('https://t.me/FlClash');
           },
           trailing: const Icon(Icons.launch),
         ),
         ListItem(
           title: Text(appLocalizations.project),
-          onTap: () {
-            globalState.openUrl('https://github.com/$repository');
+          onTap: () async {
+            await globalState.openUrl('https://github.com/$repository');
           },
           trailing: const Icon(Icons.launch),
         ),
         ListItem(
           title: Text(appLocalizations.core),
-          onTap: () {
-            globalState.openUrl(
+          onTap: () async {
+            await globalState.openUrl(
               'https://github.com/chen08209/Clash.Meta/tree/FlClash',
             );
           },
@@ -195,8 +195,8 @@ class Avatar extends StatelessWidget {
           Text(contributor.name, style: context.textTheme.bodySmall),
         ],
       ),
-      onTap: () {
-        globalState.openUrl(contributor.link);
+      onTap: () async {
+        await globalState.openUrl(contributor.link);
       },
     );
   }
