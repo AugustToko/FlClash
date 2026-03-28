@@ -175,4 +175,15 @@ void main() {
       isTrue,
     );
   });
+
+  test('safeRun awaits non-silent error dialogs', () async {
+    final appController = await File('lib/controller.dart').readAsString();
+
+    expect(
+      appController.contains(
+        '      } else {\n        await globalState.showMessage(',
+      ),
+      isTrue,
+    );
+  });
 }

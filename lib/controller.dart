@@ -1187,7 +1187,7 @@ extension CommonControllerExt on AppController {
       if (silence) {
         globalState.showNotifier(e.toString());
       } else {
-        globalState.showMessage(
+        await globalState.showMessage(
           title: title ?? appLocalizations.tip,
           message: TextSpan(text: e.toString()),
         );
