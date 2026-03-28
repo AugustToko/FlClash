@@ -86,12 +86,15 @@ class _EditProfileViewState extends State<EditProfileView> {
     } else if (!hasUpdate) {
       appController.putProfile(profile);
     } else {
-      appController.safeRun(() async {
+      final res = await appController.safeRun(() async {
         await Future.delayed(commonDuration);
         if (hasUpdate) {
           await appController.updateProfile(profile);
         }
       });
+      if (res == null) {
+        return;
+      }
     }
     if (mounted) {
       Navigator.of(context).pop();
@@ -111,7 +114,7 @@ class _EditProfileViewState extends State<EditProfileView> {
       return message;
     }, silence: false);
     if (message?.isNotEmpty == true) {
-      globalState.showMessage(
+      await globalState.showMessage(
         title: appLocalizations.tip,
         message: TextSpan(text: message),
       );
@@ -189,7 +192,7 @@ class _EditProfileViewState extends State<EditProfileView> {
       message: TextSpan(text: appLocalizations.fileIsUpdate),
     );
     if (res == true) {
-      _handleConfirm();
+      await _handleConfirm();
     } else {
       if (mounted) {
         Navigator.of(context).pop();

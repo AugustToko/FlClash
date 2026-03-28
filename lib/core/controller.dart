@@ -130,16 +130,16 @@ class CoreController {
     return connectionsRaw.map((e) => TrackerInfo.fromJson(e)).toList();
   }
 
-  void closeConnection(String id) {
-    _interface.closeConnection(id);
+  Future<void> closeConnection(String id) async {
+    await _interface.closeConnection(id);
   }
 
-  void closeConnections() {
-    _interface.closeConnections();
+  Future<void> closeConnections() async {
+    await _interface.closeConnections();
   }
 
-  void resetConnections() {
-    _interface.resetConnections();
+  Future<void> resetConnections() async {
+    await _interface.resetConnections();
   }
 
   Future<List<ExternalProvider>> getExternalProviders() async {
@@ -248,12 +248,12 @@ class CoreController {
     _interface.resetTraffic();
   }
 
-  void startLog() {
-    _interface.startLog();
+  Future<void> startLog() async {
+    await _interface.startLog();
   }
 
-  void stopLog() {
-    _interface.stopLog();
+  Future<void> stopLog() async {
+    await _interface.stopLog();
   }
 
   Future<void> requestGc() async {

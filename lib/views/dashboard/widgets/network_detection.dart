@@ -72,8 +72,8 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
                     aspectRatio: 1,
                     child: IconButton(
                       padding: EdgeInsets.zero,
-                      onPressed: () {
-                        globalState.showMessage(
+                      onPressed: () async {
+                        await globalState.showMessage(
                           title: appLocalizations.tip,
                           message: TextSpan(
                             text: appLocalizations.detectionTip,

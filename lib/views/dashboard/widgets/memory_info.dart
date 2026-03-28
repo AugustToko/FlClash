@@ -19,6 +19,15 @@ class MemoryInfo extends StatefulWidget {
 class _MemoryInfoState extends State<MemoryInfo> {
   Timer? timer;
 
+  Future<void> _updateMemoryNow() async {
+    final rss = ProcessInfo.currentRss;
+    if (coreController.isCompleted) {
+      _memoryStateNotifier.value = await coreController.getMemory() + rss;
+    } else {
+      _memoryStateNotifier.value = rss;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -33,12 +42,7 @@ class _MemoryInfoState extends State<MemoryInfo> {
 
   Future<void> _updateMemory() async {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final rss = ProcessInfo.currentRss;
-      if (coreController.isCompleted) {
-        _memoryStateNotifier.value = await coreController.getMemory() + rss;
-      } else {
-        _memoryStateNotifier.value = rss;
-      }
+      await _updateMemoryNow();
       timer = Timer(Duration(seconds: 2), () async {
         _updateMemory();
       });
@@ -51,8 +55,9 @@ class _MemoryInfoState extends State<MemoryInfo> {
       height: getWidgetHeight(1),
       child: CommonCard(
         info: Info(iconData: Icons.memory, label: appLocalizations.memoryInfo),
-        onPressed: () {
-          coreController.requestGc();
+        onPressed: () async {
+          await coreController.requestGc();
+          await _updateMemoryNow();
         },
         child: Container(
           padding: baseInfoEdgeInsets.copyWith(top: 0),

@@ -11,22 +11,22 @@ class AddProfileView extends StatelessWidget {
   const AddProfileView({super.key, required this.context});
 
   Future<void> _handleAddProfileFormFile() async {
-    appController.addProfileFormFile();
+    await appController.addProfileFormFile();
   }
 
   Future<void> _handleAddProfileFormURL(String url) async {
-    appController.addProfileFormURL(url);
+    await appController.addProfileFormURL(url);
   }
 
   Future<void> _toScan() async {
     if (system.isDesktop) {
-      appController.addProfileFormQrCode();
+      await appController.addProfileFormQrCode();
       return;
     }
     final url = await BaseNavigator.push(context, const ScanPage());
     if (url != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _handleAddProfileFormURL(url);
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _handleAddProfileFormURL(url);
       });
     }
   }
@@ -50,7 +50,7 @@ class AddProfileView extends StatelessWidget {
       ),
     );
     if (url != null) {
-      _handleAddProfileFormURL(url);
+      await _handleAddProfileFormURL(url);
     }
   }
 

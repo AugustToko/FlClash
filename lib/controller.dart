@@ -46,10 +46,10 @@ extension InitControllerExt on AppController {
         logLevel: LogLevel.warning,
       );
     };
-    updateTray();
+    await updateTray();
     autoUpdateProfiles();
     autoCheckUpdate();
-    autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
+    await autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
     if (!_ref.read(appSettingProvider).silentLaunch) {
       window?.show();
     } else {
@@ -159,7 +159,7 @@ extension InitControllerExt on AppController {
   Future<void> autoCheckUpdate() async {
     if (!_ref.read(appSettingProvider).autoCheckUpdate) return;
     final res = await request.checkForUpdate();
-    checkUpdateResultHandle(data: res);
+    await checkUpdateResultHandle(data: res);
   }
 
   Future<void> checkUpdateResultHandle({
@@ -186,14 +186,16 @@ extension InitControllerExt on AppController {
         cancelText: isUser ? null : appLocalizations.noLongerRemind,
       );
       if (res == true) {
-        launchUrl(Uri.parse('https://github.com/$repository/releases/latest'));
+        await launchUrl(
+          Uri.parse('https://github.com/$repository/releases/latest'),
+        );
       } else if (!isUser && res == false) {
         _ref
             .read(appSettingProvider.notifier)
             .update((state) => state.copyWith(autoCheckUpdate: false));
       }
     } else if (isUser) {
-      globalState.showMessage(
+      await globalState.showMessage(
         title: appLocalizations.checkUpdate,
         message: TextSpan(text: appLocalizations.checkUpdateError),
       );
@@ -269,7 +271,7 @@ extension StateControllerExt on AppController {
 extension ProfilesControllerExt on AppController {
   Future<void> deleteProfile(int id) async {
     _ref.read(profilesProvider.notifier).del(id);
-    clearEffect(id);
+    await clearEffect(id);
     final currentProfileId = _ref.read(currentProfileIdProvider);
     if (currentProfileId == id) {
       final profiles = _ref.read(profilesProvider);
@@ -278,7 +280,7 @@ extension ProfilesControllerExt on AppController {
         _ref.read(currentProfileIdProvider.notifier).value = updateId;
       } else {
         _ref.read(currentProfileIdProvider.notifier).value = null;
-        updateStatus(false);
+        await updateStatus(false);
       }
     }
   }
@@ -374,7 +376,7 @@ extension ProfilesControllerExt on AppController {
   Future<void> addProfileFormQrCode() async {
     final url = await safeRun(picker.pickerConfigQRCode);
     if (url == null) return;
-    addProfileFormURL(url);
+    await addProfileFormURL(url);
   }
 
   void reorder(List<Profile> profiles) {
@@ -500,9 +502,9 @@ extension ProxiesControllerExt on AppController {
       ChangeProxyParams(groupName: groupName, proxyName: proxyName),
     );
     if (_ref.read(appSettingProvider).closeConnections) {
-      coreController.closeConnections();
+      await coreController.closeConnections();
     } else {
-      coreController.resetConnections();
+      await coreController.resetConnections();
     }
     addCheckIp();
   }
@@ -543,12 +545,12 @@ extension ProxiesControllerExt on AppController {
 }
 
 extension SetupControllerExt on AppController {
-  void fullSetup() {
+  Future<void> fullSetup() async {
     if (!_ref.read(initProvider)) {
       return;
     }
     _ref.read(delayDataSourceProvider.notifier).value = {};
-    applyProfile(force: true);
+    await applyProfile(force: true);
     _ref.read(logsProvider.notifier).value = FixedList(500);
     _ref.read(requestsProvider.notifier).value = FixedList(500);
   }
@@ -933,7 +935,7 @@ extension SystemControllerExt on AppController {
       if (res != true) {
         return;
       }
-      addProfileFormURL(url);
+      await addProfileFormURL(url);
     });
   }
 
@@ -956,7 +958,7 @@ extension SystemControllerExt on AppController {
   }
 
   Future<void> updateTray() async {
-    tray?.update(
+    await tray?.update(
       trayState: _ref.read(trayStateProvider),
       traffic: _ref.read(
         trafficsProvider.select((state) => state.list.safeLast(Traffic())),
@@ -1087,7 +1089,7 @@ extension StoreControllerExt on AppController {
       await coreController.deleteFile(file.path);
     }
     await preferences.clearPreferences();
-    handleExit(false);
+    await handleExit(false);
   }
 }
 
@@ -1100,8 +1102,8 @@ extension CommonControllerExt on AppController {
     toPage(PageLabel.profiles);
   }
 
-  void updateStart() {
-    updateStatus(!_ref.read(isStartProvider));
+  Future<void> updateStart() async {
+    await updateStatus(!_ref.read(isStartProvider));
   }
 
   void updateSpeedStatistics() {
@@ -1185,7 +1187,7 @@ extension CommonControllerExt on AppController {
       if (silence) {
         globalState.showNotifier(e.toString());
       } else {
-        globalState.showMessage(
+        await globalState.showMessage(
           title: title ?? appLocalizations.tip,
           message: TextSpan(text: e.toString()),
         );

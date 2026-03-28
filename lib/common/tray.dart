@@ -80,7 +80,7 @@ class Tray {
     final startMenuItem = MenuItem.checkbox(
       label: trayState.isStart ? appLocalizations.stop : appLocalizations.start,
       onClick: (_) async {
-        appController.updateStart();
+        await appController.updateStart();
       },
       checked: false,
     );
@@ -117,9 +117,9 @@ class Tray {
               label: proxy.name,
               checked:
                   appController.getSelectedProxyName(group.name) == proxy.name,
-              onClick: (_) {
+              onClick: (_) async {
                 appController.updateCurrentSelectedMap(group.name, proxy.name);
-                appController.changeProxy(
+                await appController.changeProxy(
                   groupName: group.name,
                   proxyName: proxy.name,
                 );
