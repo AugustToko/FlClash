@@ -60,8 +60,8 @@ class _ProvidersViewState extends ConsumerState<ProvidersView> {
     return AdaptiveSheetScaffold(
       actions: [
         IconButton(
-          onPressed: () {
-            _updateProviders();
+          onPressed: () async {
+            await _updateProviders();
           },
           icon: const Icon(Icons.sync),
         ),
