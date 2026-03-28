@@ -42,6 +42,14 @@ void main() {
         isTrue,
       );
       expect(
+        connectionsView.contains('onPressed: () async {'),
+        isTrue,
+      );
+      expect(
+        connectionsView.contains('await _handleBlockConnection(trackerInfo.id);'),
+        isTrue,
+      );
+      expect(
         appController.contains('await coreController.closeConnections();'),
         isTrue,
       );

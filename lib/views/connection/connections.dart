@@ -76,8 +76,8 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView> {
             visualDensity: VisualDensity.compact,
             style: IconButton.styleFrom(minimumSize: Size.zero),
             icon: const Icon(Icons.block),
-            onPressed: () {
-              _handleBlockConnection(trackerInfo.id);
+            onPressed: () async {
+              await _handleBlockConnection(trackerInfo.id);
             },
           ),
           detailTitle: appLocalizations.details(appLocalizations.connection),
