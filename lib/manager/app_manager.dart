@@ -49,9 +49,9 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         return;
       }
       if (next.a == true && next.b == true) {
-        macOS?.updateDns(false);
+        await macOS?.updateDns(false);
       } else {
-        macOS?.updateDns(true);
+        await macOS?.updateDns(true);
       }
     });
   }
@@ -67,10 +67,10 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     commonPrint.log('$state');
     if (state == AppLifecycleState.resumed) {
       render?.resume();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         appController.tryCheckIp();
         if (system.isAndroid) {
-          appController.tryStartCore();
+          await appController.tryStartCore();
         }
       });
     }
