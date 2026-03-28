@@ -17,7 +17,7 @@ void main() {
       'Future<bool> _handleEditorPop(',
     );
     final handleToEditorStart = scriptsView.indexOf(
-      'void _handleToEditor(',
+      'Future<void> _handleToEditor(',
     );
     final handleEditorPopBody = scriptsView.substring(
       handleEditorPopStart,
@@ -32,5 +32,16 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('scripts actions await async editor and delete handlers', () async {
+    final scriptsView = await File('lib/views/config/scripts.dart')
+        .readAsString();
+
+    expect(scriptsView.contains('Future<void> _handleToEditor([int? id]) async {'), isTrue);
+    expect(scriptsView.contains('onPressed: () async {'), isTrue);
+    expect(scriptsView.contains('await _handleDelScript(selectedScriptId);'), isTrue);
+    expect(scriptsView.contains('await _handleToEditor(selectedScriptId);'), isTrue);
+    expect(scriptsView.contains('await _handleToEditor();'), isTrue);
   });
 }

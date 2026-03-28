@@ -159,7 +159,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     return false;
   }
 
-  void _handleToEditor([int? id]) async {
+  Future<void> _handleToEditor([int? id]) async {
     final script = await ref.read(scriptProvider(id).future);
     final title = script?.label ?? '';
     final raw = (await script?.content) ?? scriptTemplate;
@@ -208,8 +208,8 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
           if (selectedScriptId != null) ...[
             CommonMinIconButtonTheme(
               child: IconButton.filledTonal(
-                onPressed: () {
-                  _handleDelScript(selectedScriptId);
+                onPressed: () async {
+                  await _handleDelScript(selectedScriptId);
                 },
                 icon: Icon(Icons.delete),
               ),
@@ -219,14 +219,14 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
           CommonMinFilledButtonTheme(
             child: selectedScriptId != null
                 ? FilledButton(
-                    onPressed: () {
-                      _handleToEditor(selectedScriptId);
+                    onPressed: () async {
+                      await _handleToEditor(selectedScriptId);
                     },
                     child: Text(appLocalizations.edit),
                   )
                 : FilledButton.tonal(
-                    onPressed: () {
-                      _handleToEditor();
+                    onPressed: () async {
+                      await _handleToEditor();
                     },
                     child: Text(appLocalizations.add),
                   ),
