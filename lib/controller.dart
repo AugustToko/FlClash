@@ -269,7 +269,7 @@ extension StateControllerExt on AppController {
 extension ProfilesControllerExt on AppController {
   Future<void> deleteProfile(int id) async {
     _ref.read(profilesProvider.notifier).del(id);
-    clearEffect(id);
+    await clearEffect(id);
     final currentProfileId = _ref.read(currentProfileIdProvider);
     if (currentProfileId == id) {
       final profiles = _ref.read(profilesProvider);
