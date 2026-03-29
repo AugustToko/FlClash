@@ -25,16 +25,16 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     ref.listenManual(appSettingProvider.select((state) => state.hidden), (
       prev,
       next,
-    ) {
-      app?.updateExcludeFromRecents(next);
+    ) async {
+      await app?.updateExcludeFromRecents(next);
     }, fireImmediately: true);
-    ref.listenManual(sharedStateProvider, (prev, next) {
+    ref.listenManual(sharedStateProvider, (prev, next) async {
       if (prev != next) {
         debouncer.call(FunctionTag.saveSharedFile, () async {
-          preferences.saveShareState(next);
+          await preferences.saveShareState(next);
         }, duration: Duration(seconds: 1));
         if (prev?.needSyncSharedState != next.needSyncSharedState) {
-          service?.syncState(next.needSyncSharedState);
+          await service?.syncState(next.needSyncSharedState);
         }
       }
     });

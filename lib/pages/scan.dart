@@ -21,6 +21,7 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   );
 
   StreamSubscription<Object?>? _subscription;
+  bool _isHandlingBarcode = false;
 
   @override
   void initState() {
@@ -31,6 +32,13 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   }
 
   void _handleBarcode(BarcodeCapture barcodeCapture) {
+    if (_isHandlingBarcode || !mounted) {
+      return;
+    }
+    _isHandlingBarcode = true;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    unawaited(controller.stop());
     final barcode = barcodeCapture.barcodes.first;
     if (barcode.type == BarcodeType.url) {
       Navigator.pop<String>(context, barcode.rawValue);
@@ -46,15 +54,18 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
-        return;
-      case AppLifecycleState.resumed:
-        _subscription = controller.barcodes.listen(_handleBarcode);
-
-        unawaited(controller.start());
       case AppLifecycleState.inactive:
         unawaited(_subscription?.cancel());
         _subscription = null;
         unawaited(controller.stop());
+        return;
+      case AppLifecycleState.resumed:
+        if (!mounted || _isHandlingBarcode || _subscription != null) {
+          return;
+        }
+        _subscription = controller.barcodes.listen(_handleBarcode);
+        unawaited(controller.start());
+        return;
     }
   }
 

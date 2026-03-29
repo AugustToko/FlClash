@@ -80,7 +80,11 @@ class _ImageCacheWidgetState extends State<ImageCacheWidget> {
     if (!mounted) {
       return;
     }
-    _imageNotifier.value = (await _cacheMange.downloadFile(src, key: src)).file;
+    final downloadFile = await _cacheMange.downloadFile(src, key: src);
+    if (!mounted) {
+      return;
+    }
+    _imageNotifier.value = downloadFile.file;
   }
 
   @override
