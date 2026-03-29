@@ -42,7 +42,13 @@ class _MemoryInfoState extends State<MemoryInfo> {
 
   Future<void> _updateMemory() async {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        return;
+      }
       await _updateMemoryNow();
+      if (!mounted) {
+        return;
+      }
       timer = Timer(Duration(seconds: 2), () async {
         _updateMemory();
       });

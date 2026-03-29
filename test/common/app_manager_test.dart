@@ -11,4 +11,19 @@ void main() {
     expect(appManager.contains('addPostFrameCallback((_) async {'), isTrue);
     expect(appManager.contains('await appController.tryStartCore();'), isTrue);
   });
+
+  test('app manager skips resumed side effects after dispose or lifecycle change', () async {
+    final appManager = await File('lib/manager/app_manager.dart').readAsString();
+
+    expect(
+      appManager.contains(
+        '        if (!mounted ||\n'
+        '            WidgetsBinding.instance.lifecycleState !=\n'
+        '                AppLifecycleState.resumed) {\n'
+        '          return;\n'
+        '        }',
+      ),
+      isTrue,
+    );
+  });
 }

@@ -5,10 +5,14 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 
-class AddProfileView extends StatelessWidget {
-  final BuildContext context;
+class AddProfileView extends StatefulWidget {
+  const AddProfileView({super.key});
 
-  const AddProfileView({super.key, required this.context});
+  @override
+  State<AddProfileView> createState() => _AddProfileViewState();
+}
+
+class _AddProfileViewState extends State<AddProfileView> {
 
   Future<void> _handleAddProfileFormFile() async {
     await appController.addProfileFormFile();
@@ -24,11 +28,10 @@ class AddProfileView extends StatelessWidget {
       return;
     }
     final url = await BaseNavigator.push(context, const ScanPage());
-    if (url != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await _handleAddProfileFormURL(url);
-      });
+    if (!mounted || url == null) {
+      return;
     }
+    await _handleAddProfileFormURL(url);
   }
 
   Future<void> _toAdd() async {
@@ -49,13 +52,14 @@ class AddProfileView extends StatelessWidget {
         },
       ),
     );
-    if (url != null) {
-      await _handleAddProfileFormURL(url);
+    if (!mounted || url == null) {
+      return;
     }
+    await _handleAddProfileFormURL(url);
   }
 
   @override
-  Widget build(context) {
+  Widget build(BuildContext context) {
     return ListView(
       children: [
         ListItem(

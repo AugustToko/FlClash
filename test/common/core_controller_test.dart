@@ -74,4 +74,21 @@ void main() {
     expect(coreManager.contains('await coreController.startLog();'), isTrue);
     expect(coreManager.contains('await coreController.stopLog();'), isTrue);
   });
+
+  test('core manager loaded callback stops after dispose before writing state', () async {
+    final coreManager = await File(
+      'lib/manager/core_manager.dart',
+    ).readAsString();
+
+    expect(
+      coreManager.contains(
+        '    final provider = await coreController.getExternalProvider(providerName);\n'
+        '    if (!mounted) {\n'
+        '      return;\n'
+        '    }\n'
+        '    ref.read(providersProvider.notifier).setProvider(provider);',
+      ),
+      isTrue,
+    );
+  });
 }

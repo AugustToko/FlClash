@@ -118,11 +118,15 @@ class Tray {
               checked:
                   appController.getSelectedProxyName(group.name) == proxy.name,
               onClick: (_) async {
+                final success = await appController.safeRun<bool>(() async {
+                  await appController.changeProxy(
+                    groupName: group.name,
+                    proxyName: proxy.name,
+                  );
+                  return true;
+                });
+                if (success != true) return;
                 appController.updateCurrentSelectedMap(group.name, proxy.name);
-                await appController.changeProxy(
-                  groupName: group.name,
-                  proxyName: proxy.name,
-                );
               },
             ),
           );
@@ -190,7 +194,10 @@ class Tray {
         tunEnable: trayState.tunEnable,
       );
     }
-    updateTrayTitle(showTrayTitle: trayState.showTrayTitle, traffic: traffic);
+    await updateTrayTitle(
+      showTrayTitle: trayState.showTrayTitle,
+      traffic: traffic,
+    );
   }
 
   Future<void> updateTrayTitle({

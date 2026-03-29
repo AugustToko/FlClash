@@ -53,15 +53,19 @@ class Picker {
       return null;
     }
     final controller = MobileScannerController();
-    final capture = await controller.analyzeImage(
-      xFile.path,
-      formats: [BarcodeFormat.qrCode],
-    );
-    final result = capture?.barcodes.first.rawValue;
-    if (result == null || !result.isUrl) {
-      throw appLocalizations.pleaseUploadValidQrcode;
+    try {
+      final capture = await controller.analyzeImage(
+        xFile.path,
+        formats: [BarcodeFormat.qrCode],
+      );
+      final result = capture?.barcodes.first.rawValue;
+      if (result == null || !result.isUrl) {
+        throw appLocalizations.pleaseUploadValidQrcode;
+      }
+      return result;
+    } finally {
+      await controller.dispose();
     }
-    return result;
   }
 }
 

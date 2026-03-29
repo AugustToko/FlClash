@@ -31,9 +31,7 @@ class _ProfilesViewState extends State<ProfilesView> {
       builder: (_, type) {
         return AdaptiveSheetScaffold(
           type: type,
-          body: AddProfileView(
-            context: globalState.navigatorKey.currentState!.context,
-          ),
+          body: const AddProfileView(),
           title: '${appLocalizations.add}${appLocalizations.profile}',
         );
       },

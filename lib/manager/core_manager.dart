@@ -87,9 +87,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   Future<void> onLoaded(String providerName) async {
-    ref
-        .read(providersProvider.notifier)
-        .setProvider(await coreController.getExternalProvider(providerName));
+    final provider = await coreController.getExternalProvider(providerName);
+    if (!mounted) {
+      return;
+    }
+    ref.read(providersProvider.notifier).setProvider(provider);
     debouncer.call(FunctionTag.loadedProvider, () async {
       appController.updateGroupsDebounce();
     }, duration: const Duration(milliseconds: 5000));

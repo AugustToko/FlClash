@@ -38,4 +38,21 @@ void main() {
     expect(hotkeyView.contains('await globalState.showMessage('), isTrue);
     expect(hotkeyView.contains('await _handleConfirm();'), isTrue);
   });
+
+  test('hotkey manager awaits hotkey re-registration updates', () async {
+    final hotkeyManager = await File(
+      'lib/manager/hotkey_manager.dart',
+    ).readAsString();
+
+    expect(
+      hotkeyManager.contains(
+        '    ref.listenManual(hotKeyActionsProvider, (prev, next) async {\n'
+        '      if (!hotKeyActionListEquality.equals(prev, next)) {\n'
+        '        await _updateHotKeys(hotKeyActions: next);\n'
+        '      }\n'
+        '    }, fireImmediately: true);',
+      ),
+      isTrue,
+    );
+  });
 }

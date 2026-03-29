@@ -132,6 +132,20 @@ void main() {
           windowManager.contains('await appController.handleBackOrExit();'),
       isTrue,
     );
+    expect(
+      windowManager.contains(
+        '    final size = await windowManager.getSize();\n'
+        '    if (!mounted) {\n'
+        '      return;\n'
+        '    }\n'
+        '    ref\n'
+        '        .read(windowSettingProvider.notifier)\n'
+        '        .update(\n'
+        '          (state) => state.copyWith(width: size.width, height: size.height),\n'
+        '        );',
+      ),
+      isTrue,
+    );
   });
 
   test('tray actions await async app controller calls', () async {
@@ -220,5 +234,46 @@ void main() {
     expect(initCompleteIndex, greaterThan(-1));
     expect(autoUpdateIndex, greaterThan(initCompleteIndex));
     expect(autoCheckIndex, greaterThan(initCompleteIndex));
+  });
+
+  test('controller startup awaits initial window visibility change', () async {
+    final appController = await File('lib/controller.dart').readAsString();
+    final windowShowIndex = appController.indexOf('await window?.show();');
+    final windowHideIndex = appController.indexOf('await window?.hide();');
+    final failedPreferenceIndex = appController.indexOf(
+      'await _handleFailedPreference();',
+    );
+
+    expect(windowShowIndex, greaterThan(-1));
+    expect(windowHideIndex, greaterThan(-1));
+    expect(windowShowIndex, lessThan(failedPreferenceIndex));
+    expect(windowHideIndex, lessThan(failedPreferenceIndex));
+  });
+
+  test('auto apply profile reuses debounced apply path after page disposal', () async {
+    final appController = await File('lib/controller.dart').readAsString();
+    final autoApplyStart = appController.indexOf('void autoApplyProfile() {');
+    final applyProfileStart = appController.indexOf(
+      'Future<void> applyProfile({',
+    );
+    final autoApplyBody = appController.substring(
+      autoApplyStart,
+      applyProfileStart,
+    );
+
+    expect(autoApplyStart, greaterThan(-1));
+    expect(applyProfileStart, greaterThan(autoApplyStart));
+    expect(
+      autoApplyBody.contains('applyProfileDebounce(silence: true);'),
+      isTrue,
+    );
+    expect(
+      autoApplyBody.contains('applyProfile();'),
+      isFalse,
+    );
+    expect(
+      autoApplyBody.contains('applyProfileDebounce();'),
+      isFalse,
+    );
   });
 }

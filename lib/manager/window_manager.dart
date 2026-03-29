@@ -74,6 +74,9 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   Future<void> onWindowResized() async {
     super.onWindowResized();
     final size = await windowManager.getSize();
+    if (!mounted) {
+      return;
+    }
     ref
         .read(windowSettingProvider.notifier)
         .update(
@@ -153,8 +156,16 @@ class _WindowHeaderState extends State<WindowHeader> {
   }
 
   Future<void> _initNotifier() async {
-    isMaximizedNotifier.value = await windowManager.isMaximized();
-    isPinNotifier.value = await windowManager.isAlwaysOnTop();
+    final isMaximized = await windowManager.isMaximized();
+    if (!mounted) {
+      return;
+    }
+    isMaximizedNotifier.value = isMaximized;
+    final isAlwaysOnTop = await windowManager.isAlwaysOnTop();
+    if (!mounted) {
+      return;
+    }
+    isPinNotifier.value = isAlwaysOnTop;
   }
 
   @override
@@ -174,13 +185,21 @@ class _WindowHeaderState extends State<WindowHeader> {
         await windowManager.maximize();
         break;
     }
-    isMaximizedNotifier.value = await windowManager.isMaximized();
+    final nextIsMaximized = await windowManager.isMaximized();
+    if (!mounted) {
+      return;
+    }
+    isMaximizedNotifier.value = nextIsMaximized;
   }
 
   Future<void> _updatePin() async {
     final isAlwaysOnTop = await windowManager.isAlwaysOnTop();
     await windowManager.setAlwaysOnTop(!isAlwaysOnTop);
-    isPinNotifier.value = await windowManager.isAlwaysOnTop();
+    final nextIsAlwaysOnTop = await windowManager.isAlwaysOnTop();
+    if (!mounted) {
+      return;
+    }
+    isPinNotifier.value = nextIsAlwaysOnTop;
   }
 
   Widget _buildActions() {
@@ -188,7 +207,7 @@ class _WindowHeaderState extends State<WindowHeader> {
       children: [
         IconButton(
           onPressed: () async {
-            _updatePin();
+            await _updatePin();
           },
           icon: ValueListenableBuilder(
             valueListenable: isPinNotifier,
@@ -207,7 +226,7 @@ class _WindowHeaderState extends State<WindowHeader> {
         ),
         IconButton(
           onPressed: () async {
-            _updateMaximized();
+            await _updateMaximized();
           },
           icon: ValueListenableBuilder(
             valueListenable: isMaximizedNotifier,

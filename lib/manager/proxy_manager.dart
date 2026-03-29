@@ -19,9 +19,9 @@ class _ProxyManagerState extends ConsumerState<ProxyManager> {
     final systemProxy = proxyState.systemProxy;
     final port = proxyState.port;
     if (isStart && systemProxy) {
-      proxy?.startProxy(port, proxyState.bassDomain);
+      await proxy?.startProxy(port, proxyState.bassDomain);
     } else {
-      proxy?.stopProxy();
+      await proxy?.stopProxy();
     }
   }
 
@@ -30,9 +30,9 @@ class _ProxyManagerState extends ConsumerState<ProxyManager> {
     super.initState();
     ref.listenManual(
       proxyStateProvider,
-      (prev, next) {
+      (prev, next) async {
         if (prev != next) {
-          _updateProxy(next);
+          await _updateProxy(next);
         }
       },
       fireImmediately: true,

@@ -21,9 +21,9 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
   @override
   void initState() {
     super.initState();
-    ref.listenManual(hotKeyActionsProvider, (prev, next) {
+    ref.listenManual(hotKeyActionsProvider, (prev, next) async {
       if (!hotKeyActionListEquality.equals(prev, next)) {
-        _updateHotKeys(hotKeyActions: next);
+        await _updateHotKeys(hotKeyActions: next);
       }
     }, fireImmediately: true);
   }

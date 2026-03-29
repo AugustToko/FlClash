@@ -49,9 +49,9 @@ extension InitControllerExt on AppController {
     await updateTray();
     await autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
     if (!_ref.read(appSettingProvider).silentLaunch) {
-      window?.show();
+      await window?.show();
     } else {
-      window?.hide();
+      await window?.hide();
     }
     await _handleFailedPreference();
     await _handlerDisclaimer();
@@ -423,7 +423,12 @@ extension ProxiesControllerExt on AppController {
       String groupName,
       String proxyName,
     ) async {
-      await changeProxy(groupName: groupName, proxyName: proxyName);
+      final success = await safeRun<bool>(() async {
+        await changeProxy(groupName: groupName, proxyName: proxyName);
+        return true;
+      });
+      if (success != true) return;
+      updateCurrentSelectedMap(groupName, proxyName);
       updateGroupsDebounce();
     }, args: [groupName, proxyName]);
   }
@@ -646,7 +651,7 @@ extension SetupControllerExt on AppController {
 
   void autoApplyProfile() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      applyProfile();
+      applyProfileDebounce(silence: true);
     });
   }
 
