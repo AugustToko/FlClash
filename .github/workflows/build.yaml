@@ -7,6 +7,10 @@ on:
 env:
   IS_STABLE: ${{ !contains(github.ref, '-') }}
 
+concurrency:
+  group: ci-.github-workflows-build.yaml-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
