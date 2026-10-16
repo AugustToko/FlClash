@@ -506,6 +506,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "developerModeEnableTip": MessageLookupByLibrary.simpleMessage(
       "개발자 모드가 켜졌습니다.",
     ),
+    "diagnostics": MessageLookupByLibrary.simpleMessage("진단"),
     "dialerProxy": MessageLookupByLibrary.simpleMessage("다이얼러 프록시"),
     "dialerProxyDesc": MessageLookupByLibrary.simpleMessage(
       "다이얼러 프록시는 NTP 서버에 연결할 때 사용하는 아웃바운드입니다.",
@@ -600,16 +601,43 @@ class MessageLookup extends MessageLookupByLibrary {
     "disclaimerWarrantyTitle": MessageLookupByLibrary.simpleMessage("보증 부인"),
     "disconnected": MessageLookupByLibrary.simpleMessage("연결 끊김"),
     "discoverNewVersion": MessageLookupByLibrary.simpleMessage("새 버전 발견"),
+    "dnsAdditionalSection": MessageLookupByLibrary.simpleMessage("추가"),
+    "dnsAnswerSection": MessageLookupByLibrary.simpleMessage("응답"),
+    "dnsAuthoritySection": MessageLookupByLibrary.simpleMessage("권한"),
     "dnsCacheCleared": MessageLookupByLibrary.simpleMessage("DNS 캐시를 지웠습니다"),
+    "dnsDiagnostics": MessageLookupByLibrary.simpleMessage("DNS 진단"),
+    "dnsDiagnosticsDesc": MessageLookupByLibrary.simpleMessage(
+      "실행 중인 Core로 DNS를 조회하고 레코드를 확인합니다",
+    ),
     "dnsHijackDesc": MessageLookupByLibrary.simpleMessage(
       "추가하지 않으면 53번 포트로 가는 모든 DNS 쿼리를 하이재킹합니다(any:53).",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("DNS 하이재킹"),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS 모드"),
+    "dnsNoRecords": MessageLookupByLibrary.simpleMessage("반환된 레코드 없음"),
     "dnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "여기에 추가한 항목은 모든 URL 및 파일 프로필의 DNS를 대체합니다. 추가하지 않은 항목은 프로필 자체 설정을 유지합니다. 사용자 지정 프로필은 내용에서 DNS를 설정합니다.",
     ),
     "dnsQueries": MessageLookupByLibrary.simpleMessage("DNS 쿼리"),
+    "dnsQueryFailed": MessageLookupByLibrary.simpleMessage("DNS 조회 실패"),
+    "dnsQueryName": MessageLookupByLibrary.simpleMessage("도메인 또는 IP 주소"),
+    "dnsQueryResult": MessageLookupByLibrary.simpleMessage("DNS 응답"),
+    "dnsRecordType": MessageLookupByLibrary.simpleMessage("레코드 유형"),
+    "dnsResolver": MessageLookupByLibrary.simpleMessage("리졸버"),
+    "dnsResolverDefault": MessageLookupByLibrary.simpleMessage("활성 Core 리졸버"),
+    "dnsResolverDirect": MessageLookupByLibrary.simpleMessage("직접 연결 DNS"),
+    "dnsResolverProxy": MessageLookupByLibrary.simpleMessage("프록시 서버 DNS"),
+    "dnsResolverSystem": MessageLookupByLibrary.simpleMessage("시스템 DNS"),
+    "dnsResponseFlags": MessageLookupByLibrary.simpleMessage("응답 플래그"),
+    "dnsRunQuery": MessageLookupByLibrary.simpleMessage("조회 실행"),
+    "dnsWarningDefaultResolverUnavailable":
+        MessageLookupByLibrary.simpleMessage(
+          "활성 Core 리졸버를 사용할 수 없어 시스템 DNS를 사용했습니다",
+        ),
+    "dnsWarningNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "응답에 응답 레코드가 없습니다",
+    ),
+    "dnsWarningTruncated": MessageLookupByLibrary.simpleMessage("응답이 잘렸습니다"),
     "docked": MessageLookupByLibrary.simpleMessage("고정"),
     "domain": MessageLookupByLibrary.simpleMessage("도메인"),
     "done": MessageLookupByLibrary.simpleMessage("완료"),

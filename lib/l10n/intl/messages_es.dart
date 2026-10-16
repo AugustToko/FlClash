@@ -654,6 +654,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "developerModeEnableTip": MessageLookupByLibrary.simpleMessage(
       "El modo desarrollador está activado.",
     ),
+    "diagnostics": MessageLookupByLibrary.simpleMessage("Diagnóstico"),
     "dialerProxy": MessageLookupByLibrary.simpleMessage("Proxy de marcación"),
     "dialerProxyDesc": MessageLookupByLibrary.simpleMessage(
       "El proxy de marcación es la salida que se usa para llegar al servidor NTP.",
@@ -764,18 +765,63 @@ class MessageLookup extends MessageLookupByLibrary {
     "discoverNewVersion": MessageLookupByLibrary.simpleMessage(
       "Nueva versión disponible",
     ),
+    "dnsAdditionalSection": MessageLookupByLibrary.simpleMessage("Adicionales"),
+    "dnsAnswerSection": MessageLookupByLibrary.simpleMessage("Respuestas"),
+    "dnsAuthoritySection": MessageLookupByLibrary.simpleMessage("Autoridad"),
     "dnsCacheCleared": MessageLookupByLibrary.simpleMessage(
       "Caché DNS borrada",
+    ),
+    "dnsDiagnostics": MessageLookupByLibrary.simpleMessage("Diagnóstico DNS"),
+    "dnsDiagnosticsDesc": MessageLookupByLibrary.simpleMessage(
+      "Consulta el Core en ejecución e inspecciona los registros DNS",
     ),
     "dnsHijackDesc": MessageLookupByLibrary.simpleMessage(
       "Sin esta entrada, TUN secuestra todas las consultas DNS al puerto 53 (any:53).",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("Secuestro de DNS"),
     "dnsMode": MessageLookupByLibrary.simpleMessage("Modo DNS"),
+    "dnsNoRecords": MessageLookupByLibrary.simpleMessage(
+      "No se devolvieron registros",
+    ),
     "dnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "Las entradas añadidas aquí sustituyen el DNS de todos los perfiles de URL y de archivo; lo que no añadas conserva el ajuste del propio perfil. Los perfiles personalizados definen su DNS en su contenido.",
     ),
     "dnsQueries": MessageLookupByLibrary.simpleMessage("Consultas DNS"),
+    "dnsQueryFailed": MessageLookupByLibrary.simpleMessage(
+      "La consulta DNS falló",
+    ),
+    "dnsQueryName": MessageLookupByLibrary.simpleMessage(
+      "Dominio o dirección IP",
+    ),
+    "dnsQueryResult": MessageLookupByLibrary.simpleMessage("Respuesta DNS"),
+    "dnsRecordType": MessageLookupByLibrary.simpleMessage("Tipo de registro"),
+    "dnsResolver": MessageLookupByLibrary.simpleMessage("Resolvedor"),
+    "dnsResolverDefault": MessageLookupByLibrary.simpleMessage(
+      "Resolvedor del Core activo",
+    ),
+    "dnsResolverDirect": MessageLookupByLibrary.simpleMessage(
+      "DNS de salida directa",
+    ),
+    "dnsResolverProxy": MessageLookupByLibrary.simpleMessage(
+      "DNS del servidor proxy",
+    ),
+    "dnsResolverSystem": MessageLookupByLibrary.simpleMessage(
+      "DNS del sistema",
+    ),
+    "dnsResponseFlags": MessageLookupByLibrary.simpleMessage(
+      "Indicadores de respuesta",
+    ),
+    "dnsRunQuery": MessageLookupByLibrary.simpleMessage("Ejecutar consulta"),
+    "dnsWarningDefaultResolverUnavailable":
+        MessageLookupByLibrary.simpleMessage(
+          "El resolvedor del Core activo no estaba disponible, por lo que se usó el DNS del sistema",
+        ),
+    "dnsWarningNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "La respuesta no contiene registros de respuesta",
+    ),
+    "dnsWarningTruncated": MessageLookupByLibrary.simpleMessage(
+      "La respuesta se truncó",
+    ),
     "docked": MessageLookupByLibrary.simpleMessage("Fija"),
     "domain": MessageLookupByLibrary.simpleMessage("Dominio"),
     "done": MessageLookupByLibrary.simpleMessage("Hecho"),
@@ -1028,9 +1074,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Introduce el contenido de la regla",
     ),
-    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
-      "Se denegó el permiso de lista de apps, por lo que no se pueden mostrar las apps instaladas. Concédelo manualmente en los ajustes del sistema.",
-    ),
+    "installedAppsPermissionDeniedMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "Se denegó el permiso de lista de apps, por lo que no se pueden mostrar las apps instaladas. Concédelo manualmente en los ajustes del sistema.",
+        ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Este sistema oculta la lista de apps instaladas hasta que se concede el permiso. Autorízalo para configurar el proxy por app.",
     ),

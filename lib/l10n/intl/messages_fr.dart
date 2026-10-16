@@ -653,6 +653,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "developerModeEnableTip": MessageLookupByLibrary.simpleMessage(
       "Le mode développeur est activé.",
     ),
+    "diagnostics": MessageLookupByLibrary.simpleMessage("Diagnostics"),
     "dialerProxy": MessageLookupByLibrary.simpleMessage("Proxy de connexion"),
     "dialerProxyDesc": MessageLookupByLibrary.simpleMessage(
       "Le proxy de connexion est la sortie utilisée pour joindre le serveur NTP.",
@@ -765,16 +766,63 @@ class MessageLookup extends MessageLookupByLibrary {
     "discoverNewVersion": MessageLookupByLibrary.simpleMessage(
       "Nouvelle version disponible",
     ),
+    "dnsAdditionalSection": MessageLookupByLibrary.simpleMessage(
+      "Enregistrements supplémentaires",
+    ),
+    "dnsAnswerSection": MessageLookupByLibrary.simpleMessage("Réponses"),
+    "dnsAuthoritySection": MessageLookupByLibrary.simpleMessage("Autorité"),
     "dnsCacheCleared": MessageLookupByLibrary.simpleMessage("Cache DNS vidé"),
+    "dnsDiagnostics": MessageLookupByLibrary.simpleMessage("Diagnostic DNS"),
+    "dnsDiagnosticsDesc": MessageLookupByLibrary.simpleMessage(
+      "Interroger le Core en cours d’exécution et inspecter les enregistrements DNS",
+    ),
     "dnsHijackDesc": MessageLookupByLibrary.simpleMessage(
       "Sans cette entrée, TUN détourne toutes les requêtes DNS vers le port 53 (any:53).",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("Détournement DNS"),
     "dnsMode": MessageLookupByLibrary.simpleMessage("Mode DNS"),
+    "dnsNoRecords": MessageLookupByLibrary.simpleMessage(
+      "Aucun enregistrement renvoyé",
+    ),
     "dnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "Les entrées ajoutées ici remplacent le DNS de tous les profils URL et fichier ; tout ce qui n’est pas ajouté garde le réglage du profil. Les profils personnalisés définissent leur DNS dans leur contenu.",
     ),
     "dnsQueries": MessageLookupByLibrary.simpleMessage("Requêtes DNS"),
+    "dnsQueryFailed": MessageLookupByLibrary.simpleMessage(
+      "Échec de la requête DNS",
+    ),
+    "dnsQueryName": MessageLookupByLibrary.simpleMessage(
+      "Domaine ou adresse IP",
+    ),
+    "dnsQueryResult": MessageLookupByLibrary.simpleMessage("Réponse DNS"),
+    "dnsRecordType": MessageLookupByLibrary.simpleMessage(
+      "Type d’enregistrement",
+    ),
+    "dnsResolver": MessageLookupByLibrary.simpleMessage("Résolveur"),
+    "dnsResolverDefault": MessageLookupByLibrary.simpleMessage(
+      "Résolveur du Core actif",
+    ),
+    "dnsResolverDirect": MessageLookupByLibrary.simpleMessage(
+      "DNS de la sortie directe",
+    ),
+    "dnsResolverProxy": MessageLookupByLibrary.simpleMessage(
+      "DNS du serveur proxy",
+    ),
+    "dnsResolverSystem": MessageLookupByLibrary.simpleMessage("DNS du système"),
+    "dnsResponseFlags": MessageLookupByLibrary.simpleMessage(
+      "Indicateurs de réponse",
+    ),
+    "dnsRunQuery": MessageLookupByLibrary.simpleMessage("Lancer la requête"),
+    "dnsWarningDefaultResolverUnavailable":
+        MessageLookupByLibrary.simpleMessage(
+          "Le résolveur du Core actif était indisponible ; le DNS du système a été utilisé",
+        ),
+    "dnsWarningNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "La réponse ne contient aucun enregistrement de réponse",
+    ),
+    "dnsWarningTruncated": MessageLookupByLibrary.simpleMessage(
+      "La réponse a été tronquée",
+    ),
     "docked": MessageLookupByLibrary.simpleMessage("Ancrée"),
     "domain": MessageLookupByLibrary.simpleMessage("Domaine"),
     "done": MessageLookupByLibrary.simpleMessage("Terminé"),
@@ -1027,9 +1075,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Saisissez le contenu de la règle",
     ),
-    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
-      "L’autorisation de la liste des apps a été refusée ; les apps installées ne peuvent donc pas être listées. Veuillez l’accorder manuellement dans les réglages du système.",
-    ),
+    "installedAppsPermissionDeniedMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "L’autorisation de la liste des apps a été refusée ; les apps installées ne peuvent donc pas être listées. Veuillez l’accorder manuellement dans les réglages du système.",
+        ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Ce système masque la liste des apps installées tant que l’autorisation n’est pas accordée. Accordez-la pour configurer le proxy par app.",
     ),
