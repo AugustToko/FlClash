@@ -8,6 +8,7 @@ import 'desktop/model.dart';
 import 'dns_diagnostic.dart';
 import 'domain_analysis.dart';
 import 'method.dart';
+import 'tls_inspection.dart';
 
 mixin CoreInterface {
   Future<CoreLifecycleResult> start();
@@ -68,6 +69,16 @@ mixin CoreInterface {
     DnsDiagnosticResolver resolver = DnsDiagnosticResolver.defaultResolver,
     Duration timeout = const Duration(seconds: 5),
   });
+
+  Future<TlsInspectionAuthorityStatus> getTlsInspectionAuthorityStatus();
+
+  Future<TlsInspectionAuthorityStatus> ensureTlsInspectionAuthority();
+
+  Future<TlsInspectionAuthorityStatus> rotateTlsInspectionAuthority();
+
+  Future<bool> deleteTlsInspectionAuthority();
+
+  Future<TlsInspectionAuthorityExport> exportTlsInspectionCertificate();
 
   Future<String> updateConfig(UpdateParams updateParams);
 
@@ -693,6 +704,79 @@ abstract class CoreHandlerInterface with CoreInterface {
       );
     }
     return CoreDnsQueryResult.fromJson(data);
+  }
+
+  @override
+  Future<TlsInspectionAuthorityStatus> getTlsInspectionAuthorityStatus() async {
+    final data = await _invokeMethod<Map<String, dynamic>>(
+      method: CoreMethod.getTlsInspectionAuthorityStatus,
+      timeout: const Duration(seconds: 5),
+    );
+    if (data == null) {
+      throw const CoreMethodException(
+        code: 'empty_result',
+        message: 'Core returned an empty inspection authority status',
+      );
+    }
+    return TlsInspectionAuthorityStatus.fromJson(data);
+  }
+
+  @override
+  Future<TlsInspectionAuthorityStatus> ensureTlsInspectionAuthority() {
+    return _mutateTlsInspectionAuthority(
+      CoreMethod.ensureTlsInspectionAuthority,
+    );
+  }
+
+  @override
+  Future<TlsInspectionAuthorityStatus> rotateTlsInspectionAuthority() {
+    return _mutateTlsInspectionAuthority(
+      CoreMethod.rotateTlsInspectionAuthority,
+      arguments: const {'confirm': true},
+    );
+  }
+
+  Future<TlsInspectionAuthorityStatus> _mutateTlsInspectionAuthority(
+    CoreMethod method, {
+    Object? arguments,
+  }) async {
+    final data = await _invokeMethod<Map<String, dynamic>>(
+      method: method,
+      arguments: arguments,
+      timeout: const Duration(seconds: 15),
+    );
+    if (data == null) {
+      throw CoreMethodException(
+        code: 'empty_result',
+        message: 'Core returned an empty result for ${method.name}',
+      );
+    }
+    return TlsInspectionAuthorityStatus.fromJson(data);
+  }
+
+  @override
+  Future<bool> deleteTlsInspectionAuthority() async {
+    return await _invokeMethod<bool>(
+          method: CoreMethod.deleteTlsInspectionAuthority,
+          arguments: const {'confirm': true},
+          timeout: const Duration(seconds: 10),
+        ) ??
+        false;
+  }
+
+  @override
+  Future<TlsInspectionAuthorityExport> exportTlsInspectionCertificate() async {
+    final data = await _invokeMethod<Map<String, dynamic>>(
+      method: CoreMethod.exportTlsInspectionCertificate,
+      timeout: const Duration(seconds: 5),
+    );
+    if (data == null) {
+      throw const CoreMethodException(
+        code: 'empty_result',
+        message: 'Core returned an empty certificate export',
+      );
+    }
+    return TlsInspectionAuthorityExport.fromJson(data);
   }
 
   @override

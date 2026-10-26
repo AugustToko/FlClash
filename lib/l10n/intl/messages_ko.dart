@@ -1567,6 +1567,138 @@ class MessageLookup extends MessageLookupByLibrary {
     "timeout": MessageLookupByLibrary.simpleMessage("시간 초과"),
     "tintedStyle": MessageLookupByLibrary.simpleMessage("틴트"),
     "tip": MessageLookupByLibrary.simpleMessage("안내"),
+    "tlsInspectionAcknowledgeRisk": MessageLookupByLibrary.simpleMessage(
+      "위험 확인",
+    ),
+    "tlsInspectionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "HTTPS 검사 안전 작업에 실패했습니다",
+    ),
+    "tlsInspectionAddExact": MessageLookupByLibrary.simpleMessage("정확한 도메인 추가"),
+    "tlsInspectionAddSubdomains": MessageLookupByLibrary.simpleMessage(
+      "도메인 트리 추가",
+    ),
+    "tlsInspectionAlgorithm": MessageLookupByLibrary.simpleMessage("알고리즘"),
+    "tlsInspectionAllowlist": MessageLookupByLibrary.simpleMessage("검사 허용 목록"),
+    "tlsInspectionAllowlistDesc": MessageLookupByLibrary.simpleMessage(
+      "향후 런타임에서는 이 정확한 도메인 또는 도메인 트리만 검사할 수 있습니다.",
+    ),
+    "tlsInspectionAuthority": MessageLookupByLibrary.simpleMessage("로컬 인증 기관"),
+    "tlsInspectionCertificateExported": MessageLookupByLibrary.simpleMessage(
+      "공개 인증서를 내보냈습니다",
+    ),
+    "tlsInspectionClearTrust": MessageLookupByLibrary.simpleMessage(
+      "신뢰 확인 지우기",
+    ),
+    "tlsInspectionConfirmTrust": MessageLookupByLibrary.simpleMessage(
+      "일치하는 신뢰 확인",
+    ),
+    "tlsInspectionCreateAuthority": MessageLookupByLibrary.simpleMessage(
+      "로컬 CA 생성",
+    ),
+    "tlsInspectionDeleteAuthority": MessageLookupByLibrary.simpleMessage(
+      "로컬 CA 삭제",
+    ),
+    "tlsInspectionDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "로컬 CA를 삭제하면 개인 키가 제거되고 검사 준비 상태가 초기화됩니다. 계속할까요?",
+    ),
+    "tlsInspectionDomainPrompt": MessageLookupByLibrary.simpleMessage(
+      "도메인 이름 또는 URL",
+    ),
+    "tlsInspectionErrorAuthorityNotReady": MessageLookupByLibrary.simpleMessage(
+      "신뢰를 확인하기 전에 유효한 로컬 CA를 생성하세요.",
+    ),
+    "tlsInspectionErrorCoreDisconnected": MessageLookupByLibrary.simpleMessage(
+      "검사 안전 설정을 관리하기 전에 Core를 연결하세요.",
+    ),
+    "tlsInspectionErrorDomainTooBroad": MessageLookupByLibrary.simpleMessage(
+      "공개 접미사가 아닌 등록 가능한 도메인을 입력하세요.",
+    ),
+    "tlsInspectionErrorInvalidPolicy": MessageLookupByLibrary.simpleMessage(
+      "저장된 검사 정책이 잘못되어 비활성화되었습니다.",
+    ),
+    "tlsInspectionErrorIpUnsupported": MessageLookupByLibrary.simpleMessage(
+      "IP 주소 대신 도메인 이름을 사용하세요.",
+    ),
+    "tlsInspectionErrorRequirements": MessageLookupByLibrary.simpleMessage(
+      "정책을 준비하기 전에 모든 안전 요구 사항을 완료하세요.",
+    ),
+    "tlsInspectionErrorRuleLimit": MessageLookupByLibrary.simpleMessage(
+      "도메인 규칙 한도에 도달했습니다.",
+    ),
+    "tlsInspectionExactScope": MessageLookupByLibrary.simpleMessage("정확한 도메인"),
+    "tlsInspectionExclusions": MessageLookupByLibrary.simpleMessage("검사 제외 목록"),
+    "tlsInspectionExclusionsDesc": MessageLookupByLibrary.simpleMessage(
+      "허용 규칙과 일치하더라도 이 도메인은 항상 검사에서 제외됩니다.",
+    ),
+    "tlsInspectionExportCertificate": MessageLookupByLibrary.simpleMessage(
+      "공개 인증서 내보내기",
+    ),
+    "tlsInspectionFingerprint": MessageLookupByLibrary.simpleMessage(
+      "SHA-256 지문",
+    ),
+    "tlsInspectionFoundation": MessageLookupByLibrary.simpleMessage(
+      "HTTPS 검사 기반",
+    ),
+    "tlsInspectionFoundationDesc": MessageLookupByLibrary.simpleMessage(
+      "향후 HTTP 검사기를 위한 로컬 인증 기관과 엄격한 도메인 경계를 준비합니다",
+    ),
+    "tlsInspectionInactiveNotice": MessageLookupByLibrary.simpleMessage(
+      "이 기반 기능은 HTTPS를 복호화하거나 트래픽을 가로채지 않습니다. 런타임 검사는 아직 사용할 수 없습니다.",
+    ),
+    "tlsInspectionNoRules": MessageLookupByLibrary.simpleMessage("도메인 규칙 없음"),
+    "tlsInspectionPrepareNotRuntime": MessageLookupByLibrary.simpleMessage(
+      "정책을 준비해도 트래픽 가로채기는 시작되지 않습니다.",
+    ),
+    "tlsInspectionPrepared": MessageLookupByLibrary.simpleMessage("안전 정책 준비됨"),
+    "tlsInspectionPreparedDesc": MessageLookupByLibrary.simpleMessage(
+      "인증서, 신뢰 또는 도메인이 변경되면 모든 안전 조건을 다시 검증해야 합니다.",
+    ),
+    "tlsInspectionPrivateKeyProtected": MessageLookupByLibrary.simpleMessage(
+      "개인 키 권한 제한됨",
+    ),
+    "tlsInspectionRequirementAllowlist": MessageLookupByLibrary.simpleMessage(
+      "허용 목록이 비어 있지 않음",
+    ),
+    "tlsInspectionRequirementAuthority": MessageLookupByLibrary.simpleMessage(
+      "유효한 로컬 CA",
+    ),
+    "tlsInspectionRequirementRisk": MessageLookupByLibrary.simpleMessage(
+      "위험 확인됨",
+    ),
+    "tlsInspectionRequirementRules": MessageLookupByLibrary.simpleMessage(
+      "Core가 도메인 규칙을 검증함",
+    ),
+    "tlsInspectionRequirementTrust": MessageLookupByLibrary.simpleMessage(
+      "인증서 신뢰 확인됨",
+    ),
+    "tlsInspectionRisk": MessageLookupByLibrary.simpleMessage("위험 확인"),
+    "tlsInspectionRiskDesc": MessageLookupByLibrary.simpleMessage(
+      "HTTPS 검사는 민감한 요청 데이터를 노출할 수 있습니다. 소유하거나 테스트 권한이 있는 도메인만 검사하세요.",
+    ),
+    "tlsInspectionRotateAuthority": MessageLookupByLibrary.simpleMessage(
+      "로컬 CA 교체",
+    ),
+    "tlsInspectionRotateConfirm": MessageLookupByLibrary.simpleMessage(
+      "로컬 CA를 교체하면 이전 인증서와 신뢰 확인이 무효화됩니다. 계속할까요?",
+    ),
+    "tlsInspectionStateAttention": MessageLookupByLibrary.simpleMessage(
+      "확인 필요",
+    ),
+    "tlsInspectionStateMissing": MessageLookupByLibrary.simpleMessage(
+      "생성되지 않음",
+    ),
+    "tlsInspectionStateReady": MessageLookupByLibrary.simpleMessage("준비됨"),
+    "tlsInspectionStateUnavailable": MessageLookupByLibrary.simpleMessage(
+      "사용할 수 없음",
+    ),
+    "tlsInspectionSubdomainScope": MessageLookupByLibrary.simpleMessage(
+      "도메인 및 하위 도메인",
+    ),
+    "tlsInspectionTrust": MessageLookupByLibrary.simpleMessage("인증서 신뢰"),
+    "tlsInspectionTrustDesc": MessageLookupByLibrary.simpleMessage(
+      "내보낸 공개 인증서를 대상 테스트 환경에 설치하고 지문을 확인한 뒤 여기에서 확인하세요.",
+    ),
+    "tlsInspectionValidUntil": MessageLookupByLibrary.simpleMessage("유효 기간"),
     "toggle": MessageLookupByLibrary.simpleMessage("전환"),
     "tolerance": MessageLookupByLibrary.simpleMessage("허용 오차"),
     "tools": MessageLookupByLibrary.simpleMessage("도구"),

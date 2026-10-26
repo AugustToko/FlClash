@@ -1596,6 +1596,140 @@ class MessageLookup extends MessageLookupByLibrary {
     "timeout": MessageLookupByLibrary.simpleMessage("タイムアウト"),
     "tintedStyle": MessageLookupByLibrary.simpleMessage("ティント"),
     "tip": MessageLookupByLibrary.simpleMessage("ヒント"),
+    "tlsInspectionAcknowledgeRisk": MessageLookupByLibrary.simpleMessage(
+      "リスクを確認",
+    ),
+    "tlsInspectionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "HTTPS インスペクション安全操作に失敗しました",
+    ),
+    "tlsInspectionAddExact": MessageLookupByLibrary.simpleMessage(
+      "完全一致ドメインを追加",
+    ),
+    "tlsInspectionAddSubdomains": MessageLookupByLibrary.simpleMessage(
+      "ドメインツリーを追加",
+    ),
+    "tlsInspectionAlgorithm": MessageLookupByLibrary.simpleMessage("アルゴリズム"),
+    "tlsInspectionAllowlist": MessageLookupByLibrary.simpleMessage(
+      "インスペクション許可リスト",
+    ),
+    "tlsInspectionAllowlistDesc": MessageLookupByLibrary.simpleMessage(
+      "将来の実行時では、ここにある完全一致ドメインまたはドメインツリーだけを検査できます。",
+    ),
+    "tlsInspectionAuthority": MessageLookupByLibrary.simpleMessage("ローカル認証局"),
+    "tlsInspectionCertificateExported": MessageLookupByLibrary.simpleMessage(
+      "公開証明書をエクスポートしました",
+    ),
+    "tlsInspectionClearTrust": MessageLookupByLibrary.simpleMessage("信頼確認を解除"),
+    "tlsInspectionConfirmTrust": MessageLookupByLibrary.simpleMessage(
+      "一致する信頼を確認",
+    ),
+    "tlsInspectionCreateAuthority": MessageLookupByLibrary.simpleMessage(
+      "ローカル CA を作成",
+    ),
+    "tlsInspectionDeleteAuthority": MessageLookupByLibrary.simpleMessage(
+      "ローカル CA を削除",
+    ),
+    "tlsInspectionDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "ローカル CA を削除すると秘密鍵と準備状態が消去されます。続行しますか？",
+    ),
+    "tlsInspectionDomainPrompt": MessageLookupByLibrary.simpleMessage(
+      "ドメイン名または URL",
+    ),
+    "tlsInspectionErrorAuthorityNotReady": MessageLookupByLibrary.simpleMessage(
+      "信頼を確認する前に有効なローカル CA を作成してください。",
+    ),
+    "tlsInspectionErrorCoreDisconnected": MessageLookupByLibrary.simpleMessage(
+      "安全設定を管理する前に Core を接続してください。",
+    ),
+    "tlsInspectionErrorDomainTooBroad": MessageLookupByLibrary.simpleMessage(
+      "公開サフィックスではなく登録可能なドメインを入力してください。",
+    ),
+    "tlsInspectionErrorInvalidPolicy": MessageLookupByLibrary.simpleMessage(
+      "保存されたインスペクションポリシーが無効なため、無効化しました。",
+    ),
+    "tlsInspectionErrorIpUnsupported": MessageLookupByLibrary.simpleMessage(
+      "IP アドレスではなくドメイン名を使用してください。",
+    ),
+    "tlsInspectionErrorRequirements": MessageLookupByLibrary.simpleMessage(
+      "ポリシーを準備する前にすべての安全条件を満たしてください。",
+    ),
+    "tlsInspectionErrorRuleLimit": MessageLookupByLibrary.simpleMessage(
+      "ドメインルールの上限に達しました。",
+    ),
+    "tlsInspectionExactScope": MessageLookupByLibrary.simpleMessage("完全一致ドメイン"),
+    "tlsInspectionExclusions": MessageLookupByLibrary.simpleMessage(
+      "インスペクション除外リスト",
+    ),
+    "tlsInspectionExclusionsDesc": MessageLookupByLibrary.simpleMessage(
+      "許可ルールにも一致する場合でも、これらのドメインは常に検査対象外です。",
+    ),
+    "tlsInspectionExportCertificate": MessageLookupByLibrary.simpleMessage(
+      "公開証明書をエクスポート",
+    ),
+    "tlsInspectionFingerprint": MessageLookupByLibrary.simpleMessage(
+      "SHA-256 フィンガープリント",
+    ),
+    "tlsInspectionFoundation": MessageLookupByLibrary.simpleMessage(
+      "HTTPS インスペクション基盤",
+    ),
+    "tlsInspectionFoundationDesc": MessageLookupByLibrary.simpleMessage(
+      "将来の HTTP インスペクター向けにローカル CA と厳格なドメイン境界を準備します",
+    ),
+    "tlsInspectionInactiveNotice": MessageLookupByLibrary.simpleMessage(
+      "この基盤は HTTPS を復号せず、通信も傍受しません。実行時インスペクションはまだ利用できません。",
+    ),
+    "tlsInspectionNoRules": MessageLookupByLibrary.simpleMessage(
+      "ドメインルールはありません",
+    ),
+    "tlsInspectionPrepareNotRuntime": MessageLookupByLibrary.simpleMessage(
+      "ポリシーを準備しても通信傍受は開始されません。",
+    ),
+    "tlsInspectionPrepared": MessageLookupByLibrary.simpleMessage("安全ポリシー準備済み"),
+    "tlsInspectionPreparedDesc": MessageLookupByLibrary.simpleMessage(
+      "証明書、信頼、ドメインを変更するたびに、すべての安全条件を再検証する必要があります。",
+    ),
+    "tlsInspectionPrivateKeyProtected": MessageLookupByLibrary.simpleMessage(
+      "秘密鍵の権限を制限済み",
+    ),
+    "tlsInspectionRequirementAllowlist": MessageLookupByLibrary.simpleMessage(
+      "許可リストが空でない",
+    ),
+    "tlsInspectionRequirementAuthority": MessageLookupByLibrary.simpleMessage(
+      "有効なローカル CA",
+    ),
+    "tlsInspectionRequirementRisk": MessageLookupByLibrary.simpleMessage(
+      "リスク確認済み",
+    ),
+    "tlsInspectionRequirementRules": MessageLookupByLibrary.simpleMessage(
+      "Core によるドメインルール検証",
+    ),
+    "tlsInspectionRequirementTrust": MessageLookupByLibrary.simpleMessage(
+      "証明書の信頼確認済み",
+    ),
+    "tlsInspectionRisk": MessageLookupByLibrary.simpleMessage("リスクの確認"),
+    "tlsInspectionRiskDesc": MessageLookupByLibrary.simpleMessage(
+      "HTTPS インスペクションは機密性の高い要求データを露出させる可能性があります。所有または検証許可のあるドメインだけを対象にしてください。",
+    ),
+    "tlsInspectionRotateAuthority": MessageLookupByLibrary.simpleMessage(
+      "ローカル CA を更新",
+    ),
+    "tlsInspectionRotateConfirm": MessageLookupByLibrary.simpleMessage(
+      "ローカル CA を更新すると、以前の証明書と信頼確認は無効になります。続行しますか？",
+    ),
+    "tlsInspectionStateAttention": MessageLookupByLibrary.simpleMessage("要確認"),
+    "tlsInspectionStateMissing": MessageLookupByLibrary.simpleMessage("未作成"),
+    "tlsInspectionStateReady": MessageLookupByLibrary.simpleMessage("準備完了"),
+    "tlsInspectionStateUnavailable": MessageLookupByLibrary.simpleMessage(
+      "利用不可",
+    ),
+    "tlsInspectionSubdomainScope": MessageLookupByLibrary.simpleMessage(
+      "ドメインとサブドメイン",
+    ),
+    "tlsInspectionTrust": MessageLookupByLibrary.simpleMessage("証明書の信頼"),
+    "tlsInspectionTrustDesc": MessageLookupByLibrary.simpleMessage(
+      "対象のテスト環境に公開証明書をインストールし、フィンガープリントを確認してから、ここで承認してください。",
+    ),
+    "tlsInspectionValidUntil": MessageLookupByLibrary.simpleMessage("有効期限"),
     "toggle": MessageLookupByLibrary.simpleMessage("切り替え"),
     "tolerance": MessageLookupByLibrary.simpleMessage("許容値"),
     "tools": MessageLookupByLibrary.simpleMessage("ツール"),

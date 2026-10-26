@@ -1443,6 +1443,132 @@ class MessageLookup extends MessageLookupByLibrary {
     "timeout": MessageLookupByLibrary.simpleMessage("超时"),
     "tintedStyle": MessageLookupByLibrary.simpleMessage("氛围"),
     "tip": MessageLookupByLibrary.simpleMessage("提示"),
+    "tlsInspectionAcknowledgeRisk": MessageLookupByLibrary.simpleMessage(
+      "确认知晓风险",
+    ),
+    "tlsInspectionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "HTTPS 检查安全操作失败",
+    ),
+    "tlsInspectionAddExact": MessageLookupByLibrary.simpleMessage("添加精确域名"),
+    "tlsInspectionAddSubdomains": MessageLookupByLibrary.simpleMessage(
+      "添加域名及子域名",
+    ),
+    "tlsInspectionAlgorithm": MessageLookupByLibrary.simpleMessage("算法"),
+    "tlsInspectionAllowlist": MessageLookupByLibrary.simpleMessage("检查允许列表"),
+    "tlsInspectionAllowlistDesc": MessageLookupByLibrary.simpleMessage(
+      "后续运行时只能检查这些精确域名或域名树。",
+    ),
+    "tlsInspectionAuthority": MessageLookupByLibrary.simpleMessage("本地证书颁发机构"),
+    "tlsInspectionCertificateExported": MessageLookupByLibrary.simpleMessage(
+      "公开证书已导出",
+    ),
+    "tlsInspectionClearTrust": MessageLookupByLibrary.simpleMessage("清除信任确认"),
+    "tlsInspectionConfirmTrust": MessageLookupByLibrary.simpleMessage(
+      "确认指纹匹配并已信任",
+    ),
+    "tlsInspectionCreateAuthority": MessageLookupByLibrary.simpleMessage(
+      "创建本地 CA",
+    ),
+    "tlsInspectionDeleteAuthority": MessageLookupByLibrary.simpleMessage(
+      "删除本地 CA",
+    ),
+    "tlsInspectionDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "删除本地 CA 会移除私钥并清除检查准备状态。是否继续？",
+    ),
+    "tlsInspectionDomainPrompt": MessageLookupByLibrary.simpleMessage(
+      "域名或 URL",
+    ),
+    "tlsInspectionErrorAuthorityNotReady": MessageLookupByLibrary.simpleMessage(
+      "请先创建有效的本地 CA，再确认信任。",
+    ),
+    "tlsInspectionErrorCoreDisconnected": MessageLookupByLibrary.simpleMessage(
+      "请先连接 Core，再管理检查安全设置。",
+    ),
+    "tlsInspectionErrorDomainTooBroad": MessageLookupByLibrary.simpleMessage(
+      "请输入可注册域名，不能直接使用公共后缀。",
+    ),
+    "tlsInspectionErrorInvalidPolicy": MessageLookupByLibrary.simpleMessage(
+      "已保存的检查策略无效，现已自动停用。",
+    ),
+    "tlsInspectionErrorIpUnsupported": MessageLookupByLibrary.simpleMessage(
+      "请使用域名，不能使用 IP 地址。",
+    ),
+    "tlsInspectionErrorRequirements": MessageLookupByLibrary.simpleMessage(
+      "请先完成全部安全条件，再准备策略。",
+    ),
+    "tlsInspectionErrorRuleLimit": MessageLookupByLibrary.simpleMessage(
+      "域名规则数量已达到上限。",
+    ),
+    "tlsInspectionExactScope": MessageLookupByLibrary.simpleMessage("仅精确域名"),
+    "tlsInspectionExclusions": MessageLookupByLibrary.simpleMessage("检查排除列表"),
+    "tlsInspectionExclusionsDesc": MessageLookupByLibrary.simpleMessage(
+      "这些域名始终不参与检查，即使同时匹配允许规则。",
+    ),
+    "tlsInspectionExportCertificate": MessageLookupByLibrary.simpleMessage(
+      "导出公开证书",
+    ),
+    "tlsInspectionFingerprint": MessageLookupByLibrary.simpleMessage(
+      "SHA-256 指纹",
+    ),
+    "tlsInspectionFoundation": MessageLookupByLibrary.simpleMessage(
+      "HTTPS 检查安全基础",
+    ),
+    "tlsInspectionFoundationDesc": MessageLookupByLibrary.simpleMessage(
+      "为后续 HTTP 检查器准备本地证书颁发机构和严格的域名边界",
+    ),
+    "tlsInspectionInactiveNotice": MessageLookupByLibrary.simpleMessage(
+      "当前基础功能不会解密 HTTPS，也不会拦截流量；运行时检查尚未启用。",
+    ),
+    "tlsInspectionNoRules": MessageLookupByLibrary.simpleMessage("暂无域名规则"),
+    "tlsInspectionPrepareNotRuntime": MessageLookupByLibrary.simpleMessage(
+      "准备安全策略仍不会启动流量拦截。",
+    ),
+    "tlsInspectionPrepared": MessageLookupByLibrary.simpleMessage("安全策略已准备"),
+    "tlsInspectionPreparedDesc": MessageLookupByLibrary.simpleMessage(
+      "证书、信任或域名规则发生任何变化后，都必须重新验证全部安全条件。",
+    ),
+    "tlsInspectionPrivateKeyProtected": MessageLookupByLibrary.simpleMessage(
+      "私钥权限已限制",
+    ),
+    "tlsInspectionRequirementAllowlist": MessageLookupByLibrary.simpleMessage(
+      "允许列表不为空",
+    ),
+    "tlsInspectionRequirementAuthority": MessageLookupByLibrary.simpleMessage(
+      "有效的本地 CA",
+    ),
+    "tlsInspectionRequirementRisk": MessageLookupByLibrary.simpleMessage(
+      "已确认风险",
+    ),
+    "tlsInspectionRequirementRules": MessageLookupByLibrary.simpleMessage(
+      "Core 已验证域名规则",
+    ),
+    "tlsInspectionRequirementTrust": MessageLookupByLibrary.simpleMessage(
+      "已确认安装并信任证书",
+    ),
+    "tlsInspectionRisk": MessageLookupByLibrary.simpleMessage("风险确认"),
+    "tlsInspectionRiskDesc": MessageLookupByLibrary.simpleMessage(
+      "HTTPS 检查可能暴露敏感请求数据。只能检查你拥有或获授权测试的域名。",
+    ),
+    "tlsInspectionRotateAuthority": MessageLookupByLibrary.simpleMessage(
+      "轮换本地 CA",
+    ),
+    "tlsInspectionRotateConfirm": MessageLookupByLibrary.simpleMessage(
+      "轮换本地 CA 会使旧证书和原信任确认失效。是否继续？",
+    ),
+    "tlsInspectionStateAttention": MessageLookupByLibrary.simpleMessage("需要处理"),
+    "tlsInspectionStateMissing": MessageLookupByLibrary.simpleMessage("尚未创建"),
+    "tlsInspectionStateReady": MessageLookupByLibrary.simpleMessage("就绪"),
+    "tlsInspectionStateUnavailable": MessageLookupByLibrary.simpleMessage(
+      "不可用",
+    ),
+    "tlsInspectionSubdomainScope": MessageLookupByLibrary.simpleMessage(
+      "域名及所有子域名",
+    ),
+    "tlsInspectionTrust": MessageLookupByLibrary.simpleMessage("证书信任"),
+    "tlsInspectionTrustDesc": MessageLookupByLibrary.simpleMessage(
+      "请在目标测试环境中安装导出的公开证书，核对指纹后再在此确认。",
+    ),
+    "tlsInspectionValidUntil": MessageLookupByLibrary.simpleMessage("有效期至"),
     "toggle": MessageLookupByLibrary.simpleMessage("切换"),
     "tolerance": MessageLookupByLibrary.simpleMessage("容差"),
     "tools": MessageLookupByLibrary.simpleMessage("工具"),

@@ -2015,6 +2015,158 @@ class MessageLookup extends MessageLookupByLibrary {
     "timeout": MessageLookupByLibrary.simpleMessage("Tiempo agotado"),
     "tintedStyle": MessageLookupByLibrary.simpleMessage("Tintado"),
     "tip": MessageLookupByLibrary.simpleMessage("Consejo"),
+    "tlsInspectionAcknowledgeRisk": MessageLookupByLibrary.simpleMessage(
+      "Confirmar el riesgo",
+    ),
+    "tlsInspectionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "Falló la acción de seguridad de inspección HTTPS",
+    ),
+    "tlsInspectionAddExact": MessageLookupByLibrary.simpleMessage(
+      "Añadir dominio exacto",
+    ),
+    "tlsInspectionAddSubdomains": MessageLookupByLibrary.simpleMessage(
+      "Añadir árbol de dominio",
+    ),
+    "tlsInspectionAlgorithm": MessageLookupByLibrary.simpleMessage("Algoritmo"),
+    "tlsInspectionAllowlist": MessageLookupByLibrary.simpleMessage(
+      "Lista permitida de inspección",
+    ),
+    "tlsInspectionAllowlistDesc": MessageLookupByLibrary.simpleMessage(
+      "Solo estos dominios exactos o árboles de dominio podrán inspeccionarse en el futuro.",
+    ),
+    "tlsInspectionAuthority": MessageLookupByLibrary.simpleMessage(
+      "Autoridad certificadora local",
+    ),
+    "tlsInspectionCertificateExported": MessageLookupByLibrary.simpleMessage(
+      "Certificado público exportado",
+    ),
+    "tlsInspectionClearTrust": MessageLookupByLibrary.simpleMessage(
+      "Borrar confirmación de confianza",
+    ),
+    "tlsInspectionConfirmTrust": MessageLookupByLibrary.simpleMessage(
+      "Confirmar confianza coincidente",
+    ),
+    "tlsInspectionCreateAuthority": MessageLookupByLibrary.simpleMessage(
+      "Crear CA local",
+    ),
+    "tlsInspectionDeleteAuthority": MessageLookupByLibrary.simpleMessage(
+      "Eliminar CA local",
+    ),
+    "tlsInspectionDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "Eliminar la CA local borra su clave privada y reinicia la preparación de inspección. ¿Continuar?",
+    ),
+    "tlsInspectionDomainPrompt": MessageLookupByLibrary.simpleMessage(
+      "Dominio o URL",
+    ),
+    "tlsInspectionErrorAuthorityNotReady": MessageLookupByLibrary.simpleMessage(
+      "Crea una CA local válida antes de confirmar la confianza.",
+    ),
+    "tlsInspectionErrorCoreDisconnected": MessageLookupByLibrary.simpleMessage(
+      "Conecta el Core antes de administrar la seguridad de inspección.",
+    ),
+    "tlsInspectionErrorDomainTooBroad": MessageLookupByLibrary.simpleMessage(
+      "Introduce un dominio registrable, no un sufijo público.",
+    ),
+    "tlsInspectionErrorInvalidPolicy": MessageLookupByLibrary.simpleMessage(
+      "La política de inspección guardada no es válida y se ha desactivado.",
+    ),
+    "tlsInspectionErrorIpUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Usa un nombre de dominio en vez de una dirección IP.",
+    ),
+    "tlsInspectionErrorRequirements": MessageLookupByLibrary.simpleMessage(
+      "Completa todos los requisitos de seguridad antes de preparar la política.",
+    ),
+    "tlsInspectionErrorRuleLimit": MessageLookupByLibrary.simpleMessage(
+      "Se alcanzó el límite de reglas de dominio.",
+    ),
+    "tlsInspectionExactScope": MessageLookupByLibrary.simpleMessage(
+      "Dominio exacto",
+    ),
+    "tlsInspectionExclusions": MessageLookupByLibrary.simpleMessage(
+      "Exclusiones de inspección",
+    ),
+    "tlsInspectionExclusionsDesc": MessageLookupByLibrary.simpleMessage(
+      "Estos dominios siempre quedan fuera, incluso si también coincide una regla permitida.",
+    ),
+    "tlsInspectionExportCertificate": MessageLookupByLibrary.simpleMessage(
+      "Exportar certificado público",
+    ),
+    "tlsInspectionFingerprint": MessageLookupByLibrary.simpleMessage(
+      "Huella SHA-256",
+    ),
+    "tlsInspectionFoundation": MessageLookupByLibrary.simpleMessage(
+      "Base de inspección HTTPS",
+    ),
+    "tlsInspectionFoundationDesc": MessageLookupByLibrary.simpleMessage(
+      "Prepara una autoridad local y límites de dominio estrictos para un futuro inspector HTTP",
+    ),
+    "tlsInspectionInactiveNotice": MessageLookupByLibrary.simpleMessage(
+      "Esta base no descifra HTTPS ni intercepta tráfico. La inspección en tiempo de ejecución aún no está disponible.",
+    ),
+    "tlsInspectionNoRules": MessageLookupByLibrary.simpleMessage(
+      "Sin reglas de dominio",
+    ),
+    "tlsInspectionPrepareNotRuntime": MessageLookupByLibrary.simpleMessage(
+      "Preparar la política no inicia la interceptación.",
+    ),
+    "tlsInspectionPrepared": MessageLookupByLibrary.simpleMessage(
+      "Política de seguridad preparada",
+    ),
+    "tlsInspectionPreparedDesc": MessageLookupByLibrary.simpleMessage(
+      "Cualquier cambio de certificado, confianza o dominio exige validar de nuevo todos los requisitos.",
+    ),
+    "tlsInspectionPrivateKeyProtected": MessageLookupByLibrary.simpleMessage(
+      "Permisos de clave privada restringidos",
+    ),
+    "tlsInspectionRequirementAllowlist": MessageLookupByLibrary.simpleMessage(
+      "Lista permitida no vacía",
+    ),
+    "tlsInspectionRequirementAuthority": MessageLookupByLibrary.simpleMessage(
+      "CA local válida",
+    ),
+    "tlsInspectionRequirementRisk": MessageLookupByLibrary.simpleMessage(
+      "Riesgo confirmado",
+    ),
+    "tlsInspectionRequirementRules": MessageLookupByLibrary.simpleMessage(
+      "Reglas de dominio validadas por el Core",
+    ),
+    "tlsInspectionRequirementTrust": MessageLookupByLibrary.simpleMessage(
+      "Confianza del certificado confirmada",
+    ),
+    "tlsInspectionRisk": MessageLookupByLibrary.simpleMessage(
+      "Confirmación de riesgo",
+    ),
+    "tlsInspectionRiskDesc": MessageLookupByLibrary.simpleMessage(
+      "La inspección HTTPS puede exponer datos sensibles de solicitudes. Inspecciona solo dominios propios o autorizados para pruebas.",
+    ),
+    "tlsInspectionRotateAuthority": MessageLookupByLibrary.simpleMessage(
+      "Rotar CA local",
+    ),
+    "tlsInspectionRotateConfirm": MessageLookupByLibrary.simpleMessage(
+      "Rotar la CA local invalida el certificado anterior y la confirmación de confianza. ¿Continuar?",
+    ),
+    "tlsInspectionStateAttention": MessageLookupByLibrary.simpleMessage(
+      "Requiere atención",
+    ),
+    "tlsInspectionStateMissing": MessageLookupByLibrary.simpleMessage(
+      "Sin crear",
+    ),
+    "tlsInspectionStateReady": MessageLookupByLibrary.simpleMessage("Lista"),
+    "tlsInspectionStateUnavailable": MessageLookupByLibrary.simpleMessage(
+      "No disponible",
+    ),
+    "tlsInspectionSubdomainScope": MessageLookupByLibrary.simpleMessage(
+      "Dominio y subdominios",
+    ),
+    "tlsInspectionTrust": MessageLookupByLibrary.simpleMessage(
+      "Confianza del certificado",
+    ),
+    "tlsInspectionTrustDesc": MessageLookupByLibrary.simpleMessage(
+      "Instala el certificado público exportado en el entorno de prueba, verifica su huella y después confírmalo aquí.",
+    ),
+    "tlsInspectionValidUntil": MessageLookupByLibrary.simpleMessage(
+      "Válido hasta",
+    ),
     "toggle": MessageLookupByLibrary.simpleMessage("Alternar"),
     "tolerance": MessageLookupByLibrary.simpleMessage("Tolerancia"),
     "tools": MessageLookupByLibrary.simpleMessage("Herramientas"),

@@ -233,6 +233,26 @@ class CoreController {
     );
   }
 
+  Future<TlsInspectionAuthorityStatus> getTlsInspectionAuthorityStatus() {
+    return _interface.getTlsInspectionAuthorityStatus();
+  }
+
+  Future<TlsInspectionAuthorityStatus> ensureTlsInspectionAuthority() {
+    return _interface.ensureTlsInspectionAuthority();
+  }
+
+  Future<TlsInspectionAuthorityStatus> rotateTlsInspectionAuthority() {
+    return _interface.rotateTlsInspectionAuthority();
+  }
+
+  Future<bool> deleteTlsInspectionAuthority() {
+    return _interface.deleteTlsInspectionAuthority();
+  }
+
+  Future<TlsInspectionAuthorityExport> exportTlsInspectionCertificate() {
+    return _interface.exportTlsInspectionCertificate();
+  }
+
   Future<List<TrackerInfo>> getConnections() async {
     return _interface.getConnections();
   }

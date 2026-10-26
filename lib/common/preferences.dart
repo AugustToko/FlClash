@@ -165,6 +165,29 @@ class Preferences {
     await sharedPreferencesIns?.remove(systemDnsRecordKey);
   }
 
+  Future<Map<String, Object?>?> getTlsInspectionPolicyMap() async {
+    try {
+      final store = await _store.value;
+      final raw = store?.getString(tlsInspectionPolicyKey);
+      if (raw == null) {
+        return null;
+      }
+      final decoded = json.decode(raw);
+      return decoded is Map ? Map<String, Object?>.from(decoded) : null;
+    } catch (error) {
+      commonPrint.log(
+        'getTlsInspectionPolicyMap error $error',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> saveTlsInspectionPolicyMap(Map<String, Object?> policy) async {
+    final store = await _store.value;
+    await store?.setString(tlsInspectionPolicyKey, json.encode(policy));
+  }
+
   Future<BootRecord?> getBootRecord() async {
     try {
       final sharedPreferencesIns = await _store.value;

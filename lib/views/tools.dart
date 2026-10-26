@@ -19,6 +19,7 @@ import 'developer.dart';
 import 'disclaimer.dart';
 import 'dns_diagnostics.dart';
 import 'theme.dart';
+import 'tls_inspection.dart';
 
 class ToolsView extends ConsumerStatefulWidget {
   const ToolsView({super.key});
@@ -51,7 +52,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   Widget _getDiagnosticsList() {
     return generateSection(
       title: context.appLocalizations.diagnostics,
-      items: const [_DnsDiagnosticsItem()],
+      items: const [_DnsDiagnosticsItem(), _TlsInspectionItem()],
     );
   }
 
@@ -127,6 +128,20 @@ class _DnsDiagnosticsItem extends StatelessWidget {
       title: Text(context.appLocalizations.dnsDiagnostics),
       subtitle: Text(context.appLocalizations.dnsDiagnosticsDesc),
       widget: const DnsDiagnosticsView(),
+    );
+  }
+}
+
+class _TlsInspectionItem extends StatelessWidget {
+  const _TlsInspectionItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem.open(
+      leading: const GlyphIcon(AppGlyphs.lock),
+      title: Text(context.appLocalizations.tlsInspectionFoundation),
+      subtitle: Text(context.appLocalizations.tlsInspectionFoundationDesc),
+      widget: const TlsInspectionView(),
     );
   }
 }

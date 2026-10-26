@@ -7,3 +7,4 @@ export 'method.dart';
 export 'service.dart';
 export 'dns_diagnostic.dart';
 export 'domain_analysis.dart';
+export 'tls_inspection.dart';

@@ -8246,6 +8246,526 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `HTTPS inspection foundation`
+  String get tlsInspectionFoundation {
+    return Intl.message(
+      'HTTPS inspection foundation',
+      name: 'tlsInspectionFoundation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prepare a local certificate authority and strict domain boundaries for a future HTTP inspector`
+  String get tlsInspectionFoundationDesc {
+    return Intl.message(
+      'Prepare a local certificate authority and strict domain boundaries for a future HTTP inspector',
+      name: 'tlsInspectionFoundationDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This foundation does not decrypt HTTPS or intercept traffic. Runtime inspection remains unavailable.`
+  String get tlsInspectionInactiveNotice {
+    return Intl.message(
+      'This foundation does not decrypt HTTPS or intercept traffic. Runtime inspection remains unavailable.',
+      name: 'tlsInspectionInactiveNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local certificate authority`
+  String get tlsInspectionAuthority {
+    return Intl.message(
+      'Local certificate authority',
+      name: 'tlsInspectionAuthority',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ready`
+  String get tlsInspectionStateReady {
+    return Intl.message(
+      'Ready',
+      name: 'tlsInspectionStateReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not created`
+  String get tlsInspectionStateMissing {
+    return Intl.message(
+      'Not created',
+      name: 'tlsInspectionStateMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unavailable`
+  String get tlsInspectionStateUnavailable {
+    return Intl.message(
+      'Unavailable',
+      name: 'tlsInspectionStateUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Needs attention`
+  String get tlsInspectionStateAttention {
+    return Intl.message(
+      'Needs attention',
+      name: 'tlsInspectionStateAttention',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create local CA`
+  String get tlsInspectionCreateAuthority {
+    return Intl.message(
+      'Create local CA',
+      name: 'tlsInspectionCreateAuthority',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rotate local CA`
+  String get tlsInspectionRotateAuthority {
+    return Intl.message(
+      'Rotate local CA',
+      name: 'tlsInspectionRotateAuthority',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete local CA`
+  String get tlsInspectionDeleteAuthority {
+    return Intl.message(
+      'Delete local CA',
+      name: 'tlsInspectionDeleteAuthority',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export public certificate`
+  String get tlsInspectionExportCertificate {
+    return Intl.message(
+      'Export public certificate',
+      name: 'tlsInspectionExportCertificate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rotating the local CA invalidates its previous certificate and trust confirmation. Continue?`
+  String get tlsInspectionRotateConfirm {
+    return Intl.message(
+      'Rotating the local CA invalidates its previous certificate and trust confirmation. Continue?',
+      name: 'tlsInspectionRotateConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deleting the local CA removes its private key and clears inspection readiness. Continue?`
+  String get tlsInspectionDeleteConfirm {
+    return Intl.message(
+      'Deleting the local CA removes its private key and clears inspection readiness. Continue?',
+      name: 'tlsInspectionDeleteConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Public certificate exported`
+  String get tlsInspectionCertificateExported {
+    return Intl.message(
+      'Public certificate exported',
+      name: 'tlsInspectionCertificateExported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SHA-256 fingerprint`
+  String get tlsInspectionFingerprint {
+    return Intl.message(
+      'SHA-256 fingerprint',
+      name: 'tlsInspectionFingerprint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Algorithm`
+  String get tlsInspectionAlgorithm {
+    return Intl.message(
+      'Algorithm',
+      name: 'tlsInspectionAlgorithm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Valid until`
+  String get tlsInspectionValidUntil {
+    return Intl.message(
+      'Valid until',
+      name: 'tlsInspectionValidUntil',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Private key permissions restricted`
+  String get tlsInspectionPrivateKeyProtected {
+    return Intl.message(
+      'Private key permissions restricted',
+      name: 'tlsInspectionPrivateKeyProtected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Risk acknowledgement`
+  String get tlsInspectionRisk {
+    return Intl.message(
+      'Risk acknowledgement',
+      name: 'tlsInspectionRisk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `HTTPS inspection can expose sensitive request data. Only inspect domains you own or are authorized to test.`
+  String get tlsInspectionRiskDesc {
+    return Intl.message(
+      'HTTPS inspection can expose sensitive request data. Only inspect domains you own or are authorized to test.',
+      name: 'tlsInspectionRiskDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Acknowledge risk`
+  String get tlsInspectionAcknowledgeRisk {
+    return Intl.message(
+      'Acknowledge risk',
+      name: 'tlsInspectionAcknowledgeRisk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Certificate trust`
+  String get tlsInspectionTrust {
+    return Intl.message(
+      'Certificate trust',
+      name: 'tlsInspectionTrust',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install the exported public certificate in the intended test environment, verify its fingerprint, then confirm it here.`
+  String get tlsInspectionTrustDesc {
+    return Intl.message(
+      'Install the exported public certificate in the intended test environment, verify its fingerprint, then confirm it here.',
+      name: 'tlsInspectionTrustDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Confirm matching trust`
+  String get tlsInspectionConfirmTrust {
+    return Intl.message(
+      'Confirm matching trust',
+      name: 'tlsInspectionConfirmTrust',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear trust confirmation`
+  String get tlsInspectionClearTrust {
+    return Intl.message(
+      'Clear trust confirmation',
+      name: 'tlsInspectionClearTrust',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inspection allowlist`
+  String get tlsInspectionAllowlist {
+    return Intl.message(
+      'Inspection allowlist',
+      name: 'tlsInspectionAllowlist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only these exact domains or domain trees may be inspected in a later runtime.`
+  String get tlsInspectionAllowlistDesc {
+    return Intl.message(
+      'Only these exact domains or domain trees may be inspected in a later runtime.',
+      name: 'tlsInspectionAllowlistDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inspection exclusions`
+  String get tlsInspectionExclusions {
+    return Intl.message(
+      'Inspection exclusions',
+      name: 'tlsInspectionExclusions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `These domains always remain outside inspection, even when an allowlist rule also matches.`
+  String get tlsInspectionExclusionsDesc {
+    return Intl.message(
+      'These domains always remain outside inspection, even when an allowlist rule also matches.',
+      name: 'tlsInspectionExclusionsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add exact domain`
+  String get tlsInspectionAddExact {
+    return Intl.message(
+      'Add exact domain',
+      name: 'tlsInspectionAddExact',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add domain tree`
+  String get tlsInspectionAddSubdomains {
+    return Intl.message(
+      'Add domain tree',
+      name: 'tlsInspectionAddSubdomains',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain name or URL`
+  String get tlsInspectionDomainPrompt {
+    return Intl.message(
+      'Domain name or URL',
+      name: 'tlsInspectionDomainPrompt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exact domain`
+  String get tlsInspectionExactScope {
+    return Intl.message(
+      'Exact domain',
+      name: 'tlsInspectionExactScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain and subdomains`
+  String get tlsInspectionSubdomainScope {
+    return Intl.message(
+      'Domain and subdomains',
+      name: 'tlsInspectionSubdomainScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Safety policy prepared`
+  String get tlsInspectionPrepared {
+    return Intl.message(
+      'Safety policy prepared',
+      name: 'tlsInspectionPrepared',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All safety requirements must be revalidated after any certificate, trust, or domain change.`
+  String get tlsInspectionPreparedDesc {
+    return Intl.message(
+      'All safety requirements must be revalidated after any certificate, trust, or domain change.',
+      name: 'tlsInspectionPreparedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Valid local CA`
+  String get tlsInspectionRequirementAuthority {
+    return Intl.message(
+      'Valid local CA',
+      name: 'tlsInspectionRequirementAuthority',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Risk acknowledged`
+  String get tlsInspectionRequirementRisk {
+    return Intl.message(
+      'Risk acknowledged',
+      name: 'tlsInspectionRequirementRisk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Certificate trust confirmed`
+  String get tlsInspectionRequirementTrust {
+    return Intl.message(
+      'Certificate trust confirmed',
+      name: 'tlsInspectionRequirementTrust',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Non-empty allowlist`
+  String get tlsInspectionRequirementAllowlist {
+    return Intl.message(
+      'Non-empty allowlist',
+      name: 'tlsInspectionRequirementAllowlist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain rules validated by the Core`
+  String get tlsInspectionRequirementRules {
+    return Intl.message(
+      'Domain rules validated by the Core',
+      name: 'tlsInspectionRequirementRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No domain rules`
+  String get tlsInspectionNoRules {
+    return Intl.message(
+      'No domain rules',
+      name: 'tlsInspectionNoRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Preparing this policy still does not start interception.`
+  String get tlsInspectionPrepareNotRuntime {
+    return Intl.message(
+      'Preparing this policy still does not start interception.',
+      name: 'tlsInspectionPrepareNotRuntime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect the Core before managing inspection safety.`
+  String get tlsInspectionErrorCoreDisconnected {
+    return Intl.message(
+      'Connect the Core before managing inspection safety.',
+      name: 'tlsInspectionErrorCoreDisconnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create a valid local CA before confirming trust.`
+  String get tlsInspectionErrorAuthorityNotReady {
+    return Intl.message(
+      'Create a valid local CA before confirming trust.',
+      name: 'tlsInspectionErrorAuthorityNotReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a registrable domain, not a public suffix.`
+  String get tlsInspectionErrorDomainTooBroad {
+    return Intl.message(
+      'Enter a registrable domain, not a public suffix.',
+      name: 'tlsInspectionErrorDomainTooBroad',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use a domain name instead of an IP address.`
+  String get tlsInspectionErrorIpUnsupported {
+    return Intl.message(
+      'Use a domain name instead of an IP address.',
+      name: 'tlsInspectionErrorIpUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The domain-rule limit has been reached.`
+  String get tlsInspectionErrorRuleLimit {
+    return Intl.message(
+      'The domain-rule limit has been reached.',
+      name: 'tlsInspectionErrorRuleLimit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Complete every safety requirement before preparing the policy.`
+  String get tlsInspectionErrorRequirements {
+    return Intl.message(
+      'Complete every safety requirement before preparing the policy.',
+      name: 'tlsInspectionErrorRequirements',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The saved inspection policy is invalid and has been disabled.`
+  String get tlsInspectionErrorInvalidPolicy {
+    return Intl.message(
+      'The saved inspection policy is invalid and has been disabled.',
+      name: 'tlsInspectionErrorInvalidPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `HTTPS inspection safety action failed`
+  String get tlsInspectionActionFailed {
+    return Intl.message(
+      'HTTPS inspection safety action failed',
+      name: 'tlsInspectionActionFailed',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

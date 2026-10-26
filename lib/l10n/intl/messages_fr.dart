@@ -2018,6 +2018,160 @@ class MessageLookup extends MessageLookupByLibrary {
     "timeout": MessageLookupByLibrary.simpleMessage("Expiré"),
     "tintedStyle": MessageLookupByLibrary.simpleMessage("Teinté"),
     "tip": MessageLookupByLibrary.simpleMessage("Astuce"),
+    "tlsInspectionAcknowledgeRisk": MessageLookupByLibrary.simpleMessage(
+      "Accepter le risque",
+    ),
+    "tlsInspectionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "Échec de l’action de sécurité de l’inspection HTTPS",
+    ),
+    "tlsInspectionAddExact": MessageLookupByLibrary.simpleMessage(
+      "Ajouter un domaine exact",
+    ),
+    "tlsInspectionAddSubdomains": MessageLookupByLibrary.simpleMessage(
+      "Ajouter un arbre de domaine",
+    ),
+    "tlsInspectionAlgorithm": MessageLookupByLibrary.simpleMessage(
+      "Algorithme",
+    ),
+    "tlsInspectionAllowlist": MessageLookupByLibrary.simpleMessage(
+      "Domaines autorisés à l’inspection",
+    ),
+    "tlsInspectionAllowlistDesc": MessageLookupByLibrary.simpleMessage(
+      "Seuls ces domaines exacts ou arbres de domaines pourront être inspectés ultérieurement.",
+    ),
+    "tlsInspectionAuthority": MessageLookupByLibrary.simpleMessage(
+      "Autorité de certification locale",
+    ),
+    "tlsInspectionCertificateExported": MessageLookupByLibrary.simpleMessage(
+      "Certificat public exporté",
+    ),
+    "tlsInspectionClearTrust": MessageLookupByLibrary.simpleMessage(
+      "Effacer la confirmation de confiance",
+    ),
+    "tlsInspectionConfirmTrust": MessageLookupByLibrary.simpleMessage(
+      "Confirmer la confiance correspondante",
+    ),
+    "tlsInspectionCreateAuthority": MessageLookupByLibrary.simpleMessage(
+      "Créer l’AC locale",
+    ),
+    "tlsInspectionDeleteAuthority": MessageLookupByLibrary.simpleMessage(
+      "Supprimer l’AC locale",
+    ),
+    "tlsInspectionDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "La suppression de l’AC locale retire sa clé privée et annule la préparation de l’inspection. Continuer ?",
+    ),
+    "tlsInspectionDomainPrompt": MessageLookupByLibrary.simpleMessage(
+      "Nom de domaine ou URL",
+    ),
+    "tlsInspectionErrorAuthorityNotReady": MessageLookupByLibrary.simpleMessage(
+      "Créez une AC locale valide avant de confirmer la confiance.",
+    ),
+    "tlsInspectionErrorCoreDisconnected": MessageLookupByLibrary.simpleMessage(
+      "Connectez le Core avant de gérer la sécurité de l’inspection.",
+    ),
+    "tlsInspectionErrorDomainTooBroad": MessageLookupByLibrary.simpleMessage(
+      "Saisissez un domaine enregistrable, pas un suffixe public.",
+    ),
+    "tlsInspectionErrorInvalidPolicy": MessageLookupByLibrary.simpleMessage(
+      "La politique d’inspection enregistrée est invalide et a été désactivée.",
+    ),
+    "tlsInspectionErrorIpUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Utilisez un nom de domaine plutôt qu’une adresse IP.",
+    ),
+    "tlsInspectionErrorRequirements": MessageLookupByLibrary.simpleMessage(
+      "Remplissez toutes les conditions de sécurité avant de préparer la politique.",
+    ),
+    "tlsInspectionErrorRuleLimit": MessageLookupByLibrary.simpleMessage(
+      "La limite de règles de domaine est atteinte.",
+    ),
+    "tlsInspectionExactScope": MessageLookupByLibrary.simpleMessage(
+      "Domaine exact",
+    ),
+    "tlsInspectionExclusions": MessageLookupByLibrary.simpleMessage(
+      "Exclusions de l’inspection",
+    ),
+    "tlsInspectionExclusionsDesc": MessageLookupByLibrary.simpleMessage(
+      "Ces domaines restent toujours hors inspection, même si une règle d’autorisation correspond.",
+    ),
+    "tlsInspectionExportCertificate": MessageLookupByLibrary.simpleMessage(
+      "Exporter le certificat public",
+    ),
+    "tlsInspectionFingerprint": MessageLookupByLibrary.simpleMessage(
+      "Empreinte SHA-256",
+    ),
+    "tlsInspectionFoundation": MessageLookupByLibrary.simpleMessage(
+      "Base d’inspection HTTPS",
+    ),
+    "tlsInspectionFoundationDesc": MessageLookupByLibrary.simpleMessage(
+      "Prépare une autorité locale et des limites de domaine strictes pour un futur inspecteur HTTP",
+    ),
+    "tlsInspectionInactiveNotice": MessageLookupByLibrary.simpleMessage(
+      "Cette base ne déchiffre pas HTTPS et n’intercepte aucun trafic. L’inspection active reste indisponible.",
+    ),
+    "tlsInspectionNoRules": MessageLookupByLibrary.simpleMessage(
+      "Aucune règle de domaine",
+    ),
+    "tlsInspectionPrepareNotRuntime": MessageLookupByLibrary.simpleMessage(
+      "Préparer la politique ne lance toujours aucune interception.",
+    ),
+    "tlsInspectionPrepared": MessageLookupByLibrary.simpleMessage(
+      "Politique de sécurité préparée",
+    ),
+    "tlsInspectionPreparedDesc": MessageLookupByLibrary.simpleMessage(
+      "Toute modification du certificat, de la confiance ou des domaines exige une nouvelle validation complète.",
+    ),
+    "tlsInspectionPrivateKeyProtected": MessageLookupByLibrary.simpleMessage(
+      "Permissions de la clé privée restreintes",
+    ),
+    "tlsInspectionRequirementAllowlist": MessageLookupByLibrary.simpleMessage(
+      "Liste d’autorisation non vide",
+    ),
+    "tlsInspectionRequirementAuthority": MessageLookupByLibrary.simpleMessage(
+      "AC locale valide",
+    ),
+    "tlsInspectionRequirementRisk": MessageLookupByLibrary.simpleMessage(
+      "Risque accepté",
+    ),
+    "tlsInspectionRequirementRules": MessageLookupByLibrary.simpleMessage(
+      "Règles de domaine validées par le Core",
+    ),
+    "tlsInspectionRequirementTrust": MessageLookupByLibrary.simpleMessage(
+      "Confiance du certificat confirmée",
+    ),
+    "tlsInspectionRisk": MessageLookupByLibrary.simpleMessage(
+      "Acceptation du risque",
+    ),
+    "tlsInspectionRiskDesc": MessageLookupByLibrary.simpleMessage(
+      "L’inspection HTTPS peut exposer des données sensibles. N’inspectez que les domaines qui vous appartiennent ou que vous êtes autorisé à tester.",
+    ),
+    "tlsInspectionRotateAuthority": MessageLookupByLibrary.simpleMessage(
+      "Renouveler l’AC locale",
+    ),
+    "tlsInspectionRotateConfirm": MessageLookupByLibrary.simpleMessage(
+      "Le renouvellement de l’AC locale invalide l’ancien certificat et la confirmation de confiance. Continuer ?",
+    ),
+    "tlsInspectionStateAttention": MessageLookupByLibrary.simpleMessage(
+      "À vérifier",
+    ),
+    "tlsInspectionStateMissing": MessageLookupByLibrary.simpleMessage(
+      "Non créée",
+    ),
+    "tlsInspectionStateReady": MessageLookupByLibrary.simpleMessage("Prête"),
+    "tlsInspectionStateUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Indisponible",
+    ),
+    "tlsInspectionSubdomainScope": MessageLookupByLibrary.simpleMessage(
+      "Domaine et sous-domaines",
+    ),
+    "tlsInspectionTrust": MessageLookupByLibrary.simpleMessage(
+      "Confiance du certificat",
+    ),
+    "tlsInspectionTrustDesc": MessageLookupByLibrary.simpleMessage(
+      "Installez le certificat public exporté dans l’environnement de test, vérifiez son empreinte, puis confirmez ici.",
+    ),
+    "tlsInspectionValidUntil": MessageLookupByLibrary.simpleMessage(
+      "Valide jusqu’au",
+    ),
     "toggle": MessageLookupByLibrary.simpleMessage("Basculer"),
     "tolerance": MessageLookupByLibrary.simpleMessage("Tolérance"),
     "tools": MessageLookupByLibrary.simpleMessage("Outils"),

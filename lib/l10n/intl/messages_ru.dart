@@ -1956,6 +1956,158 @@ class MessageLookup extends MessageLookupByLibrary {
     "timeout": MessageLookupByLibrary.simpleMessage("Тайм-аут"),
     "tintedStyle": MessageLookupByLibrary.simpleMessage("Тонированный"),
     "tip": MessageLookupByLibrary.simpleMessage("Подсказка"),
+    "tlsInspectionAcknowledgeRisk": MessageLookupByLibrary.simpleMessage(
+      "Подтвердить риск",
+    ),
+    "tlsInspectionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось выполнить безопасное действие инспекции HTTPS",
+    ),
+    "tlsInspectionAddExact": MessageLookupByLibrary.simpleMessage(
+      "Добавить точный домен",
+    ),
+    "tlsInspectionAddSubdomains": MessageLookupByLibrary.simpleMessage(
+      "Добавить дерево домена",
+    ),
+    "tlsInspectionAlgorithm": MessageLookupByLibrary.simpleMessage("Алгоритм"),
+    "tlsInspectionAllowlist": MessageLookupByLibrary.simpleMessage(
+      "Разрешённые домены инспекции",
+    ),
+    "tlsInspectionAllowlistDesc": MessageLookupByLibrary.simpleMessage(
+      "В будущем можно будет проверять только эти точные домены или деревья доменов.",
+    ),
+    "tlsInspectionAuthority": MessageLookupByLibrary.simpleMessage(
+      "Локальный центр сертификации",
+    ),
+    "tlsInspectionCertificateExported": MessageLookupByLibrary.simpleMessage(
+      "Открытый сертификат экспортирован",
+    ),
+    "tlsInspectionClearTrust": MessageLookupByLibrary.simpleMessage(
+      "Сбросить подтверждение доверия",
+    ),
+    "tlsInspectionConfirmTrust": MessageLookupByLibrary.simpleMessage(
+      "Подтвердить совпадение доверия",
+    ),
+    "tlsInspectionCreateAuthority": MessageLookupByLibrary.simpleMessage(
+      "Создать локальный CA",
+    ),
+    "tlsInspectionDeleteAuthority": MessageLookupByLibrary.simpleMessage(
+      "Удалить локальный CA",
+    ),
+    "tlsInspectionDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "Удаление локального CA удалит закрытый ключ и сбросит готовность инспекции. Продолжить?",
+    ),
+    "tlsInspectionDomainPrompt": MessageLookupByLibrary.simpleMessage(
+      "Доменное имя или URL",
+    ),
+    "tlsInspectionErrorAuthorityNotReady": MessageLookupByLibrary.simpleMessage(
+      "Создайте действительный локальный CA перед подтверждением доверия.",
+    ),
+    "tlsInspectionErrorCoreDisconnected": MessageLookupByLibrary.simpleMessage(
+      "Подключите Core перед управлением безопасностью инспекции.",
+    ),
+    "tlsInspectionErrorDomainTooBroad": MessageLookupByLibrary.simpleMessage(
+      "Введите регистрируемый домен, а не публичный суффикс.",
+    ),
+    "tlsInspectionErrorInvalidPolicy": MessageLookupByLibrary.simpleMessage(
+      "Сохранённая политика инспекции недействительна и была отключена.",
+    ),
+    "tlsInspectionErrorIpUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Используйте доменное имя вместо IP-адреса.",
+    ),
+    "tlsInspectionErrorRequirements": MessageLookupByLibrary.simpleMessage(
+      "Выполните все требования безопасности перед подготовкой политики.",
+    ),
+    "tlsInspectionErrorRuleLimit": MessageLookupByLibrary.simpleMessage(
+      "Достигнут предел числа правил доменов.",
+    ),
+    "tlsInspectionExactScope": MessageLookupByLibrary.simpleMessage(
+      "Точный домен",
+    ),
+    "tlsInspectionExclusions": MessageLookupByLibrary.simpleMessage(
+      "Исключения инспекции",
+    ),
+    "tlsInspectionExclusionsDesc": MessageLookupByLibrary.simpleMessage(
+      "Эти домены всегда исключены из инспекции, даже если совпадает разрешающее правило.",
+    ),
+    "tlsInspectionExportCertificate": MessageLookupByLibrary.simpleMessage(
+      "Экспортировать открытый сертификат",
+    ),
+    "tlsInspectionFingerprint": MessageLookupByLibrary.simpleMessage(
+      "Отпечаток SHA-256",
+    ),
+    "tlsInspectionFoundation": MessageLookupByLibrary.simpleMessage(
+      "Основа инспекции HTTPS",
+    ),
+    "tlsInspectionFoundationDesc": MessageLookupByLibrary.simpleMessage(
+      "Подготовка локального центра сертификации и строгих границ доменов для будущего HTTP-инспектора",
+    ),
+    "tlsInspectionInactiveNotice": MessageLookupByLibrary.simpleMessage(
+      "Эта основа не расшифровывает HTTPS и не перехватывает трафик. Инспекция во время работы пока недоступна.",
+    ),
+    "tlsInspectionNoRules": MessageLookupByLibrary.simpleMessage(
+      "Нет правил доменов",
+    ),
+    "tlsInspectionPrepareNotRuntime": MessageLookupByLibrary.simpleMessage(
+      "Подготовка политики всё равно не запускает перехват.",
+    ),
+    "tlsInspectionPrepared": MessageLookupByLibrary.simpleMessage(
+      "Политика безопасности подготовлена",
+    ),
+    "tlsInspectionPreparedDesc": MessageLookupByLibrary.simpleMessage(
+      "После любого изменения сертификата, доверия или домена все требования безопасности проверяются заново.",
+    ),
+    "tlsInspectionPrivateKeyProtected": MessageLookupByLibrary.simpleMessage(
+      "Права закрытого ключа ограничены",
+    ),
+    "tlsInspectionRequirementAllowlist": MessageLookupByLibrary.simpleMessage(
+      "Список разрешений не пуст",
+    ),
+    "tlsInspectionRequirementAuthority": MessageLookupByLibrary.simpleMessage(
+      "Действительный локальный CA",
+    ),
+    "tlsInspectionRequirementRisk": MessageLookupByLibrary.simpleMessage(
+      "Риск подтверждён",
+    ),
+    "tlsInspectionRequirementRules": MessageLookupByLibrary.simpleMessage(
+      "Правила доменов проверены Core",
+    ),
+    "tlsInspectionRequirementTrust": MessageLookupByLibrary.simpleMessage(
+      "Доверие сертификату подтверждено",
+    ),
+    "tlsInspectionRisk": MessageLookupByLibrary.simpleMessage(
+      "Подтверждение риска",
+    ),
+    "tlsInspectionRiskDesc": MessageLookupByLibrary.simpleMessage(
+      "Инспекция HTTPS может раскрыть конфиденциальные данные запросов. Проверяйте только свои домены или домены, на тестирование которых у вас есть разрешение.",
+    ),
+    "tlsInspectionRotateAuthority": MessageLookupByLibrary.simpleMessage(
+      "Сменить локальный CA",
+    ),
+    "tlsInspectionRotateConfirm": MessageLookupByLibrary.simpleMessage(
+      "Смена локального CA сделает прежний сертификат и подтверждение доверия недействительными. Продолжить?",
+    ),
+    "tlsInspectionStateAttention": MessageLookupByLibrary.simpleMessage(
+      "Требует внимания",
+    ),
+    "tlsInspectionStateMissing": MessageLookupByLibrary.simpleMessage(
+      "Не создано",
+    ),
+    "tlsInspectionStateReady": MessageLookupByLibrary.simpleMessage("Готово"),
+    "tlsInspectionStateUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Недоступно",
+    ),
+    "tlsInspectionSubdomainScope": MessageLookupByLibrary.simpleMessage(
+      "Домен и поддомены",
+    ),
+    "tlsInspectionTrust": MessageLookupByLibrary.simpleMessage(
+      "Доверие сертификату",
+    ),
+    "tlsInspectionTrustDesc": MessageLookupByLibrary.simpleMessage(
+      "Установите экспортированный открытый сертификат в целевой тестовой среде, проверьте отпечаток и затем подтвердите это здесь.",
+    ),
+    "tlsInspectionValidUntil": MessageLookupByLibrary.simpleMessage(
+      "Действителен до",
+    ),
     "toggle": MessageLookupByLibrary.simpleMessage("Переключить"),
     "tolerance": MessageLookupByLibrary.simpleMessage("Допуск"),
     "tools": MessageLookupByLibrary.simpleMessage("Инструменты"),

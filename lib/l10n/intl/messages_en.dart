@@ -1860,6 +1860,158 @@ class MessageLookup extends MessageLookupByLibrary {
     "timeout": MessageLookupByLibrary.simpleMessage("Timeout"),
     "tintedStyle": MessageLookupByLibrary.simpleMessage("Tinted"),
     "tip": MessageLookupByLibrary.simpleMessage("Tip"),
+    "tlsInspectionAcknowledgeRisk": MessageLookupByLibrary.simpleMessage(
+      "Acknowledge risk",
+    ),
+    "tlsInspectionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "HTTPS inspection safety action failed",
+    ),
+    "tlsInspectionAddExact": MessageLookupByLibrary.simpleMessage(
+      "Add exact domain",
+    ),
+    "tlsInspectionAddSubdomains": MessageLookupByLibrary.simpleMessage(
+      "Add domain tree",
+    ),
+    "tlsInspectionAlgorithm": MessageLookupByLibrary.simpleMessage("Algorithm"),
+    "tlsInspectionAllowlist": MessageLookupByLibrary.simpleMessage(
+      "Inspection allowlist",
+    ),
+    "tlsInspectionAllowlistDesc": MessageLookupByLibrary.simpleMessage(
+      "Only these exact domains or domain trees may be inspected in a later runtime.",
+    ),
+    "tlsInspectionAuthority": MessageLookupByLibrary.simpleMessage(
+      "Local certificate authority",
+    ),
+    "tlsInspectionCertificateExported": MessageLookupByLibrary.simpleMessage(
+      "Public certificate exported",
+    ),
+    "tlsInspectionClearTrust": MessageLookupByLibrary.simpleMessage(
+      "Clear trust confirmation",
+    ),
+    "tlsInspectionConfirmTrust": MessageLookupByLibrary.simpleMessage(
+      "Confirm matching trust",
+    ),
+    "tlsInspectionCreateAuthority": MessageLookupByLibrary.simpleMessage(
+      "Create local CA",
+    ),
+    "tlsInspectionDeleteAuthority": MessageLookupByLibrary.simpleMessage(
+      "Delete local CA",
+    ),
+    "tlsInspectionDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "Deleting the local CA removes its private key and clears inspection readiness. Continue?",
+    ),
+    "tlsInspectionDomainPrompt": MessageLookupByLibrary.simpleMessage(
+      "Domain name or URL",
+    ),
+    "tlsInspectionErrorAuthorityNotReady": MessageLookupByLibrary.simpleMessage(
+      "Create a valid local CA before confirming trust.",
+    ),
+    "tlsInspectionErrorCoreDisconnected": MessageLookupByLibrary.simpleMessage(
+      "Connect the Core before managing inspection safety.",
+    ),
+    "tlsInspectionErrorDomainTooBroad": MessageLookupByLibrary.simpleMessage(
+      "Enter a registrable domain, not a public suffix.",
+    ),
+    "tlsInspectionErrorInvalidPolicy": MessageLookupByLibrary.simpleMessage(
+      "The saved inspection policy is invalid and has been disabled.",
+    ),
+    "tlsInspectionErrorIpUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Use a domain name instead of an IP address.",
+    ),
+    "tlsInspectionErrorRequirements": MessageLookupByLibrary.simpleMessage(
+      "Complete every safety requirement before preparing the policy.",
+    ),
+    "tlsInspectionErrorRuleLimit": MessageLookupByLibrary.simpleMessage(
+      "The domain-rule limit has been reached.",
+    ),
+    "tlsInspectionExactScope": MessageLookupByLibrary.simpleMessage(
+      "Exact domain",
+    ),
+    "tlsInspectionExclusions": MessageLookupByLibrary.simpleMessage(
+      "Inspection exclusions",
+    ),
+    "tlsInspectionExclusionsDesc": MessageLookupByLibrary.simpleMessage(
+      "These domains always remain outside inspection, even when an allowlist rule also matches.",
+    ),
+    "tlsInspectionExportCertificate": MessageLookupByLibrary.simpleMessage(
+      "Export public certificate",
+    ),
+    "tlsInspectionFingerprint": MessageLookupByLibrary.simpleMessage(
+      "SHA-256 fingerprint",
+    ),
+    "tlsInspectionFoundation": MessageLookupByLibrary.simpleMessage(
+      "HTTPS inspection foundation",
+    ),
+    "tlsInspectionFoundationDesc": MessageLookupByLibrary.simpleMessage(
+      "Prepare a local certificate authority and strict domain boundaries for a future HTTP inspector",
+    ),
+    "tlsInspectionInactiveNotice": MessageLookupByLibrary.simpleMessage(
+      "This foundation does not decrypt HTTPS or intercept traffic. Runtime inspection remains unavailable.",
+    ),
+    "tlsInspectionNoRules": MessageLookupByLibrary.simpleMessage(
+      "No domain rules",
+    ),
+    "tlsInspectionPrepareNotRuntime": MessageLookupByLibrary.simpleMessage(
+      "Preparing this policy still does not start interception.",
+    ),
+    "tlsInspectionPrepared": MessageLookupByLibrary.simpleMessage(
+      "Safety policy prepared",
+    ),
+    "tlsInspectionPreparedDesc": MessageLookupByLibrary.simpleMessage(
+      "All safety requirements must be revalidated after any certificate, trust, or domain change.",
+    ),
+    "tlsInspectionPrivateKeyProtected": MessageLookupByLibrary.simpleMessage(
+      "Private key permissions restricted",
+    ),
+    "tlsInspectionRequirementAllowlist": MessageLookupByLibrary.simpleMessage(
+      "Non-empty allowlist",
+    ),
+    "tlsInspectionRequirementAuthority": MessageLookupByLibrary.simpleMessage(
+      "Valid local CA",
+    ),
+    "tlsInspectionRequirementRisk": MessageLookupByLibrary.simpleMessage(
+      "Risk acknowledged",
+    ),
+    "tlsInspectionRequirementRules": MessageLookupByLibrary.simpleMessage(
+      "Domain rules validated by the Core",
+    ),
+    "tlsInspectionRequirementTrust": MessageLookupByLibrary.simpleMessage(
+      "Certificate trust confirmed",
+    ),
+    "tlsInspectionRisk": MessageLookupByLibrary.simpleMessage(
+      "Risk acknowledgement",
+    ),
+    "tlsInspectionRiskDesc": MessageLookupByLibrary.simpleMessage(
+      "HTTPS inspection can expose sensitive request data. Only inspect domains you own or are authorized to test.",
+    ),
+    "tlsInspectionRotateAuthority": MessageLookupByLibrary.simpleMessage(
+      "Rotate local CA",
+    ),
+    "tlsInspectionRotateConfirm": MessageLookupByLibrary.simpleMessage(
+      "Rotating the local CA invalidates its previous certificate and trust confirmation. Continue?",
+    ),
+    "tlsInspectionStateAttention": MessageLookupByLibrary.simpleMessage(
+      "Needs attention",
+    ),
+    "tlsInspectionStateMissing": MessageLookupByLibrary.simpleMessage(
+      "Not created",
+    ),
+    "tlsInspectionStateReady": MessageLookupByLibrary.simpleMessage("Ready"),
+    "tlsInspectionStateUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Unavailable",
+    ),
+    "tlsInspectionSubdomainScope": MessageLookupByLibrary.simpleMessage(
+      "Domain and subdomains",
+    ),
+    "tlsInspectionTrust": MessageLookupByLibrary.simpleMessage(
+      "Certificate trust",
+    ),
+    "tlsInspectionTrustDesc": MessageLookupByLibrary.simpleMessage(
+      "Install the exported public certificate in the intended test environment, verify its fingerprint, then confirm it here.",
+    ),
+    "tlsInspectionValidUntil": MessageLookupByLibrary.simpleMessage(
+      "Valid until",
+    ),
     "toggle": MessageLookupByLibrary.simpleMessage("Toggle"),
     "tolerance": MessageLookupByLibrary.simpleMessage("Tolerance"),
     "tools": MessageLookupByLibrary.simpleMessage("Tools"),
