@@ -801,6 +801,125 @@ class MessageLookup extends MessageLookupByLibrary {
     "hours": MessageLookupByLibrary.simpleMessage("時間"),
     "hoursAgo": m36,
     "hoursAgoShort": m37,
+    "httpTransactionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "HTTP トランザクション操作に失敗しました",
+    ),
+    "httpTransactionBodiesOmitted": MessageLookupByLibrary.simpleMessage(
+      "要求・応答本文を除外",
+    ),
+    "httpTransactionCapacity": MessageLookupByLibrary.simpleMessage("容量"),
+    "httpTransactionCapture": MessageLookupByLibrary.simpleMessage("キャプチャ開始"),
+    "httpTransactionClear": MessageLookupByLibrary.simpleMessage("トランザクションを消去"),
+    "httpTransactionClientHello": MessageLookupByLibrary.simpleMessage(
+      "ClientHello",
+    ),
+    "httpTransactionComplete": MessageLookupByLibrary.simpleMessage(
+      "応答ヘッダーを観測済み",
+    ),
+    "httpTransactionCompleted": MessageLookupByLibrary.simpleMessage("完了"),
+    "httpTransactionDestination": MessageLookupByLibrary.simpleMessage("宛先"),
+    "httpTransactionDetails": MessageLookupByLibrary.simpleMessage(
+      "トランザクション詳細",
+    ),
+    "httpTransactionEntries": MessageLookupByLibrary.simpleMessage("トランザクション"),
+    "httpTransactionErrorCaptureNotEnabled":
+        MessageLookupByLibrary.simpleMessage(
+          "Core は HTTP メタデータ取得を有効にできませんでした。",
+        ),
+    "httpTransactionErrorCoreDisconnected":
+        MessageLookupByLibrary.simpleMessage(
+          "HTTP メタデータを取得する前に Core に接続してください。",
+        ),
+    "httpTransactionEvicted": MessageLookupByLibrary.simpleMessage("削除済み"),
+    "httpTransactionFifteenMinutes": MessageLookupByLibrary.simpleMessage(
+      "15 分",
+    ),
+    "httpTransactionFiveMinutes": MessageLookupByLibrary.simpleMessage("5 分"),
+    "httpTransactionHeaderNames": MessageLookupByLibrary.simpleMessage("ヘッダー名"),
+    "httpTransactionHeaderValuesOmitted": MessageLookupByLibrary.simpleMessage(
+      "ヘッダー値と Cookie 値を除外",
+    ),
+    "httpTransactionInbound": MessageLookupByLibrary.simpleMessage("受信"),
+    "httpTransactionInspector": MessageLookupByLibrary.simpleMessage(
+      "HTTP トランザクションインスペクター",
+    ),
+    "httpTransactionInspectorDesc": MessageLookupByLibrary.simpleMessage(
+      "実行中の Core から制限付き HTTP メタデータを確認します",
+    ),
+    "httpTransactionMetadataOnly": MessageLookupByLibrary.simpleMessage(
+      "メタデータのみ",
+    ),
+    "httpTransactionMethod": MessageLookupByLibrary.simpleMessage("メソッド"),
+    "httpTransactionNoEntries": MessageLookupByLibrary.simpleMessage(
+      "このセッションでトランザクションはまだありません",
+    ),
+    "httpTransactionNoHeaders": MessageLookupByLibrary.simpleMessage(
+      "ヘッダー名は観測されていません",
+    ),
+    "httpTransactionNoMatches": MessageLookupByLibrary.simpleMessage(
+      "検索に一致するトランザクションはありません",
+    ),
+    "httpTransactionOneMinute": MessageLookupByLibrary.simpleMessage("1 分"),
+    "httpTransactionPath": MessageLookupByLibrary.simpleMessage("パス"),
+    "httpTransactionPending": MessageLookupByLibrary.simpleMessage("待機中"),
+    "httpTransactionPlaintextOnly": MessageLookupByLibrary.simpleMessage(
+      "平文 HTTP/1 メタデータ",
+    ),
+    "httpTransactionPrivacy": MessageLookupByLibrary.simpleMessage("プライバシー境界"),
+    "httpTransactionPrivacyNotice": MessageLookupByLibrary.simpleMessage(
+      "メタデータのみ：クエリ文字列、ヘッダー値、Cookie、要求本文、応答本文、証明書は収集しません。",
+    ),
+    "httpTransactionProcess": MessageLookupByLibrary.simpleMessage("プロセス"),
+    "httpTransactionQueryOmitted": MessageLookupByLibrary.simpleMessage(
+      "クエリ文字列を除外",
+    ),
+    "httpTransactionRequest": MessageLookupByLibrary.simpleMessage("要求メタデータ"),
+    "httpTransactionRequestHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "要求ヘッダー観測",
+    ),
+    "httpTransactionResponse": MessageLookupByLibrary.simpleMessage("応答メタデータ"),
+    "httpTransactionResponseHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "応答ヘッダー観測",
+    ),
+    "httpTransactionRetention": MessageLookupByLibrary.simpleMessage("保持期間"),
+    "httpTransactionRoute": MessageLookupByLibrary.simpleMessage("ルート"),
+    "httpTransactionSearchHint": MessageLookupByLibrary.simpleMessage(
+      "メソッド、ホスト、パス、状態、プロセス、ルートを検索",
+    ),
+    "httpTransactionSessionNotice": MessageLookupByLibrary.simpleMessage(
+      "キャプチャは現在のセッションに限定されます。各接続では最初の平文 HTTP/1 要求・応答ヘッダーだけを観測し、TLS は ClientHello メタデータのみで復号しません。",
+    ),
+    "httpTransactionSixtyMinutes": MessageLookupByLibrary.simpleMessage("60 分"),
+    "httpTransactionSource": MessageLookupByLibrary.simpleMessage("送信元"),
+    "httpTransactionStarted": MessageLookupByLibrary.simpleMessage("開始"),
+    "httpTransactionStatusActive": MessageLookupByLibrary.simpleMessage(
+      "キャプチャ中",
+    ),
+    "httpTransactionStatusStopped": MessageLookupByLibrary.simpleMessage("停止中"),
+    "httpTransactionStopCapture": MessageLookupByLibrary.simpleMessage(
+      "キャプチャ停止",
+    ),
+    "httpTransactionThirtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "30 分",
+    ),
+    "httpTransactionTimings": MessageLookupByLibrary.simpleMessage("タイミング"),
+    "httpTransactionTlsHelloOnly": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello メタデータ",
+    ),
+    "httpTransactionTlsHellos": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello",
+    ),
+    "httpTransactionTlsNotDecrypted": MessageLookupByLibrary.simpleMessage(
+      "TLS アプリケーションデータは復号しません",
+    ),
+    "httpTransactionTotalTime": MessageLookupByLibrary.simpleMessage("総観測時間"),
+    "httpTransactionTraffic": MessageLookupByLibrary.simpleMessage("通信量"),
+    "httpTransactionTransport": MessageLookupByLibrary.simpleMessage("トランスポート"),
+    "httpTransactionTruncated": MessageLookupByLibrary.simpleMessage(
+      "安全上限で観測を打ち切りました",
+    ),
+    "httpTransactionUpdated": MessageLookupByLibrary.simpleMessage("更新"),
+    "httpTransactionVersion": MessageLookupByLibrary.simpleMessage("バージョン"),
     "hue": MessageLookupByLibrary.simpleMessage("色相"),
     "icon": MessageLookupByLibrary.simpleMessage("アイコン"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("アイコン履歴"),

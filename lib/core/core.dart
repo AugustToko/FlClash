@@ -8,3 +8,4 @@ export 'service.dart';
 export 'dns_diagnostic.dart';
 export 'domain_analysis.dart';
 export 'tls_inspection.dart';
+export 'http_transaction.dart';

@@ -275,6 +275,7 @@ const _$CoreEventTypeEnumMap = {
   CoreEventType.delay: 'delay',
   CoreEventType.request: 'request',
   CoreEventType.requestTraffic: 'requestTraffic',
+  CoreEventType.httpTransaction: 'httpTransaction',
   CoreEventType.dns: 'dns',
   CoreEventType.loaded: 'loaded',
   CoreEventType.crash: 'crash',

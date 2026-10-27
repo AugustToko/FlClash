@@ -73,6 +73,9 @@ const (
 	rotateTLSInspectionAuthorityMethod    CoreMethod = "rotateTlsInspectionAuthority"
 	deleteTLSInspectionAuthorityMethod    CoreMethod = "deleteTlsInspectionAuthority"
 	exportTLSInspectionCertificateMethod  CoreMethod = "exportTlsInspectionCertificate"
+	configureHTTPTransactionCaptureMethod CoreMethod = "configureHttpTransactionCapture"
+	getHTTPTransactionsMethod             CoreMethod = "getHttpTransactions"
+	clearHTTPTransactionsMethod           CoreMethod = "clearHttpTransactions"
 )
 
 type MessageType string
@@ -85,9 +88,10 @@ const (
 	LoadedMessage    MessageType = "loaded"
 	GeoUpdateMessage MessageType = "geoUpdate"
 	// Named after the Dart enum value, which is how CoreEvent.fromJson decodes it.
-	RouteChangedMessage   MessageType = "routeChanged"
-	DialerLoopMessage     MessageType = "dialerLoop"
-	RequestTrafficMessage MessageType = "requestTraffic"
+	RouteChangedMessage    MessageType = "routeChanged"
+	DialerLoopMessage      MessageType = "dialerLoop"
+	RequestTrafficMessage  MessageType = "requestTraffic"
+	HTTPTransactionMessage MessageType = "httpTransaction"
 )
 
 type Message struct {

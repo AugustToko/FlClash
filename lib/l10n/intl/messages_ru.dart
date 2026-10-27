@@ -987,6 +987,159 @@ class MessageLookup extends MessageLookupByLibrary {
     "hours": MessageLookupByLibrary.simpleMessage("часов"),
     "hoursAgo": m36,
     "hoursAgoShort": m37,
+    "httpTransactionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "Ошибка инспектора HTTP-транзакций",
+    ),
+    "httpTransactionBodiesOmitted": MessageLookupByLibrary.simpleMessage(
+      "Тела запросов и ответов не сохраняются",
+    ),
+    "httpTransactionCapacity": MessageLookupByLibrary.simpleMessage("Ёмкость"),
+    "httpTransactionCapture": MessageLookupByLibrary.simpleMessage(
+      "Начать захват",
+    ),
+    "httpTransactionClear": MessageLookupByLibrary.simpleMessage(
+      "Очистить транзакции",
+    ),
+    "httpTransactionClientHello": MessageLookupByLibrary.simpleMessage(
+      "ClientHello",
+    ),
+    "httpTransactionComplete": MessageLookupByLibrary.simpleMessage(
+      "Заголовки ответа получены",
+    ),
+    "httpTransactionCompleted": MessageLookupByLibrary.simpleMessage(
+      "Завершено",
+    ),
+    "httpTransactionDestination": MessageLookupByLibrary.simpleMessage(
+      "Назначение",
+    ),
+    "httpTransactionDetails": MessageLookupByLibrary.simpleMessage(
+      "Сведения о транзакции",
+    ),
+    "httpTransactionEntries": MessageLookupByLibrary.simpleMessage(
+      "Транзакции",
+    ),
+    "httpTransactionErrorCaptureNotEnabled":
+        MessageLookupByLibrary.simpleMessage(
+          "Core не включил захват HTTP-метаданных.",
+        ),
+    "httpTransactionErrorCoreDisconnected":
+        MessageLookupByLibrary.simpleMessage(
+          "Подключите Core перед запуском захвата HTTP-метаданных.",
+        ),
+    "httpTransactionEvicted": MessageLookupByLibrary.simpleMessage("Удалено"),
+    "httpTransactionFifteenMinutes": MessageLookupByLibrary.simpleMessage(
+      "15 минут",
+    ),
+    "httpTransactionFiveMinutes": MessageLookupByLibrary.simpleMessage(
+      "5 минут",
+    ),
+    "httpTransactionHeaderNames": MessageLookupByLibrary.simpleMessage(
+      "Имена заголовков",
+    ),
+    "httpTransactionHeaderValuesOmitted": MessageLookupByLibrary.simpleMessage(
+      "Значения заголовков и cookie удалены",
+    ),
+    "httpTransactionInbound": MessageLookupByLibrary.simpleMessage(
+      "Входящее соединение",
+    ),
+    "httpTransactionInspector": MessageLookupByLibrary.simpleMessage(
+      "Инспектор HTTP-транзакций",
+    ),
+    "httpTransactionInspectorDesc": MessageLookupByLibrary.simpleMessage(
+      "Просмотр ограниченных HTTP-метаданных из работающего Core",
+    ),
+    "httpTransactionMetadataOnly": MessageLookupByLibrary.simpleMessage(
+      "Только метаданные",
+    ),
+    "httpTransactionMethod": MessageLookupByLibrary.simpleMessage("Метод"),
+    "httpTransactionNoEntries": MessageLookupByLibrary.simpleMessage(
+      "В этом сеансе транзакций ещё нет",
+    ),
+    "httpTransactionNoHeaders": MessageLookupByLibrary.simpleMessage(
+      "Имена заголовков не обнаружены",
+    ),
+    "httpTransactionNoMatches": MessageLookupByLibrary.simpleMessage(
+      "Совпадений не найдено",
+    ),
+    "httpTransactionOneMinute": MessageLookupByLibrary.simpleMessage(
+      "1 минута",
+    ),
+    "httpTransactionPath": MessageLookupByLibrary.simpleMessage("Путь"),
+    "httpTransactionPending": MessageLookupByLibrary.simpleMessage("Ожидание"),
+    "httpTransactionPlaintextOnly": MessageLookupByLibrary.simpleMessage(
+      "Метаданные открытого HTTP/1",
+    ),
+    "httpTransactionPrivacy": MessageLookupByLibrary.simpleMessage(
+      "Граница приватности",
+    ),
+    "httpTransactionPrivacyNotice": MessageLookupByLibrary.simpleMessage(
+      "Только метаданные: строки запроса, значения заголовков, cookie, тела запросов и ответов, а также сертификаты не сохраняются.",
+    ),
+    "httpTransactionProcess": MessageLookupByLibrary.simpleMessage("Процесс"),
+    "httpTransactionQueryOmitted": MessageLookupByLibrary.simpleMessage(
+      "Строка запроса удалена",
+    ),
+    "httpTransactionRequest": MessageLookupByLibrary.simpleMessage(
+      "Метаданные запроса",
+    ),
+    "httpTransactionRequestHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "Заголовки запроса получены",
+    ),
+    "httpTransactionResponse": MessageLookupByLibrary.simpleMessage(
+      "Метаданные ответа",
+    ),
+    "httpTransactionResponseHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "Заголовки ответа получены",
+    ),
+    "httpTransactionRetention": MessageLookupByLibrary.simpleMessage(
+      "Срок хранения",
+    ),
+    "httpTransactionRoute": MessageLookupByLibrary.simpleMessage("Маршрут"),
+    "httpTransactionSearchHint": MessageLookupByLibrary.simpleMessage(
+      "Поиск по методу, хосту, пути, статусу, процессу или маршруту",
+    ),
+    "httpTransactionSessionNotice": MessageLookupByLibrary.simpleMessage(
+      "Захват действует только в текущем сеансе. Для каждого соединения наблюдаются только первые заголовки запроса и ответа открытого HTTP/1; для TLS доступны лишь метаданные ClientHello без расшифровки.",
+    ),
+    "httpTransactionSixtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "60 минут",
+    ),
+    "httpTransactionSource": MessageLookupByLibrary.simpleMessage("Источник"),
+    "httpTransactionStarted": MessageLookupByLibrary.simpleMessage("Начало"),
+    "httpTransactionStatusActive": MessageLookupByLibrary.simpleMessage(
+      "Идёт захват",
+    ),
+    "httpTransactionStatusStopped": MessageLookupByLibrary.simpleMessage(
+      "Остановлено",
+    ),
+    "httpTransactionStopCapture": MessageLookupByLibrary.simpleMessage(
+      "Остановить захват",
+    ),
+    "httpTransactionThirtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "30 минут",
+    ),
+    "httpTransactionTimings": MessageLookupByLibrary.simpleMessage("Время"),
+    "httpTransactionTlsHelloOnly": MessageLookupByLibrary.simpleMessage(
+      "Метаданные TLS ClientHello",
+    ),
+    "httpTransactionTlsHellos": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello",
+    ),
+    "httpTransactionTlsNotDecrypted": MessageLookupByLibrary.simpleMessage(
+      "Данные приложений TLS не расшифровываются",
+    ),
+    "httpTransactionTotalTime": MessageLookupByLibrary.simpleMessage(
+      "Общее время наблюдения",
+    ),
+    "httpTransactionTraffic": MessageLookupByLibrary.simpleMessage("Трафик"),
+    "httpTransactionTransport": MessageLookupByLibrary.simpleMessage(
+      "Транспорт",
+    ),
+    "httpTransactionTruncated": MessageLookupByLibrary.simpleMessage(
+      "Наблюдение усечено по безопасному пределу",
+    ),
+    "httpTransactionUpdated": MessageLookupByLibrary.simpleMessage("Обновлено"),
+    "httpTransactionVersion": MessageLookupByLibrary.simpleMessage("Версия"),
     "hue": MessageLookupByLibrary.simpleMessage("Оттенок"),
     "icon": MessageLookupByLibrary.simpleMessage("Значок"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("История значков"),
@@ -1039,10 +1192,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Введите содержимое правила",
     ),
-    "installedAppsPermissionDeniedMessage":
-        MessageLookupByLibrary.simpleMessage(
-          "Разрешение на список приложений отклонено, поэтому установленные приложения недоступны. Предоставьте его вручную в системных настройках.",
-        ),
+    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
+      "Разрешение на список приложений отклонено, поэтому установленные приложения недоступны. Предоставьте его вручную в системных настройках.",
+    ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Эта система не выдаёт список установленных приложений без разрешения. Предоставьте его, чтобы настроить прокси для отдельных приложений.",
     ),

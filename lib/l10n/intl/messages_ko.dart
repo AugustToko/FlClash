@@ -788,6 +788,117 @@ class MessageLookup extends MessageLookupByLibrary {
     "hours": MessageLookupByLibrary.simpleMessage("시간"),
     "hoursAgo": m36,
     "hoursAgoShort": m37,
+    "httpTransactionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "HTTP 트랜잭션 검사 작업 실패",
+    ),
+    "httpTransactionBodiesOmitted": MessageLookupByLibrary.simpleMessage(
+      "요청 및 응답 본문 제외",
+    ),
+    "httpTransactionCapacity": MessageLookupByLibrary.simpleMessage("용량"),
+    "httpTransactionCapture": MessageLookupByLibrary.simpleMessage("캡처 시작"),
+    "httpTransactionClear": MessageLookupByLibrary.simpleMessage("트랜잭션 지우기"),
+    "httpTransactionClientHello": MessageLookupByLibrary.simpleMessage(
+      "ClientHello",
+    ),
+    "httpTransactionComplete": MessageLookupByLibrary.simpleMessage(
+      "응답 헤더 관찰 완료",
+    ),
+    "httpTransactionCompleted": MessageLookupByLibrary.simpleMessage("완료"),
+    "httpTransactionDestination": MessageLookupByLibrary.simpleMessage("목적지"),
+    "httpTransactionDetails": MessageLookupByLibrary.simpleMessage("트랜잭션 상세"),
+    "httpTransactionEntries": MessageLookupByLibrary.simpleMessage("트랜잭션"),
+    "httpTransactionErrorCaptureNotEnabled":
+        MessageLookupByLibrary.simpleMessage(
+          "Core가 HTTP 메타데이터 캡처를 활성화하지 못했습니다.",
+        ),
+    "httpTransactionErrorCoreDisconnected":
+        MessageLookupByLibrary.simpleMessage("HTTP 메타데이터 캡처 전에 Core를 연결하세요."),
+    "httpTransactionEvicted": MessageLookupByLibrary.simpleMessage("제거됨"),
+    "httpTransactionFifteenMinutes": MessageLookupByLibrary.simpleMessage(
+      "15분",
+    ),
+    "httpTransactionFiveMinutes": MessageLookupByLibrary.simpleMessage("5분"),
+    "httpTransactionHeaderNames": MessageLookupByLibrary.simpleMessage("헤더 이름"),
+    "httpTransactionHeaderValuesOmitted": MessageLookupByLibrary.simpleMessage(
+      "헤더 및 쿠키 값 제외",
+    ),
+    "httpTransactionInbound": MessageLookupByLibrary.simpleMessage("인바운드"),
+    "httpTransactionInspector": MessageLookupByLibrary.simpleMessage(
+      "HTTP 트랜잭션 검사기",
+    ),
+    "httpTransactionInspectorDesc": MessageLookupByLibrary.simpleMessage(
+      "실행 중인 Core의 제한된 HTTP 메타데이터를 검사합니다",
+    ),
+    "httpTransactionMetadataOnly": MessageLookupByLibrary.simpleMessage(
+      "메타데이터 전용",
+    ),
+    "httpTransactionMethod": MessageLookupByLibrary.simpleMessage("메서드"),
+    "httpTransactionNoEntries": MessageLookupByLibrary.simpleMessage(
+      "이 세션에서 캡처된 트랜잭션이 없습니다",
+    ),
+    "httpTransactionNoHeaders": MessageLookupByLibrary.simpleMessage(
+      "관찰된 헤더 이름 없음",
+    ),
+    "httpTransactionNoMatches": MessageLookupByLibrary.simpleMessage(
+      "검색과 일치하는 트랜잭션이 없습니다",
+    ),
+    "httpTransactionOneMinute": MessageLookupByLibrary.simpleMessage("1분"),
+    "httpTransactionPath": MessageLookupByLibrary.simpleMessage("경로"),
+    "httpTransactionPending": MessageLookupByLibrary.simpleMessage("대기 중"),
+    "httpTransactionPlaintextOnly": MessageLookupByLibrary.simpleMessage(
+      "평문 HTTP/1 메타데이터",
+    ),
+    "httpTransactionPrivacy": MessageLookupByLibrary.simpleMessage("개인정보 경계"),
+    "httpTransactionPrivacyNotice": MessageLookupByLibrary.simpleMessage(
+      "메타데이터만 기록합니다. 쿼리 문자열, 헤더 값, 쿠키, 요청/응답 본문 및 인증서는 수집하지 않습니다.",
+    ),
+    "httpTransactionProcess": MessageLookupByLibrary.simpleMessage("프로세스"),
+    "httpTransactionQueryOmitted": MessageLookupByLibrary.simpleMessage(
+      "쿼리 문자열 제외",
+    ),
+    "httpTransactionRequest": MessageLookupByLibrary.simpleMessage("요청 메타데이터"),
+    "httpTransactionRequestHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "요청 헤더 관찰",
+    ),
+    "httpTransactionResponse": MessageLookupByLibrary.simpleMessage("응답 메타데이터"),
+    "httpTransactionResponseHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "응답 헤더 관찰",
+    ),
+    "httpTransactionRetention": MessageLookupByLibrary.simpleMessage("보존 시간"),
+    "httpTransactionRoute": MessageLookupByLibrary.simpleMessage("라우팅"),
+    "httpTransactionSearchHint": MessageLookupByLibrary.simpleMessage(
+      "메서드, 호스트, 경로, 상태, 프로세스 또는 라우팅 검색",
+    ),
+    "httpTransactionSessionNotice": MessageLookupByLibrary.simpleMessage(
+      "캡처는 현재 세션으로 제한됩니다. 각 연결에서는 첫 번째 평문 HTTP/1 요청·응답 헤더만 관찰하며 TLS는 복호화 없이 ClientHello 메타데이터만 표시합니다.",
+    ),
+    "httpTransactionSixtyMinutes": MessageLookupByLibrary.simpleMessage("60분"),
+    "httpTransactionSource": MessageLookupByLibrary.simpleMessage("출발지"),
+    "httpTransactionStarted": MessageLookupByLibrary.simpleMessage("시작"),
+    "httpTransactionStatusActive": MessageLookupByLibrary.simpleMessage("캡처 중"),
+    "httpTransactionStatusStopped": MessageLookupByLibrary.simpleMessage("중지됨"),
+    "httpTransactionStopCapture": MessageLookupByLibrary.simpleMessage("캡처 중지"),
+    "httpTransactionThirtyMinutes": MessageLookupByLibrary.simpleMessage("30분"),
+    "httpTransactionTimings": MessageLookupByLibrary.simpleMessage("타이밍"),
+    "httpTransactionTlsHelloOnly": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello 메타데이터",
+    ),
+    "httpTransactionTlsHellos": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello",
+    ),
+    "httpTransactionTlsNotDecrypted": MessageLookupByLibrary.simpleMessage(
+      "TLS 애플리케이션 데이터는 복호화하지 않음",
+    ),
+    "httpTransactionTotalTime": MessageLookupByLibrary.simpleMessage(
+      "전체 관찰 시간",
+    ),
+    "httpTransactionTraffic": MessageLookupByLibrary.simpleMessage("트래픽"),
+    "httpTransactionTransport": MessageLookupByLibrary.simpleMessage("전송"),
+    "httpTransactionTruncated": MessageLookupByLibrary.simpleMessage(
+      "안전 제한에서 관찰이 잘렸습니다",
+    ),
+    "httpTransactionUpdated": MessageLookupByLibrary.simpleMessage("업데이트"),
+    "httpTransactionVersion": MessageLookupByLibrary.simpleMessage("버전"),
     "hue": MessageLookupByLibrary.simpleMessage("색조"),
     "icon": MessageLookupByLibrary.simpleMessage("아이콘"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("아이콘 기록"),

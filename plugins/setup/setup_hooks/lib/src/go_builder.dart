@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 import 'build_cache.dart';
+import 'core_patch.dart';
 import 'fingerprint.dart';
 import 'options.dart';
 import 'target.dart';
@@ -33,6 +34,7 @@ class GoBuilder {
   String get _outputPath => p.join(rootDir, config.outputDir);
 
   Future<BuildExecution> build(Target target) async {
+    final corePatchInputs = applyCorePatches(rootDir: rootDir);
     final outDir = p.join(_outputPath, target.platformDir);
     ensureDir(outDir);
 
@@ -41,7 +43,7 @@ class GoBuilder {
 
     return cache.run(
       key: '${target.platformDir}-${target.goarch}-core',
-      fingerprint: () => _calculateFingerprint(target),
+      fingerprint: () => _calculateFingerprint(target, corePatchInputs),
       primaryOutput: outFile,
       notice: notice,
       build: () async {
@@ -97,7 +99,10 @@ class GoBuilder {
     _mainPackage,
   ];
 
-  Future<Fingerprint> _calculateFingerprint(Target target) async {
+  Future<Fingerprint> _calculateFingerprint(
+    Target target,
+    List<String> corePatchInputs,
+  ) async {
     final env = _buildEnvironment(target);
     final builder = FingerprintBuilder(rootDir: rootDir)
       ..addValue('cache_schema', BuildCache.schemaVersion)
@@ -141,7 +146,9 @@ class GoBuilder {
       final goWorkSum = p.join(p.dirname(goWork), 'go.work.sum');
       if (File(goWorkSum).existsSync()) inputs.add(goWorkSum);
     }
-    inputs.addAll(harnessInputs);
+    inputs
+      ..addAll(harnessInputs)
+      ..addAll(corePatchInputs);
 
     builder.addFiles(inputs);
     return builder.finishWithInputs();

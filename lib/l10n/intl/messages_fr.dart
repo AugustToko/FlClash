@@ -813,10 +813,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Indicateurs de réponse",
     ),
     "dnsRunQuery": MessageLookupByLibrary.simpleMessage("Lancer la requête"),
-    "dnsWarningDefaultResolverUnavailable":
-        MessageLookupByLibrary.simpleMessage(
-          "Le résolveur du Core actif était indisponible ; le DNS du système a été utilisé",
-        ),
+    "dnsWarningDefaultResolverUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Le résolveur du Core actif était indisponible ; le DNS du système a été utilisé",
+    ),
     "dnsWarningNoAnswer": MessageLookupByLibrary.simpleMessage(
       "La réponse ne contient aucun enregistrement de réponse",
     ),
@@ -1017,6 +1016,162 @@ class MessageLookup extends MessageLookupByLibrary {
     "hours": MessageLookupByLibrary.simpleMessage("heures"),
     "hoursAgo": m36,
     "hoursAgoShort": m37,
+    "httpTransactionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "Échec de l’inspecteur de transactions HTTP",
+    ),
+    "httpTransactionBodiesOmitted": MessageLookupByLibrary.simpleMessage(
+      "Corps des requêtes et réponses supprimés",
+    ),
+    "httpTransactionCapacity": MessageLookupByLibrary.simpleMessage("Capacité"),
+    "httpTransactionCapture": MessageLookupByLibrary.simpleMessage(
+      "Démarrer la capture",
+    ),
+    "httpTransactionClear": MessageLookupByLibrary.simpleMessage(
+      "Effacer les transactions",
+    ),
+    "httpTransactionClientHello": MessageLookupByLibrary.simpleMessage(
+      "ClientHello",
+    ),
+    "httpTransactionComplete": MessageLookupByLibrary.simpleMessage(
+      "En-têtes de réponse observés",
+    ),
+    "httpTransactionCompleted": MessageLookupByLibrary.simpleMessage(
+      "Terminées",
+    ),
+    "httpTransactionDestination": MessageLookupByLibrary.simpleMessage(
+      "Destination",
+    ),
+    "httpTransactionDetails": MessageLookupByLibrary.simpleMessage(
+      "Détails de la transaction",
+    ),
+    "httpTransactionEntries": MessageLookupByLibrary.simpleMessage(
+      "Transactions",
+    ),
+    "httpTransactionErrorCaptureNotEnabled":
+        MessageLookupByLibrary.simpleMessage(
+          "Le Core n’a pas activé la capture des métadonnées HTTP.",
+        ),
+    "httpTransactionErrorCoreDisconnected": MessageLookupByLibrary.simpleMessage(
+      "Connectez le Core avant de démarrer la capture des métadonnées HTTP.",
+    ),
+    "httpTransactionEvicted": MessageLookupByLibrary.simpleMessage("Évincées"),
+    "httpTransactionFifteenMinutes": MessageLookupByLibrary.simpleMessage(
+      "15 minutes",
+    ),
+    "httpTransactionFiveMinutes": MessageLookupByLibrary.simpleMessage(
+      "5 minutes",
+    ),
+    "httpTransactionHeaderNames": MessageLookupByLibrary.simpleMessage(
+      "Noms d’en-têtes",
+    ),
+    "httpTransactionHeaderValuesOmitted": MessageLookupByLibrary.simpleMessage(
+      "Valeurs d’en-têtes et de cookies supprimées",
+    ),
+    "httpTransactionInbound": MessageLookupByLibrary.simpleMessage("Entrée"),
+    "httpTransactionInspector": MessageLookupByLibrary.simpleMessage(
+      "Inspecteur de transactions HTTP",
+    ),
+    "httpTransactionInspectorDesc": MessageLookupByLibrary.simpleMessage(
+      "Inspecter les métadonnées HTTP bornées fournies par le Core actif",
+    ),
+    "httpTransactionMetadataOnly": MessageLookupByLibrary.simpleMessage(
+      "Métadonnées uniquement",
+    ),
+    "httpTransactionMethod": MessageLookupByLibrary.simpleMessage("Méthode"),
+    "httpTransactionNoEntries": MessageLookupByLibrary.simpleMessage(
+      "Aucune transaction capturée dans cette session",
+    ),
+    "httpTransactionNoHeaders": MessageLookupByLibrary.simpleMessage(
+      "Aucun nom d’en-tête observé",
+    ),
+    "httpTransactionNoMatches": MessageLookupByLibrary.simpleMessage(
+      "Aucune transaction ne correspond à la recherche",
+    ),
+    "httpTransactionOneMinute": MessageLookupByLibrary.simpleMessage(
+      "1 minute",
+    ),
+    "httpTransactionPath": MessageLookupByLibrary.simpleMessage("Chemin"),
+    "httpTransactionPending": MessageLookupByLibrary.simpleMessage(
+      "En attente",
+    ),
+    "httpTransactionPlaintextOnly": MessageLookupByLibrary.simpleMessage(
+      "Métadonnées HTTP/1 en clair",
+    ),
+    "httpTransactionPrivacy": MessageLookupByLibrary.simpleMessage(
+      "Limite de confidentialité",
+    ),
+    "httpTransactionPrivacyNotice": MessageLookupByLibrary.simpleMessage(
+      "Métadonnées uniquement : les requêtes, valeurs d’en-têtes, cookies, corps et certificats ne sont jamais capturés.",
+    ),
+    "httpTransactionProcess": MessageLookupByLibrary.simpleMessage("Processus"),
+    "httpTransactionQueryOmitted": MessageLookupByLibrary.simpleMessage(
+      "Chaîne de requête supprimée",
+    ),
+    "httpTransactionRequest": MessageLookupByLibrary.simpleMessage(
+      "Métadonnées de requête",
+    ),
+    "httpTransactionRequestHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "En-têtes de requête observés",
+    ),
+    "httpTransactionResponse": MessageLookupByLibrary.simpleMessage(
+      "Métadonnées de réponse",
+    ),
+    "httpTransactionResponseHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "En-têtes de réponse observés",
+    ),
+    "httpTransactionRetention": MessageLookupByLibrary.simpleMessage(
+      "Conservation",
+    ),
+    "httpTransactionRoute": MessageLookupByLibrary.simpleMessage("Route"),
+    "httpTransactionSearchHint": MessageLookupByLibrary.simpleMessage(
+      "Rechercher méthode, hôte, chemin, état, processus ou route",
+    ),
+    "httpTransactionSessionNotice": MessageLookupByLibrary.simpleMessage(
+      "La capture est limitée à la session courante. Pour chaque connexion, seuls les premiers en-têtes de requête et de réponse HTTP/1 en clair sont observés ; TLS expose uniquement les métadonnées ClientHello sans déchiffrement.",
+    ),
+    "httpTransactionSixtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "60 minutes",
+    ),
+    "httpTransactionSource": MessageLookupByLibrary.simpleMessage("Source"),
+    "httpTransactionStarted": MessageLookupByLibrary.simpleMessage("Début"),
+    "httpTransactionStatusActive": MessageLookupByLibrary.simpleMessage(
+      "Capture en cours",
+    ),
+    "httpTransactionStatusStopped": MessageLookupByLibrary.simpleMessage(
+      "Arrêté",
+    ),
+    "httpTransactionStopCapture": MessageLookupByLibrary.simpleMessage(
+      "Arrêter la capture",
+    ),
+    "httpTransactionThirtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "30 minutes",
+    ),
+    "httpTransactionTimings": MessageLookupByLibrary.simpleMessage(
+      "Chronologie",
+    ),
+    "httpTransactionTlsHelloOnly": MessageLookupByLibrary.simpleMessage(
+      "Métadonnées TLS ClientHello",
+    ),
+    "httpTransactionTlsHellos": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello",
+    ),
+    "httpTransactionTlsNotDecrypted": MessageLookupByLibrary.simpleMessage(
+      "Les données applicatives TLS ne sont pas déchiffrées",
+    ),
+    "httpTransactionTotalTime": MessageLookupByLibrary.simpleMessage(
+      "Durée totale observée",
+    ),
+    "httpTransactionTraffic": MessageLookupByLibrary.simpleMessage("Trafic"),
+    "httpTransactionTransport": MessageLookupByLibrary.simpleMessage(
+      "Transport",
+    ),
+    "httpTransactionTruncated": MessageLookupByLibrary.simpleMessage(
+      "Observation tronquée à la limite de sécurité",
+    ),
+    "httpTransactionUpdated": MessageLookupByLibrary.simpleMessage(
+      "Mise à jour",
+    ),
+    "httpTransactionVersion": MessageLookupByLibrary.simpleMessage("Version"),
     "hue": MessageLookupByLibrary.simpleMessage("Teinte"),
     "icon": MessageLookupByLibrary.simpleMessage("Icône"),
     "iconRecords": MessageLookupByLibrary.simpleMessage(
@@ -1075,10 +1230,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Saisissez le contenu de la règle",
     ),
-    "installedAppsPermissionDeniedMessage":
-        MessageLookupByLibrary.simpleMessage(
-          "L’autorisation de la liste des apps a été refusée ; les apps installées ne peuvent donc pas être listées. Veuillez l’accorder manuellement dans les réglages du système.",
-        ),
+    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
+      "L’autorisation de la liste des apps a été refusée ; les apps installées ne peuvent donc pas être listées. Veuillez l’accorder manuellement dans les réglages du système.",
+    ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Ce système masque la liste des apps installées tant que l’autorisation n’est pas accordée. Accordez-la pour configurer le proxy par app.",
     ),

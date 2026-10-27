@@ -949,6 +949,157 @@ class MessageLookup extends MessageLookupByLibrary {
     "hours": MessageLookupByLibrary.simpleMessage("hours"),
     "hoursAgo": m36,
     "hoursAgoShort": m37,
+    "httpTransactionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "HTTP transaction inspector action failed",
+    ),
+    "httpTransactionBodiesOmitted": MessageLookupByLibrary.simpleMessage(
+      "Request and response bodies omitted",
+    ),
+    "httpTransactionCapacity": MessageLookupByLibrary.simpleMessage("Capacity"),
+    "httpTransactionCapture": MessageLookupByLibrary.simpleMessage(
+      "Start capture",
+    ),
+    "httpTransactionClear": MessageLookupByLibrary.simpleMessage(
+      "Clear transactions",
+    ),
+    "httpTransactionClientHello": MessageLookupByLibrary.simpleMessage(
+      "ClientHello",
+    ),
+    "httpTransactionComplete": MessageLookupByLibrary.simpleMessage(
+      "Response headers observed",
+    ),
+    "httpTransactionCompleted": MessageLookupByLibrary.simpleMessage(
+      "Completed",
+    ),
+    "httpTransactionDestination": MessageLookupByLibrary.simpleMessage(
+      "Destination",
+    ),
+    "httpTransactionDetails": MessageLookupByLibrary.simpleMessage(
+      "Transaction details",
+    ),
+    "httpTransactionEntries": MessageLookupByLibrary.simpleMessage(
+      "Transactions",
+    ),
+    "httpTransactionErrorCaptureNotEnabled":
+        MessageLookupByLibrary.simpleMessage(
+          "The Core did not enable HTTP metadata capture.",
+        ),
+    "httpTransactionErrorCoreDisconnected":
+        MessageLookupByLibrary.simpleMessage(
+          "Connect the Core before starting HTTP metadata capture.",
+        ),
+    "httpTransactionEvicted": MessageLookupByLibrary.simpleMessage("Evicted"),
+    "httpTransactionFifteenMinutes": MessageLookupByLibrary.simpleMessage(
+      "15 minutes",
+    ),
+    "httpTransactionFiveMinutes": MessageLookupByLibrary.simpleMessage(
+      "5 minutes",
+    ),
+    "httpTransactionHeaderNames": MessageLookupByLibrary.simpleMessage(
+      "Header names",
+    ),
+    "httpTransactionHeaderValuesOmitted": MessageLookupByLibrary.simpleMessage(
+      "Header and cookie values omitted",
+    ),
+    "httpTransactionInbound": MessageLookupByLibrary.simpleMessage("Inbound"),
+    "httpTransactionInspector": MessageLookupByLibrary.simpleMessage(
+      "HTTP transaction inspector",
+    ),
+    "httpTransactionInspectorDesc": MessageLookupByLibrary.simpleMessage(
+      "Inspect bounded HTTP metadata from the running Core",
+    ),
+    "httpTransactionMetadataOnly": MessageLookupByLibrary.simpleMessage(
+      "Metadata only",
+    ),
+    "httpTransactionMethod": MessageLookupByLibrary.simpleMessage("Method"),
+    "httpTransactionNoEntries": MessageLookupByLibrary.simpleMessage(
+      "No transactions captured in this session",
+    ),
+    "httpTransactionNoHeaders": MessageLookupByLibrary.simpleMessage(
+      "No header names observed",
+    ),
+    "httpTransactionNoMatches": MessageLookupByLibrary.simpleMessage(
+      "No transactions match the search",
+    ),
+    "httpTransactionOneMinute": MessageLookupByLibrary.simpleMessage(
+      "1 minute",
+    ),
+    "httpTransactionPath": MessageLookupByLibrary.simpleMessage("Path"),
+    "httpTransactionPending": MessageLookupByLibrary.simpleMessage("Pending"),
+    "httpTransactionPlaintextOnly": MessageLookupByLibrary.simpleMessage(
+      "Plaintext HTTP/1 metadata",
+    ),
+    "httpTransactionPrivacy": MessageLookupByLibrary.simpleMessage(
+      "Privacy boundary",
+    ),
+    "httpTransactionPrivacyNotice": MessageLookupByLibrary.simpleMessage(
+      "Metadata only: query strings, header values, cookies, request bodies, response bodies and certificates are never captured.",
+    ),
+    "httpTransactionProcess": MessageLookupByLibrary.simpleMessage("Process"),
+    "httpTransactionQueryOmitted": MessageLookupByLibrary.simpleMessage(
+      "Query string omitted",
+    ),
+    "httpTransactionRequest": MessageLookupByLibrary.simpleMessage(
+      "Request metadata",
+    ),
+    "httpTransactionRequestHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "Request headers observed",
+    ),
+    "httpTransactionResponse": MessageLookupByLibrary.simpleMessage(
+      "Response metadata",
+    ),
+    "httpTransactionResponseHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "Response headers observed",
+    ),
+    "httpTransactionRetention": MessageLookupByLibrary.simpleMessage(
+      "Retention",
+    ),
+    "httpTransactionRoute": MessageLookupByLibrary.simpleMessage("Route"),
+    "httpTransactionSearchHint": MessageLookupByLibrary.simpleMessage(
+      "Search method, host, path, status, process or route",
+    ),
+    "httpTransactionSessionNotice": MessageLookupByLibrary.simpleMessage(
+      "Capture is limited to the current session. For each connection, only the first plaintext HTTP/1 request and response headers are observed; TLS records expose ClientHello metadata only and are not decrypted.",
+    ),
+    "httpTransactionSixtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "60 minutes",
+    ),
+    "httpTransactionSource": MessageLookupByLibrary.simpleMessage("Source"),
+    "httpTransactionStarted": MessageLookupByLibrary.simpleMessage("Started"),
+    "httpTransactionStatusActive": MessageLookupByLibrary.simpleMessage(
+      "Capturing",
+    ),
+    "httpTransactionStatusStopped": MessageLookupByLibrary.simpleMessage(
+      "Stopped",
+    ),
+    "httpTransactionStopCapture": MessageLookupByLibrary.simpleMessage(
+      "Stop capture",
+    ),
+    "httpTransactionThirtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "30 minutes",
+    ),
+    "httpTransactionTimings": MessageLookupByLibrary.simpleMessage("Timings"),
+    "httpTransactionTlsHelloOnly": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello metadata",
+    ),
+    "httpTransactionTlsHellos": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHellos",
+    ),
+    "httpTransactionTlsNotDecrypted": MessageLookupByLibrary.simpleMessage(
+      "TLS application data is not decrypted",
+    ),
+    "httpTransactionTotalTime": MessageLookupByLibrary.simpleMessage(
+      "Total observed time",
+    ),
+    "httpTransactionTraffic": MessageLookupByLibrary.simpleMessage("Traffic"),
+    "httpTransactionTransport": MessageLookupByLibrary.simpleMessage(
+      "Transport",
+    ),
+    "httpTransactionTruncated": MessageLookupByLibrary.simpleMessage(
+      "Observation truncated at its safety bound",
+    ),
+    "httpTransactionUpdated": MessageLookupByLibrary.simpleMessage("Updated"),
+    "httpTransactionVersion": MessageLookupByLibrary.simpleMessage("Version"),
     "hue": MessageLookupByLibrary.simpleMessage("Hue"),
     "icon": MessageLookupByLibrary.simpleMessage("Icon"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("Icon records"),
@@ -999,10 +1150,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Enter the rule content",
     ),
-    "installedAppsPermissionDeniedMessage":
-        MessageLookupByLibrary.simpleMessage(
-          "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
-        ),
+    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
+      "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
+    ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "This system hides the installed app list until the permission is granted. Authorize it to configure the per-app proxy.",
     ),

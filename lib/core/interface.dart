@@ -7,6 +7,7 @@ import 'package:fl_clash/models/models.dart';
 import 'desktop/model.dart';
 import 'dns_diagnostic.dart';
 import 'domain_analysis.dart';
+import 'http_transaction.dart';
 import 'method.dart';
 import 'tls_inspection.dart';
 
@@ -79,6 +80,14 @@ mixin CoreInterface {
   Future<bool> deleteTlsInspectionAuthority();
 
   Future<TlsInspectionAuthorityExport> exportTlsInspectionCertificate();
+
+  Future<HttpTransactionCaptureStatus> configureHttpTransactionCapture(
+    HttpTransactionCaptureConfig config,
+  );
+
+  Future<HttpTransactionSnapshot> getHttpTransactions();
+
+  Future<HttpTransactionCaptureStatus> clearHttpTransactions();
 
   Future<String> updateConfig(UpdateParams updateParams);
 
@@ -777,6 +786,54 @@ abstract class CoreHandlerInterface with CoreInterface {
       );
     }
     return TlsInspectionAuthorityExport.fromJson(data);
+  }
+
+  @override
+  Future<HttpTransactionCaptureStatus> configureHttpTransactionCapture(
+    HttpTransactionCaptureConfig config,
+  ) async {
+    final data = await _invokeMethod<Map<String, dynamic>>(
+      method: CoreMethod.configureHttpTransactionCapture,
+      arguments: config.toJson(),
+      timeout: const Duration(seconds: 5),
+    );
+    if (data == null) {
+      throw const CoreMethodException(
+        code: 'empty_result',
+        message: 'Core returned an empty HTTP transaction capture status',
+      );
+    }
+    return HttpTransactionCaptureStatus.fromJson(data);
+  }
+
+  @override
+  Future<HttpTransactionSnapshot> getHttpTransactions() async {
+    final data = await _invokeMethod<Map<String, dynamic>>(
+      method: CoreMethod.getHttpTransactions,
+      timeout: const Duration(seconds: 5),
+    );
+    if (data == null) {
+      throw const CoreMethodException(
+        code: 'empty_result',
+        message: 'Core returned an empty HTTP transaction snapshot',
+      );
+    }
+    return HttpTransactionSnapshot.fromJson(data);
+  }
+
+  @override
+  Future<HttpTransactionCaptureStatus> clearHttpTransactions() async {
+    final data = await _invokeMethod<Map<String, dynamic>>(
+      method: CoreMethod.clearHttpTransactions,
+      timeout: const Duration(seconds: 5),
+    );
+    if (data == null) {
+      throw const CoreMethodException(
+        code: 'empty_result',
+        message: 'Core returned an empty HTTP transaction clear status',
+      );
+    }
+    return HttpTransactionCaptureStatus.fromJson(data);
   }
 
   @override

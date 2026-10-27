@@ -253,6 +253,20 @@ class CoreController {
     return _interface.exportTlsInspectionCertificate();
   }
 
+  Future<HttpTransactionCaptureStatus> configureHttpTransactionCapture(
+    HttpTransactionCaptureConfig config,
+  ) {
+    return _interface.configureHttpTransactionCapture(config);
+  }
+
+  Future<HttpTransactionSnapshot> getHttpTransactions() {
+    return _interface.getHttpTransactions();
+  }
+
+  Future<HttpTransactionCaptureStatus> clearHttpTransactions() {
+    return _interface.clearHttpTransactions();
+  }
+
   Future<List<TrackerInfo>> getConnections() async {
     return _interface.getConnections();
   }

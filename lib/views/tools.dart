@@ -18,6 +18,7 @@ import 'config/custom_resources.dart';
 import 'developer.dart';
 import 'disclaimer.dart';
 import 'dns_diagnostics.dart';
+import 'http_transactions.dart';
 import 'theme.dart';
 import 'tls_inspection.dart';
 
@@ -52,7 +53,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   Widget _getDiagnosticsList() {
     return generateSection(
       title: context.appLocalizations.diagnostics,
-      items: const [_DnsDiagnosticsItem(), _TlsInspectionItem()],
+      items: const [
+        _DnsDiagnosticsItem(),
+        _HttpTransactionsItem(),
+        _TlsInspectionItem(),
+      ],
     );
   }
 
@@ -128,6 +133,20 @@ class _DnsDiagnosticsItem extends StatelessWidget {
       title: Text(context.appLocalizations.dnsDiagnostics),
       subtitle: Text(context.appLocalizations.dnsDiagnosticsDesc),
       widget: const DnsDiagnosticsView(),
+    );
+  }
+}
+
+class _HttpTransactionsItem extends StatelessWidget {
+  const _HttpTransactionsItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem.open(
+      leading: const GlyphIcon(AppGlyphs.requests),
+      title: Text(context.appLocalizations.httpTransactionInspector),
+      subtitle: Text(context.appLocalizations.httpTransactionInspectorDesc),
+      widget: const HttpTransactionsView(),
     );
   }
 }

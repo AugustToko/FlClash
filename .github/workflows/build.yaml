@@ -184,6 +184,9 @@ jobs:
           cache: ${{ env.BRANCH_CACHE }}
           cache-dependency-path: core/go.sum
 
+      - name: Apply repository Core patches
+        run: bash tool/apply_core_patches.sh
+
       - name: Validate Go core wrapper
         working-directory: core
         env:

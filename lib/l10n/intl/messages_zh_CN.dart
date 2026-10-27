@@ -730,6 +730,115 @@ class MessageLookup extends MessageLookupByLibrary {
     "hours": MessageLookupByLibrary.simpleMessage("小时"),
     "hoursAgo": m36,
     "hoursAgoShort": m37,
+    "httpTransactionActionFailed": MessageLookupByLibrary.simpleMessage(
+      "HTTP 事务检查器操作失败",
+    ),
+    "httpTransactionBodiesOmitted": MessageLookupByLibrary.simpleMessage(
+      "未保存请求体和响应体",
+    ),
+    "httpTransactionCapacity": MessageLookupByLibrary.simpleMessage("容量"),
+    "httpTransactionCapture": MessageLookupByLibrary.simpleMessage("开始捕获"),
+    "httpTransactionClear": MessageLookupByLibrary.simpleMessage("清空事务"),
+    "httpTransactionClientHello": MessageLookupByLibrary.simpleMessage(
+      "ClientHello",
+    ),
+    "httpTransactionComplete": MessageLookupByLibrary.simpleMessage("已观察到响应头"),
+    "httpTransactionCompleted": MessageLookupByLibrary.simpleMessage("已完成"),
+    "httpTransactionDestination": MessageLookupByLibrary.simpleMessage("目标"),
+    "httpTransactionDetails": MessageLookupByLibrary.simpleMessage("事务详情"),
+    "httpTransactionEntries": MessageLookupByLibrary.simpleMessage("事务数"),
+    "httpTransactionErrorCaptureNotEnabled":
+        MessageLookupByLibrary.simpleMessage("Core 未能启用 HTTP 元数据捕获。"),
+    "httpTransactionErrorCoreDisconnected":
+        MessageLookupByLibrary.simpleMessage("请先连接 Core，再开始捕获 HTTP 元数据。"),
+    "httpTransactionEvicted": MessageLookupByLibrary.simpleMessage("已淘汰"),
+    "httpTransactionFifteenMinutes": MessageLookupByLibrary.simpleMessage(
+      "15 分钟",
+    ),
+    "httpTransactionFiveMinutes": MessageLookupByLibrary.simpleMessage("5 分钟"),
+    "httpTransactionHeaderNames": MessageLookupByLibrary.simpleMessage(
+      "Header 名称",
+    ),
+    "httpTransactionHeaderValuesOmitted": MessageLookupByLibrary.simpleMessage(
+      "未保存 Header 与 Cookie 值",
+    ),
+    "httpTransactionInbound": MessageLookupByLibrary.simpleMessage("入站"),
+    "httpTransactionInspector": MessageLookupByLibrary.simpleMessage(
+      "HTTP 事务检查器",
+    ),
+    "httpTransactionInspectorDesc": MessageLookupByLibrary.simpleMessage(
+      "检查运行中 Core 提供的有界 HTTP 元数据",
+    ),
+    "httpTransactionMetadataOnly": MessageLookupByLibrary.simpleMessage("仅元数据"),
+    "httpTransactionMethod": MessageLookupByLibrary.simpleMessage("方法"),
+    "httpTransactionNoEntries": MessageLookupByLibrary.simpleMessage(
+      "当前会话尚未捕获事务",
+    ),
+    "httpTransactionNoHeaders": MessageLookupByLibrary.simpleMessage(
+      "未观察到 Header 名称",
+    ),
+    "httpTransactionNoMatches": MessageLookupByLibrary.simpleMessage(
+      "没有符合搜索条件的事务",
+    ),
+    "httpTransactionOneMinute": MessageLookupByLibrary.simpleMessage("1 分钟"),
+    "httpTransactionPath": MessageLookupByLibrary.simpleMessage("路径"),
+    "httpTransactionPending": MessageLookupByLibrary.simpleMessage("等待响应"),
+    "httpTransactionPlaintextOnly": MessageLookupByLibrary.simpleMessage(
+      "明文 HTTP/1 元数据",
+    ),
+    "httpTransactionPrivacy": MessageLookupByLibrary.simpleMessage("隐私边界"),
+    "httpTransactionPrivacyNotice": MessageLookupByLibrary.simpleMessage(
+      "仅记录元数据：不会采集查询参数、Header 值、Cookie、请求体、响应体或证书。",
+    ),
+    "httpTransactionProcess": MessageLookupByLibrary.simpleMessage("进程"),
+    "httpTransactionQueryOmitted": MessageLookupByLibrary.simpleMessage(
+      "已移除查询参数",
+    ),
+    "httpTransactionRequest": MessageLookupByLibrary.simpleMessage("请求元数据"),
+    "httpTransactionRequestHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "观察到请求头",
+    ),
+    "httpTransactionResponse": MessageLookupByLibrary.simpleMessage("响应元数据"),
+    "httpTransactionResponseHeadersTime": MessageLookupByLibrary.simpleMessage(
+      "观察到响应头",
+    ),
+    "httpTransactionRetention": MessageLookupByLibrary.simpleMessage("保留时间"),
+    "httpTransactionRoute": MessageLookupByLibrary.simpleMessage("路由"),
+    "httpTransactionSearchHint": MessageLookupByLibrary.simpleMessage(
+      "搜索方法、主机、路径、状态、进程或路由",
+    ),
+    "httpTransactionSessionNotice": MessageLookupByLibrary.simpleMessage(
+      "捕获仅限当前会话。每个连接只被动观察首个明文 HTTP/1 请求与响应头；TLS 仅显示 ClientHello 元数据，不进行解密。",
+    ),
+    "httpTransactionSixtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "60 分钟",
+    ),
+    "httpTransactionSource": MessageLookupByLibrary.simpleMessage("来源"),
+    "httpTransactionStarted": MessageLookupByLibrary.simpleMessage("开始时间"),
+    "httpTransactionStatusActive": MessageLookupByLibrary.simpleMessage("正在捕获"),
+    "httpTransactionStatusStopped": MessageLookupByLibrary.simpleMessage("已停止"),
+    "httpTransactionStopCapture": MessageLookupByLibrary.simpleMessage("停止捕获"),
+    "httpTransactionThirtyMinutes": MessageLookupByLibrary.simpleMessage(
+      "30 分钟",
+    ),
+    "httpTransactionTimings": MessageLookupByLibrary.simpleMessage("时间线"),
+    "httpTransactionTlsHelloOnly": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello 元数据",
+    ),
+    "httpTransactionTlsHellos": MessageLookupByLibrary.simpleMessage(
+      "TLS ClientHello",
+    ),
+    "httpTransactionTlsNotDecrypted": MessageLookupByLibrary.simpleMessage(
+      "不解密 TLS 应用数据",
+    ),
+    "httpTransactionTotalTime": MessageLookupByLibrary.simpleMessage("总观察时间"),
+    "httpTransactionTraffic": MessageLookupByLibrary.simpleMessage("流量"),
+    "httpTransactionTransport": MessageLookupByLibrary.simpleMessage("传输协议"),
+    "httpTransactionTruncated": MessageLookupByLibrary.simpleMessage(
+      "观察达到安全上限，结果已截断",
+    ),
+    "httpTransactionUpdated": MessageLookupByLibrary.simpleMessage("更新时间"),
+    "httpTransactionVersion": MessageLookupByLibrary.simpleMessage("版本"),
     "hue": MessageLookupByLibrary.simpleMessage("色相"),
     "icon": MessageLookupByLibrary.simpleMessage("图标"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("图标记录"),

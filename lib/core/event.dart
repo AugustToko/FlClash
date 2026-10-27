@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/http_transaction.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
@@ -29,6 +30,8 @@ abstract mixin class CoreEventListener {
   void onRequest(TrackerInfo connection) {}
 
   void onRequestTraffic(Map<String, RequestTraffic> traffic) {}
+
+  void onHttpTransaction(HttpTransaction transaction) {}
 
   void onDns(DnsQuery dnsQuery) {}
 
@@ -73,6 +76,13 @@ class CoreEventManager {
                     download: (item['download'] as num).toInt(),
                   ),
               });
+              break;
+            case CoreEventType.httpTransaction:
+              listener.onHttpTransaction(
+                HttpTransaction.fromJson(
+                  Map<String, Object?>.from(event.data as Map),
+                ),
+              );
               break;
             case CoreEventType.dns:
               listener.onDns(DnsQuery.fromJson(event.data));

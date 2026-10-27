@@ -53,6 +53,7 @@ func handleStartListener() bool {
 }
 
 func handleStopListener() bool {
+	disableHTTPTransactionCapture()
 	configMu.Lock()
 	defer configMu.Unlock()
 	isRunning.Store(false)
@@ -88,6 +89,7 @@ func updateListeners(cfg *config.Config) {
 }
 
 func handleShutdown() bool {
+	disableHTTPTransactionCapture()
 	handleStopLog()
 	stopRouteWatch()
 

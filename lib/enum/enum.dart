@@ -225,6 +225,7 @@ enum CoreEventType {
   delay,
   request,
   requestTraffic,
+  httpTransaction,
   dns,
   loaded,
   crash,

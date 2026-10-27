@@ -14,3 +14,4 @@ export 'proxies/proxies.dart';
 export 'resources.dart';
 export 'tools.dart';
 export 'tls_inspection.dart';
+export 'http_transactions.dart';

@@ -7943,7 +7943,8 @@ class AppLocalizations {
   String customImportDroppedSubRules(num count, Object label) {
     return Intl.plural(
       count,
-      one: '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
+      one:
+          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
       other:
           '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
       name: 'customImportDroppedSubRules',
@@ -8762,6 +8763,596 @@ class AppLocalizations {
     return Intl.message(
       'HTTPS inspection safety action failed',
       name: 'tlsInspectionActionFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `HTTP transaction inspector`
+  String get httpTransactionInspector {
+    return Intl.message(
+      'HTTP transaction inspector',
+      name: 'httpTransactionInspector',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inspect bounded HTTP metadata from the running Core`
+  String get httpTransactionInspectorDesc {
+    return Intl.message(
+      'Inspect bounded HTTP metadata from the running Core',
+      name: 'httpTransactionInspectorDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Metadata only: query strings, header values, cookies, request bodies, response bodies and certificates are never captured.`
+  String get httpTransactionPrivacyNotice {
+    return Intl.message(
+      'Metadata only: query strings, header values, cookies, request bodies, response bodies and certificates are never captured.',
+      name: 'httpTransactionPrivacyNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Capture is limited to the current session. For each connection, only the first plaintext HTTP/1 request and response headers are observed; TLS records expose ClientHello metadata only and are not decrypted.`
+  String get httpTransactionSessionNotice {
+    return Intl.message(
+      'Capture is limited to the current session. For each connection, only the first plaintext HTTP/1 request and response headers are observed; TLS records expose ClientHello metadata only and are not decrypted.',
+      name: 'httpTransactionSessionNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start capture`
+  String get httpTransactionCapture {
+    return Intl.message(
+      'Start capture',
+      name: 'httpTransactionCapture',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stop capture`
+  String get httpTransactionStopCapture {
+    return Intl.message(
+      'Stop capture',
+      name: 'httpTransactionStopCapture',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear transactions`
+  String get httpTransactionClear {
+    return Intl.message(
+      'Clear transactions',
+      name: 'httpTransactionClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Capturing`
+  String get httpTransactionStatusActive {
+    return Intl.message(
+      'Capturing',
+      name: 'httpTransactionStatusActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stopped`
+  String get httpTransactionStatusStopped {
+    return Intl.message(
+      'Stopped',
+      name: 'httpTransactionStatusStopped',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Metadata only`
+  String get httpTransactionMetadataOnly {
+    return Intl.message(
+      'Metadata only',
+      name: 'httpTransactionMetadataOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Capacity`
+  String get httpTransactionCapacity {
+    return Intl.message(
+      'Capacity',
+      name: 'httpTransactionCapacity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Retention`
+  String get httpTransactionRetention {
+    return Intl.message(
+      'Retention',
+      name: 'httpTransactionRetention',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1 minute`
+  String get httpTransactionOneMinute {
+    return Intl.message(
+      '1 minute',
+      name: 'httpTransactionOneMinute',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `5 minutes`
+  String get httpTransactionFiveMinutes {
+    return Intl.message(
+      '5 minutes',
+      name: 'httpTransactionFiveMinutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `15 minutes`
+  String get httpTransactionFifteenMinutes {
+    return Intl.message(
+      '15 minutes',
+      name: 'httpTransactionFifteenMinutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `30 minutes`
+  String get httpTransactionThirtyMinutes {
+    return Intl.message(
+      '30 minutes',
+      name: 'httpTransactionThirtyMinutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `60 minutes`
+  String get httpTransactionSixtyMinutes {
+    return Intl.message(
+      '60 minutes',
+      name: 'httpTransactionSixtyMinutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Transactions`
+  String get httpTransactionEntries {
+    return Intl.message(
+      'Transactions',
+      name: 'httpTransactionEntries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Completed`
+  String get httpTransactionCompleted {
+    return Intl.message(
+      'Completed',
+      name: 'httpTransactionCompleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TLS ClientHellos`
+  String get httpTransactionTlsHellos {
+    return Intl.message(
+      'TLS ClientHellos',
+      name: 'httpTransactionTlsHellos',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Evicted`
+  String get httpTransactionEvicted {
+    return Intl.message(
+      'Evicted',
+      name: 'httpTransactionEvicted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search method, host, path, status, process or route`
+  String get httpTransactionSearchHint {
+    return Intl.message(
+      'Search method, host, path, status, process or route',
+      name: 'httpTransactionSearchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No transactions captured in this session`
+  String get httpTransactionNoEntries {
+    return Intl.message(
+      'No transactions captured in this session',
+      name: 'httpTransactionNoEntries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No transactions match the search`
+  String get httpTransactionNoMatches {
+    return Intl.message(
+      'No transactions match the search',
+      name: 'httpTransactionNoMatches',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Plaintext HTTP/1 metadata`
+  String get httpTransactionPlaintextOnly {
+    return Intl.message(
+      'Plaintext HTTP/1 metadata',
+      name: 'httpTransactionPlaintextOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TLS ClientHello metadata`
+  String get httpTransactionTlsHelloOnly {
+    return Intl.message(
+      'TLS ClientHello metadata',
+      name: 'httpTransactionTlsHelloOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Transaction details`
+  String get httpTransactionDetails {
+    return Intl.message(
+      'Transaction details',
+      name: 'httpTransactionDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Request metadata`
+  String get httpTransactionRequest {
+    return Intl.message(
+      'Request metadata',
+      name: 'httpTransactionRequest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Response metadata`
+  String get httpTransactionResponse {
+    return Intl.message(
+      'Response metadata',
+      name: 'httpTransactionResponse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Transport`
+  String get httpTransactionTransport {
+    return Intl.message(
+      'Transport',
+      name: 'httpTransactionTransport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inbound`
+  String get httpTransactionInbound {
+    return Intl.message(
+      'Inbound',
+      name: 'httpTransactionInbound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Started`
+  String get httpTransactionStarted {
+    return Intl.message(
+      'Started',
+      name: 'httpTransactionStarted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated`
+  String get httpTransactionUpdated {
+    return Intl.message(
+      'Updated',
+      name: 'httpTransactionUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timings`
+  String get httpTransactionTimings {
+    return Intl.message(
+      'Timings',
+      name: 'httpTransactionTimings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Request headers observed`
+  String get httpTransactionRequestHeadersTime {
+    return Intl.message(
+      'Request headers observed',
+      name: 'httpTransactionRequestHeadersTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Response headers observed`
+  String get httpTransactionResponseHeadersTime {
+    return Intl.message(
+      'Response headers observed',
+      name: 'httpTransactionResponseHeadersTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total observed time`
+  String get httpTransactionTotalTime {
+    return Intl.message(
+      'Total observed time',
+      name: 'httpTransactionTotalTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Header names`
+  String get httpTransactionHeaderNames {
+    return Intl.message(
+      'Header names',
+      name: 'httpTransactionHeaderNames',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No header names observed`
+  String get httpTransactionNoHeaders {
+    return Intl.message(
+      'No header names observed',
+      name: 'httpTransactionNoHeaders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy boundary`
+  String get httpTransactionPrivacy {
+    return Intl.message(
+      'Privacy boundary',
+      name: 'httpTransactionPrivacy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Query string omitted`
+  String get httpTransactionQueryOmitted {
+    return Intl.message(
+      'Query string omitted',
+      name: 'httpTransactionQueryOmitted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Header and cookie values omitted`
+  String get httpTransactionHeaderValuesOmitted {
+    return Intl.message(
+      'Header and cookie values omitted',
+      name: 'httpTransactionHeaderValuesOmitted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Request and response bodies omitted`
+  String get httpTransactionBodiesOmitted {
+    return Intl.message(
+      'Request and response bodies omitted',
+      name: 'httpTransactionBodiesOmitted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TLS application data is not decrypted`
+  String get httpTransactionTlsNotDecrypted {
+    return Intl.message(
+      'TLS application data is not decrypted',
+      name: 'httpTransactionTlsNotDecrypted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source`
+  String get httpTransactionSource {
+    return Intl.message(
+      'Source',
+      name: 'httpTransactionSource',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Destination`
+  String get httpTransactionDestination {
+    return Intl.message(
+      'Destination',
+      name: 'httpTransactionDestination',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Process`
+  String get httpTransactionProcess {
+    return Intl.message(
+      'Process',
+      name: 'httpTransactionProcess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Route`
+  String get httpTransactionRoute {
+    return Intl.message(
+      'Route',
+      name: 'httpTransactionRoute',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traffic`
+  String get httpTransactionTraffic {
+    return Intl.message(
+      'Traffic',
+      name: 'httpTransactionTraffic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pending`
+  String get httpTransactionPending {
+    return Intl.message(
+      'Pending',
+      name: 'httpTransactionPending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `ClientHello`
+  String get httpTransactionClientHello {
+    return Intl.message(
+      'ClientHello',
+      name: 'httpTransactionClientHello',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Observation truncated at its safety bound`
+  String get httpTransactionTruncated {
+    return Intl.message(
+      'Observation truncated at its safety bound',
+      name: 'httpTransactionTruncated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Response headers observed`
+  String get httpTransactionComplete {
+    return Intl.message(
+      'Response headers observed',
+      name: 'httpTransactionComplete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect the Core before starting HTTP metadata capture.`
+  String get httpTransactionErrorCoreDisconnected {
+    return Intl.message(
+      'Connect the Core before starting HTTP metadata capture.',
+      name: 'httpTransactionErrorCoreDisconnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The Core did not enable HTTP metadata capture.`
+  String get httpTransactionErrorCaptureNotEnabled {
+    return Intl.message(
+      'The Core did not enable HTTP metadata capture.',
+      name: 'httpTransactionErrorCaptureNotEnabled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `HTTP transaction inspector action failed`
+  String get httpTransactionActionFailed {
+    return Intl.message(
+      'HTTP transaction inspector action failed',
+      name: 'httpTransactionActionFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Method`
+  String get httpTransactionMethod {
+    return Intl.message(
+      'Method',
+      name: 'httpTransactionMethod',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Path`
+  String get httpTransactionPath {
+    return Intl.message(
+      'Path',
+      name: 'httpTransactionPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Version`
+  String get httpTransactionVersion {
+    return Intl.message(
+      'Version',
+      name: 'httpTransactionVersion',
       desc: '',
       args: [],
     );
