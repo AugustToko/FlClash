@@ -4576,4 +4576,56 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get httpTransactionVersion => '버전';
+
+  @override
+  String get networkLogbookDescription => '네트워크 변경, 코어 연결 및 프로필 업데이트 기록';
+
+  @override
+  String get networkLogbookNeedsAttention => '확인 필요';
+
+  @override
+  String get networkLogbookEmpty => '아직 진단 이벤트가 없습니다';
+
+  @override
+  String get networkLogbookNoIssues => '확인이 필요한 이벤트가 없습니다';
+
+  @override
+  String get networkLogbookReadFailed => '진단 기록을 불러올 수 없습니다';
+
+  @override
+  String get networkLogbookClearPrompt => '저장된 진단 이벤트를 모두 삭제할까요?';
+
+  @override
+  String get networkLogbookClearFailed => '진단 기록을 지울 수 없습니다';
+
+  @override
+  String get networkLogbookConfigApplied => '설정이 적용되었습니다';
+
+  @override
+  String get networkLogbookConfigApplyFailed => '설정을 적용하지 못했습니다';
+
+  @override
+  String get networkLogbookConfigApplyUnconfirmed => '설정 적용 여부를 확인할 수 없습니다';
+
+  @override
+  String get networkLogbookCoreDisconnected => '코어 연결이 끊겼습니다';
+
+  @override
+  String get networkLogbookCoreReconnected => '코어에 다시 연결되었습니다';
+
+  @override
+  String get networkLogbookNetworkChanged => '네트워크가 변경되었습니다';
+
+  @override
+  String get networkLogbookProfileUpdated => '프로필이 업데이트되었습니다';
+
+  @override
+  String get networkLogbookProfileUpdateFailed => '프로필을 업데이트하지 못했습니다';
+
+  @override
+  String get networkLogbookStartupSkippedAutoSetup => '시작 복구 중 자동 설정을 건너뛰었습니다';
+
+  @override
+  String get networkLogbookStartupDeselectedProfile =>
+      '시작 복구 중 프로필 선택을 해제하고 파일은 보관했습니다';
 }

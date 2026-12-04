@@ -1367,5 +1367,22 @@
   "httpTransactionActionFailed": "Ошибка инспектора HTTP-транзакций",
   "httpTransactionMethod": "Метод",
   "httpTransactionPath": "Путь",
-  "httpTransactionVersion": "Версия"
+  "httpTransactionVersion": "Версия",
+  "networkLogbookDescription": "Изменения сети, подключения к ядру и обновления профилей",
+  "networkLogbookNeedsAttention": "Требуют внимания",
+  "networkLogbookEmpty": "Диагностических событий пока нет",
+  "networkLogbookNoIssues": "Нет событий, требующих внимания",
+  "networkLogbookReadFailed": "Не удалось прочитать историю диагностики",
+  "networkLogbookClearPrompt": "Удалить все сохранённые диагностические события?",
+  "networkLogbookClearFailed": "Не удалось очистить историю диагностики",
+  "networkLogbookConfigApplied": "Конфигурация применена",
+  "networkLogbookConfigApplyFailed": "Не удалось применить конфигурацию",
+  "networkLogbookConfigApplyUnconfirmed": "Не удалось подтвердить, применена ли конфигурация",
+  "networkLogbookCoreDisconnected": "Соединение с ядром потеряно",
+  "networkLogbookCoreReconnected": "Соединение с ядром восстановлено",
+  "networkLogbookNetworkChanged": "Сеть изменилась",
+  "networkLogbookProfileUpdated": "Профиль обновлён",
+  "networkLogbookProfileUpdateFailed": "Не удалось обновить профиль",
+  "networkLogbookStartupSkippedAutoSetup": "При восстановлении запуска автоматическая настройка пропущена",
+  "networkLogbookStartupDeselectedProfile": "При восстановлении запуска выбор профиля сброшен, его файл сохранён"
 }

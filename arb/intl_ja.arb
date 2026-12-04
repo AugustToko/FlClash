@@ -1367,5 +1367,22 @@
   "httpTransactionActionFailed": "HTTP トランザクション操作に失敗しました",
   "httpTransactionMethod": "メソッド",
   "httpTransactionPath": "パス",
-  "httpTransactionVersion": "バージョン"
+  "httpTransactionVersion": "バージョン",
+  "networkLogbookDescription": "ネットワークの変更、コアとの接続、プロファイルの更新履歴",
+  "networkLogbookNeedsAttention": "要確認",
+  "networkLogbookEmpty": "診断イベントはまだありません",
+  "networkLogbookNoIssues": "確認が必要なイベントはありません",
+  "networkLogbookReadFailed": "診断履歴を読み込めませんでした",
+  "networkLogbookClearPrompt": "保存された診断イベントをすべて削除しますか？",
+  "networkLogbookClearFailed": "診断履歴を消去できませんでした",
+  "networkLogbookConfigApplied": "設定を適用しました",
+  "networkLogbookConfigApplyFailed": "設定の適用に失敗しました",
+  "networkLogbookConfigApplyUnconfirmed": "設定が適用されたか確認できませんでした",
+  "networkLogbookCoreDisconnected": "コアとの接続が切れました",
+  "networkLogbookCoreReconnected": "コアに再接続しました",
+  "networkLogbookNetworkChanged": "ネットワークが変わりました",
+  "networkLogbookProfileUpdated": "プロファイルを更新しました",
+  "networkLogbookProfileUpdateFailed": "プロファイルの更新に失敗しました",
+  "networkLogbookStartupSkippedAutoSetup": "起動時の復旧処理で自動設定をスキップしました",
+  "networkLogbookStartupDeselectedProfile": "起動時の復旧処理でプロファイルの選択を解除しました。ファイルは保持されています"
 }

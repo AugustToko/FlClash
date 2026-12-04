@@ -8321,6 +8321,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version'**
   String get httpTransactionVersion;
+
+  /// No description provided for @networkLogbookDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Network changes, core connections, and profile updates'**
+  String get networkLogbookDescription;
+
+  /// No description provided for @networkLogbookNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get networkLogbookNeedsAttention;
+
+  /// No description provided for @networkLogbookEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No diagnostic events yet'**
+  String get networkLogbookEmpty;
+
+  /// No description provided for @networkLogbookNoIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'No events need attention'**
+  String get networkLogbookNoIssues;
+
+  /// No description provided for @networkLogbookReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read the diagnostic history'**
+  String get networkLogbookReadFailed;
+
+  /// No description provided for @networkLogbookClearPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all saved diagnostic events?'**
+  String get networkLogbookClearPrompt;
+
+  /// No description provided for @networkLogbookClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t clear the diagnostic history'**
+  String get networkLogbookClearFailed;
+
+  /// No description provided for @networkLogbookConfigApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration applied'**
+  String get networkLogbookConfigApplied;
+
+  /// No description provided for @networkLogbookConfigApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to apply the configuration'**
+  String get networkLogbookConfigApplyFailed;
+
+  /// No description provided for @networkLogbookConfigApplyUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm whether the configuration was applied'**
+  String get networkLogbookConfigApplyUnconfirmed;
+
+  /// No description provided for @networkLogbookCoreDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection to the core lost'**
+  String get networkLogbookCoreDisconnected;
+
+  /// No description provided for @networkLogbookCoreReconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection to the core restored'**
+  String get networkLogbookCoreReconnected;
+
+  /// No description provided for @networkLogbookNetworkChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Network changed'**
+  String get networkLogbookNetworkChanged;
+
+  /// No description provided for @networkLogbookProfileUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated'**
+  String get networkLogbookProfileUpdated;
+
+  /// No description provided for @networkLogbookProfileUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update the profile'**
+  String get networkLogbookProfileUpdateFailed;
+
+  /// No description provided for @networkLogbookStartupSkippedAutoSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup recovery skipped automatic configuration'**
+  String get networkLogbookStartupSkippedAutoSetup;
+
+  /// No description provided for @networkLogbookStartupDeselectedProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup recovery deselected the profile and kept its file'**
+  String get networkLogbookStartupDeselectedProfile;
 }
 
 class _AppLocalizationsDelegate

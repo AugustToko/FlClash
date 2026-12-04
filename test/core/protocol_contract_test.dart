@@ -512,16 +512,44 @@ void main() {
 
       expect(rules.length, 2);
       expect(
-        rules.holds(0, type: 'DOMAIN-SUFFIX', payload: 'example.com'),
+        rules.holds(
+          0,
+          type: 'DOMAIN-SUFFIX',
+          payload: 'example.com',
+          target: 'A',
+        ),
         isTrue,
       );
-      expect(rules.holds(1, type: 'MATCH', payload: ''), isTrue);
-      expect(rules.holds(0, type: 'DOMAIN', payload: 'example.com'), isFalse);
       expect(
-        rules.holds(0, type: 'DOMAIN-SUFFIX', payload: 'example.co'),
+        rules.holds(1, type: 'MATCH', payload: '', target: 'DIRECT'),
+        isTrue,
+      );
+      expect(
+        rules.holds(0, type: 'DOMAIN', payload: 'example.com', target: 'A'),
         isFalse,
       );
-      expect(rules.holds(2, type: 'MATCH', payload: ''), isFalse);
+      expect(
+        rules.holds(
+          0,
+          type: 'DOMAIN-SUFFIX',
+          payload: 'example.co',
+          target: 'A',
+        ),
+        isFalse,
+      );
+      expect(
+        rules.holds(
+          0,
+          type: 'DOMAIN-SUFFIX',
+          payload: 'example.com',
+          target: 'B',
+        ),
+        isFalse,
+      );
+      expect(
+        rules.holds(2, type: 'MATCH', payload: '', target: 'DIRECT'),
+        isFalse,
+      );
     },
   );
 

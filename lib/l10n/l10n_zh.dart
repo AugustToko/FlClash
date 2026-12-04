@@ -4436,4 +4436,55 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpTransactionVersion => '版本';
+
+  @override
+  String get networkLogbookDescription => '查看网络变化、核心连接与配置更新记录';
+
+  @override
+  String get networkLogbookNeedsAttention => '需要关注';
+
+  @override
+  String get networkLogbookEmpty => '暂无诊断事件';
+
+  @override
+  String get networkLogbookNoIssues => '暂无需要关注的事件';
+
+  @override
+  String get networkLogbookReadFailed => '无法读取诊断记录';
+
+  @override
+  String get networkLogbookClearPrompt => '清除所有已保存的诊断事件？';
+
+  @override
+  String get networkLogbookClearFailed => '无法清除诊断记录';
+
+  @override
+  String get networkLogbookConfigApplied => '配置已应用';
+
+  @override
+  String get networkLogbookConfigApplyFailed => '配置应用失败';
+
+  @override
+  String get networkLogbookConfigApplyUnconfirmed => '未能确认配置是否已应用';
+
+  @override
+  String get networkLogbookCoreDisconnected => '与核心的连接已断开';
+
+  @override
+  String get networkLogbookCoreReconnected => '与核心的连接已恢复';
+
+  @override
+  String get networkLogbookNetworkChanged => '网络发生变化';
+
+  @override
+  String get networkLogbookProfileUpdated => '配置文件已更新';
+
+  @override
+  String get networkLogbookProfileUpdateFailed => '配置文件更新失败';
+
+  @override
+  String get networkLogbookStartupSkippedAutoSetup => '启动恢复已跳过自动配置';
+
+  @override
+  String get networkLogbookStartupDeselectedProfile => '启动恢复已取消选中配置，配置文件仍保留';
 }

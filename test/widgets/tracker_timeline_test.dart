@@ -284,8 +284,8 @@ void main() {
     tester,
   ) async {
     var rules = RuleTable.of(const [
-      (type: 'DOMAIN', payload: 'a.test'),
-      (type: 'DOMAIN-SUFFIX', payload: 'example.com'),
+      (type: 'DOMAIN', payload: 'a.test', target: 'DIRECT'),
+      (type: 'DOMAIN-SUFFIX', payload: 'example.com', target: 'DIRECT'),
     ]);
     await pumpTimeline(
       tester,
@@ -297,8 +297,8 @@ void main() {
     expect(findRecordLine('Rule [#2] [→ DIRECT]'), findsOneWidget);
 
     rules = RuleTable.of(const [
-      (type: 'DOMAIN-SUFFIX', payload: 'example.com'),
-      (type: 'DOMAIN', payload: 'a.test'),
+      (type: 'DOMAIN', payload: 'a.test', target: 'DIRECT'),
+      (type: 'DOMAIN-SUFFIX', payload: 'example.com', target: 'REJECT'),
     ]);
     ProviderScope.containerOf(
       tester.element(find.byType(TrackerTimeline)),
@@ -319,7 +319,7 @@ void main() {
       overrides: [
         activeRulesProvider.overrideWith(
           (_) async => RuleTable.of(const [
-            (type: 'DOMAIN-SUFFIX', payload: 'example.com'),
+            (type: 'DOMAIN-SUFFIX', payload: 'example.com', target: 'DIRECT'),
           ]),
         ),
       ],

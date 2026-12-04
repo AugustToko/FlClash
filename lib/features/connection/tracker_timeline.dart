@@ -85,6 +85,7 @@ int? _standingRuleIndex(TrackerInfo trackerInfo, RuleTable? rules) {
             index,
             type: trackerInfo.rule,
             payload: trackerInfo.rulePayload,
+            target: trackerInfo.chains.lastOrNull ?? '',
           )
       ? index
       : null;

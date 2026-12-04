@@ -4775,4 +4775,65 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get httpTransactionVersion => 'Version';
+
+  @override
+  String get networkLogbookDescription =>
+      'Changements de réseau, connexions au cœur et mises à jour de profils';
+
+  @override
+  String get networkLogbookNeedsAttention => 'À vérifier';
+
+  @override
+  String get networkLogbookEmpty =>
+      'Aucun événement de diagnostic pour le moment';
+
+  @override
+  String get networkLogbookNoIssues => 'Aucun événement à vérifier';
+
+  @override
+  String get networkLogbookReadFailed =>
+      'Impossible de lire l’historique de diagnostic';
+
+  @override
+  String get networkLogbookClearPrompt =>
+      'Supprimer tous les événements de diagnostic enregistrés ?';
+
+  @override
+  String get networkLogbookClearFailed =>
+      'Impossible d’effacer l’historique de diagnostic';
+
+  @override
+  String get networkLogbookConfigApplied => 'Configuration appliquée';
+
+  @override
+  String get networkLogbookConfigApplyFailed =>
+      'Échec de l’application de la configuration';
+
+  @override
+  String get networkLogbookConfigApplyUnconfirmed =>
+      'Impossible de confirmer si la configuration a été appliquée';
+
+  @override
+  String get networkLogbookCoreDisconnected => 'Connexion au cœur perdue';
+
+  @override
+  String get networkLogbookCoreReconnected => 'Connexion au cœur rétablie';
+
+  @override
+  String get networkLogbookNetworkChanged => 'Le réseau a changé';
+
+  @override
+  String get networkLogbookProfileUpdated => 'Profil mis à jour';
+
+  @override
+  String get networkLogbookProfileUpdateFailed =>
+      'Échec de la mise à jour du profil';
+
+  @override
+  String get networkLogbookStartupSkippedAutoSetup =>
+      'La récupération au démarrage a ignoré la configuration automatique';
+
+  @override
+  String get networkLogbookStartupDeselectedProfile =>
+      'La récupération au démarrage a désélectionné le profil et conservé son fichier';
 }

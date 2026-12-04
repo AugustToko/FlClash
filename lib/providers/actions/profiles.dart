@@ -162,9 +162,18 @@ class ProfilesAction extends _$ProfilesAction {
         : null;
     try {
       ref.read(profilesProvider.notifier).put(profile);
-      final updated = await profile.update(
-        validate: (path, key) => _core.validateProfile(path, key),
-      );
+      final Profile updated;
+      try {
+        updated = await _download(profile);
+      } catch (_) {
+        if (profile.type == ProfileType.url) {
+          networkLogbook.record(
+            NetworkLogEvent.profileUpdateFailed,
+            profileId: profile.id,
+          );
+        }
+        rethrow;
+      }
       // The download can take minutes; edits and deletes made meanwhile win.
       final latest = ref.read(profilesProvider).getProfile(profile.id);
       if (latest == null) {
@@ -177,6 +186,12 @@ class ProfilesAction extends _$ProfilesAction {
         lastUpdateDate: updated.lastUpdateDate,
       );
       ref.read(profilesProvider.notifier).put(newProfile);
+      if (profile.type == ProfileType.url) {
+        networkLogbook.record(
+          NetworkLogEvent.profileUpdated,
+          profileId: profile.id,
+        );
+      }
       if (profile.id == ref.read(currentProfileIdProvider)) {
         ref
             .read(setupActionProvider.notifier)

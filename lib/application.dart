@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/bootstrap.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/network_logbook.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -59,7 +60,7 @@ class Application extends ConsumerStatefulWidget {
 
 class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
-  bool _preHasVpn = false;
+  NetworkState? _previousNetwork;
   // Windows can only watch SIGINT and SIGHUP.
   final _terminateSignals = system.isDesktop && !system.isWindows
       ? ProcessSignal.sigterm.watch()
@@ -125,12 +126,21 @@ class ApplicationState extends ConsumerState<Application> {
   }
 
   Future<void> _handleConnectivityChanged(NetworkState state) async {
+    final previous = _previousNetwork;
+    _previousNetwork = state;
+    if (previous != null && previous != state) {
+      networkLogbook.record(
+        NetworkLogEvent.networkChanged,
+        wifi: state.wifi,
+        vpn: state.vpn,
+      );
+    }
     commonPrint.log(
       'connectivityChanged wifi: ${state.wifi} vpn: ${state.vpn}',
     );
     unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
     final hasVpn = state.vpn;
-    if (_preHasVpn == hasVpn) {
+    if ((previous?.vpn ?? false) == hasVpn) {
       ref.read(routeTrackerProvider.notifier).bumpHostEpoch();
       // Android's NetworkObserver tells the Core about a new network itself.
       if (system.isDesktop) {
@@ -141,7 +151,6 @@ class ApplicationState extends ConsumerState<Application> {
         );
       }
     }
-    _preHasVpn = hasVpn;
   }
 
   @override

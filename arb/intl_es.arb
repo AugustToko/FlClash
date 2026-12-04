@@ -1367,5 +1367,22 @@
   "httpTransactionActionFailed": "Falló el inspector de transacciones HTTP",
   "httpTransactionMethod": "Método",
   "httpTransactionPath": "Ruta",
-  "httpTransactionVersion": "Versión"
+  "httpTransactionVersion": "Versión",
+  "networkLogbookDescription": "Cambios de red, conexiones al núcleo y actualizaciones de perfiles",
+  "networkLogbookNeedsAttention": "Requieren atención",
+  "networkLogbookEmpty": "Aún no hay eventos de diagnóstico",
+  "networkLogbookNoIssues": "Ningún evento requiere atención",
+  "networkLogbookReadFailed": "No se pudo leer el historial de diagnóstico",
+  "networkLogbookClearPrompt": "¿Eliminar todos los eventos de diagnóstico guardados?",
+  "networkLogbookClearFailed": "No se pudo borrar el historial de diagnóstico",
+  "networkLogbookConfigApplied": "Configuración aplicada",
+  "networkLogbookConfigApplyFailed": "No se pudo aplicar la configuración",
+  "networkLogbookConfigApplyUnconfirmed": "No se pudo confirmar si se aplicó la configuración",
+  "networkLogbookCoreDisconnected": "Se perdió la conexión con el núcleo",
+  "networkLogbookCoreReconnected": "Se restableció la conexión con el núcleo",
+  "networkLogbookNetworkChanged": "La red ha cambiado",
+  "networkLogbookProfileUpdated": "Perfil actualizado",
+  "networkLogbookProfileUpdateFailed": "No se pudo actualizar el perfil",
+  "networkLogbookStartupSkippedAutoSetup": "La recuperación de inicio omitió la configuración automática",
+  "networkLogbookStartupDeselectedProfile": "La recuperación de inicio anuló la selección del perfil y conservó su archivo"
 }

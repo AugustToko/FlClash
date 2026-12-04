@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/network_logbook.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
 
@@ -20,4 +21,5 @@ Future<void> clearAppData() async {
   await File('$databasePath-wal').safeDelete(recursive: true);
   await File('$databasePath-shm').safeDelete(recursive: true);
   await Directory(await appPath.profilesPath).safeDelete(recursive: true);
+  await networkLogbook.reset();
 }

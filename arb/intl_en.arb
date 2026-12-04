@@ -1553,5 +1553,22 @@
   "httpTransactionActionFailed": "HTTP transaction inspector action failed",
   "httpTransactionMethod": "Method",
   "httpTransactionPath": "Path",
-  "httpTransactionVersion": "Version"
+  "httpTransactionVersion": "Version",
+  "networkLogbookDescription": "Network changes, core connections, and profile updates",
+  "networkLogbookNeedsAttention": "Needs attention",
+  "networkLogbookEmpty": "No diagnostic events yet",
+  "networkLogbookNoIssues": "No events need attention",
+  "networkLogbookReadFailed": "Couldn’t read the diagnostic history",
+  "networkLogbookClearPrompt": "Delete all saved diagnostic events?",
+  "networkLogbookClearFailed": "Couldn’t clear the diagnostic history",
+  "networkLogbookConfigApplied": "Configuration applied",
+  "networkLogbookConfigApplyFailed": "Failed to apply the configuration",
+  "networkLogbookConfigApplyUnconfirmed": "Couldn’t confirm whether the configuration was applied",
+  "networkLogbookCoreDisconnected": "Connection to the core lost",
+  "networkLogbookCoreReconnected": "Connection to the core restored",
+  "networkLogbookNetworkChanged": "Network changed",
+  "networkLogbookProfileUpdated": "Profile updated",
+  "networkLogbookProfileUpdateFailed": "Failed to update the profile",
+  "networkLogbookStartupSkippedAutoSetup": "Startup recovery skipped automatic configuration",
+  "networkLogbookStartupDeselectedProfile": "Startup recovery deselected the profile and kept its file"
 }
