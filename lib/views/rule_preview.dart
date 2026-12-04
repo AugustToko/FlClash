@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/features/connection/rule_preview_text.dart';
 import 'package:fl_clash/features/connection/tracker_texts.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/common.dart';
@@ -268,6 +269,9 @@ class _RulePreviewViewState extends ConsumerState<RulePreviewView> {
                     ..._ruleEvidence(l, original),
                   ],
                 ),
+              if (_result case final result?
+                  when result.trace.isNotEmpty || result.traceTruncated)
+                _RuleTraceSection(result),
             ],
           ),
         ),
@@ -292,26 +296,50 @@ List<Widget> _ruleEvidence(AppLocalizations l, ConnectionRuleMatch match) => [
     ),
 ];
 
+class _RuleTraceSection extends StatelessWidget {
+  final CoreRulePreview result;
+
+  const _RuleTraceSection(this.result);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final insets = context.listInsets;
+    return generateSection(
+      title: rulePreviewTraceTitle(l, result),
+      actions: [
+        if (result.trace.isNotEmpty)
+          IconButtonData(
+            glyph: AppGlyphs.copy,
+            tooltip: l.copy,
+            onPressed: () => dialogs.copy(rulePreviewTraceText(l, result)),
+          ),
+      ],
+      items: [
+        for (final step in result.trace)
+          DecorationListItem(
+            contentPadding: EdgeInsetsDirectional.only(
+              start: insets.leading + step.depth.clamp(0, 6) * 8.0,
+              end: insets.leading,
+            ),
+            title: Text(
+              ruleConditionText(step.type, step.payload),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(rulePreviewStepCaption(l, step)),
+          ),
+        if (result.traceTruncated)
+          DecorationListItem(title: Text(l.rulePreviewTraceLimited)),
+      ],
+    );
+  }
+}
+
 class _PreviewResult extends StatelessWidget {
   final CoreRulePreview result;
 
   const _PreviewResult(this.result);
-
-  String? _statusText(AppLocalizations l) => switch (result.status) {
-    RulePreviewStatus.direct => l.actionDirectMode,
-    RulePreviewStatus.global => l.connectionRuleGlobal,
-    RulePreviewStatus.fallback => l.rulePreviewFallback,
-    RulePreviewStatus.matched => null,
-    RulePreviewStatus.incomplete => switch (result.reason) {
-      RulePreviewReason.destinationIP => l.rulePreviewNeedsIp,
-      RulePreviewReason.metadata => l.rulePreviewNeedsMetadata,
-      RulePreviewReason.ruleType => l.rulePreviewUnsupportedRule,
-      RulePreviewReason.dynamicPolicy => l.rulePreviewDynamicPolicy,
-      RulePreviewReason.rematch => l.rulePreviewRematch,
-      RulePreviewReason.limit => l.rulePreviewLimit,
-      _ => l.rulePreviewIncomplete,
-    },
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -320,7 +348,7 @@ class _PreviewResult extends StatelessWidget {
     return generateSection(
       title: l.rulePreviewCurrentConfig,
       items: [
-        if (_statusText(l) case final status?)
+        if (rulePreviewStatusText(l, result) case final status?)
           DecorationListItem(
             title: Text(status),
             leading: result.status == RulePreviewStatus.incomplete

@@ -35,6 +35,12 @@ match evidence format above. It stops at a rule or policy whose result needs
 more information or live evaluation. The normal routing loop still owns live
 connections.
 
+`0004-preview-logical-operands.patch` gives the preview read-only access to
+the operands of parsed logical rules and the table selected by a sub-rule.
+This lets it explain short-circuit decisions and follow named tables in
+evaluation order, using the same parsed rules as the router. A preview returns
+at most 32 trace entries and flags a partial trace when a limit is reached.
+
 When updating a patch, use an isolated checkout at the pinned Mihomo commit.
 Stage the preceding patches in filename order, apply the patch being edited
 to the worktree, and generate its replacement with `git diff --binary

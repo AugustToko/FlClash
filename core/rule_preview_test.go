@@ -1,8 +1,11 @@
 package core
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/metacubex/mihomo/adapter"
+	"github.com/metacubex/mihomo/adapter/outbound"
 	C "github.com/metacubex/mihomo/constant"
 	P "github.com/metacubex/mihomo/constant/provider"
 	"github.com/metacubex/mihomo/rules"
@@ -77,8 +80,108 @@ func TestPreviewNoResolveCanSkipAnUnresolvedCIDR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	matched, _, reason := p.evaluate(rule, true)
-	if matched || reason != "" {
-		t.Fatalf("no-resolve requested DNS: %t, %q", matched, reason)
+	result := p.visit(rule, true, 0, "", 0)
+	if result.matched || result.reason != "" {
+		t.Fatalf("no-resolve requested DNS: %+v", result)
+	}
+}
+
+func parsePreviewRule(t *testing.T, kind, payload, target string, tables map[string][]C.Rule) C.Rule {
+	t.Helper()
+	r, err := rules.ParseRule(kind, payload, target, nil, tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func TestPreviewShortCircuitAndLastRejectedRule(t *testing.T) {
+	for _, tc := range []struct {
+		kind, expression, status, outcome, inner string
+		visited, winner                          int
+	}{
+		{"OR", "((DOMAIN,example.org),(PROCESS-NAME,unknown))", "matched", "matched", "matched", 2, 0},
+		{"AND", "((DOMAIN,other.test),(PROCESS-NAME,unknown))", "matched", "missed", "missed", 2, 2},
+		{"AND", "((PROCESS-NAME,unknown),(DOMAIN,other.test))", "incomplete", "incomplete", "incomplete", 2, 0},
+		{"NOT", "((DOMAIN,other.test))", "matched", "matched", "missed", 2, 0},
+		{"NOT", "((PROCESS-NAME,unknown))", "incomplete", "incomplete", "incomplete", 2, 0},
+	} {
+		compound := parsePreviewRule(t, tc.kind, tc.expression, "Group", nil)
+		disabled := wrapper.NewRuleWrapper(compound)
+		disabled.SetDisabled(true)
+		final := parsePreviewRule(t, "MATCH", "", "DIRECT", nil)
+		p := offlineRulePreview{metadata: &C.Metadata{Host: "example.org", NetWork: C.TCP}, remaining: 20}
+		r := p.route(tunnel.Rule, []C.Rule{compound, disabled, final}, map[string]C.Proxy{"Group": namedProxy("Group"), "DIRECT": namedProxy("DIRECT")})
+		if r.Status != tc.status || len(r.Trace) != tc.visited || r.TraceRuleIndex == nil || *r.TraceRuleIndex != 0 ||
+			r.Trace[0].Outcome != tc.outcome || r.Trace[1].Outcome != tc.inner || r.Trace[1].Depth != 1 {
+			t.Fatalf("%s %s: %+v", tc.kind, tc.expression, r)
+		}
+		switch tc.status {
+		case "matched":
+			if r.Match == nil || r.Match.Index != tc.winner {
+				t.Fatalf("%s %s: unexpected match %+v", tc.kind, tc.expression, r.Match)
+			}
+		case "incomplete":
+			if r.Reason != "metadata" || r.Match != nil {
+				t.Fatalf("%s %s: unexpected reason or match %+v", tc.kind, tc.expression, r)
+			}
+		}
+	}
+}
+
+func TestPreviewNamedTableRoutingAndSource(t *testing.T) {
+	tables := map[string][]C.Rule{}
+	outer := parsePreviewRule(t, "SUB-RULE", "(DOMAIN,example.org)", "outer", tables)
+	nested := parsePreviewRule(t, "SUB-RULE", "(DOMAIN,example.org)", "inner", tables)
+	tables["outer"] = []C.Rule{
+		parsePreviewRule(t, "MATCH", "", "PASS-RULE", nil),
+		&profileSubRule{Rule: nested, line: 44, profileID: 7},
+	}
+	tables["inner"] = []C.Rule{parsePreviewRule(t, "MATCH", "", "DIRECT", nil)}
+	p := offlineRulePreview{metadata: &C.Metadata{Host: "example.org", NetWork: C.TCP}, remaining: 20}
+	r := p.route(tunnel.Rule, []C.Rule{outer}, map[string]C.Proxy{"DIRECT": namedProxy("DIRECT")})
+	if r.Status != "matched" || r.Policy != "DIRECT" || r.Match == nil || r.Match.Type != C.SubRules.String() || len(r.Trace) != 6 {
+		t.Fatalf("unexpected named table result: %+v", r)
+	}
+	skip, source, leaf := r.Trace[2], r.Trace[3], r.Trace[5]
+	if skip.Table != "outer" || skip.Index == nil || *skip.Index != 0 || skip.Outcome != "skipped" ||
+		source.Index == nil || *source.Index != 1 || source.ProfileLine != 44 || source.ProfileID != 7 ||
+		leaf.Table != "inner" || leaf.Index == nil || *leaf.Index != 0 || leaf.Depth != 2 || leaf.Outcome != "matched" {
+		t.Fatalf("unexpected trace: %+v", r.Trace)
+	}
+}
+
+func TestPreviewPassSkipsWholeOuterRule(t *testing.T) {
+	tables := map[string][]C.Rule{}
+	outer := parsePreviewRule(t, "SUB-RULE", "(DOMAIN,example.org)", "inner", tables)
+	tables["inner"] = []C.Rule{
+		parsePreviewRule(t, "MATCH", "", "PASS", nil),
+		parsePreviewRule(t, "MATCH", "", "ignored", nil),
+	}
+	final := parsePreviewRule(t, "MATCH", "", "DIRECT", nil)
+	p := offlineRulePreview{metadata: &C.Metadata{Host: "example.org", NetWork: C.TCP}, remaining: 10}
+	proxies := map[string]C.Proxy{"PASS": adapter.NewProxy(outbound.NewPass()), "ignored": namedProxy("ignored"), "DIRECT": namedProxy("DIRECT")}
+	r := p.route(tunnel.Rule, []C.Rule{outer, final}, proxies)
+	if r.Status != "matched" || r.Match == nil || r.Match.Index != 1 || r.Policy != "DIRECT" || r.TraceRuleIndex == nil ||
+		*r.TraceRuleIndex != 0 || len(r.Trace) != 3 || r.Trace[0].Outcome != "policySkipped" {
+		t.Fatalf("unexpected PASS result: %+v", r)
+	}
+}
+
+func TestPreviewTruncationDoesNotChangeWinnerAndBoundsRecursiveProviders(t *testing.T) {
+	expr := "(" + strings.Repeat("(DOMAIN,miss.test),", maxPreviewSteps+5) + "(DOMAIN,example.org))"
+	wide := parsePreviewRule(t, "OR", expr, "DIRECT", nil)
+	proxies := map[string]C.Proxy{"DIRECT": namedProxy("DIRECT")}
+	p := offlineRulePreview{metadata: &C.Metadata{Host: "example.org", NetWork: C.TCP}, remaining: 100}
+	r := p.route(tunnel.Rule, []C.Rule{wide}, proxies)
+	if r.Status != "matched" || r.Policy != "DIRECT" || len(r.Trace) != maxPreviewSteps || !r.TraceTruncated || r.Trace[0].Outcome != "matched" {
+		t.Fatalf("unexpected bounded trace: %+v", r)
+	}
+	cycle := RP.NewInlineProvider("cycle", P.Classical, []string{"OR,((RULE-SET,cycle),(DOMAIN,example.org))"}, rules.ParseRule)
+	recursive := parsePreviewRule(t, "RULE-SET", "cycle", "DIRECT", nil)
+	p = offlineRulePreview{metadata: p.metadata, remaining: 100000, providers: map[string]P.RuleProvider{"cycle": cycle}}
+	r = p.route(tunnel.Rule, []C.Rule{recursive}, proxies)
+	if r.Status != "incomplete" || r.Reason != "limit" || !r.TraceTruncated || len(r.Trace) != maxPreviewSteps || p.remaining < 99900 {
+		t.Fatalf("unbounded recursive provider: %+v, remaining %d", r, p.remaining)
 	}
 }

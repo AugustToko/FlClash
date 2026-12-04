@@ -2,6 +2,75 @@ import 'package:fl_clash/models/common.dart';
 
 enum RulePreviewStatus { matched, fallback, direct, global, incomplete }
 
+enum RulePreviewOutcome {
+  matched,
+  missed,
+  incomplete,
+  skipped,
+  policySkipped,
+  disabled,
+}
+
+class RulePreviewStep {
+  static final _outcomes = RulePreviewOutcome.values.asNameMap();
+
+  final int depth;
+  final String type;
+  final String payload;
+  final RulePreviewOutcome outcome;
+  final ({String table, int index})? position;
+  final int? profileLine;
+  final int? profileId;
+
+  const RulePreviewStep({
+    required this.depth,
+    required this.type,
+    required this.outcome,
+    this.payload = '',
+    this.position,
+    this.profileLine,
+    this.profileId,
+  });
+
+  static RulePreviewStep? _read(Object? value, int maxDepth) {
+    if (value is! Map) return null;
+    final depth = value['depth'];
+    final type = value['type'];
+    final outcome = _outcomes[value['outcome']];
+    if (depth is! int ||
+        depth < 0 ||
+        depth > maxDepth ||
+        type is! String ||
+        type.isEmpty ||
+        type.length > 64 ||
+        outcome == null) {
+      return null;
+    }
+    final line = value['profileLine'];
+    final id = value['profileId'];
+    return RulePreviewStep(
+      depth: depth,
+      type: type,
+      outcome: outcome,
+      payload: switch (value['payload']) {
+        final String payload when payload.length <= 512 => payload,
+        _ => '',
+      },
+      position: switch (value) {
+        {'table': final String table, 'index': final int index}
+            when table.isNotEmpty &&
+                table.length <= 1024 &&
+                index >= 0 &&
+                index < 0x7fffffff =>
+          (table: table, index: index),
+        _ => null,
+      },
+      profileLine: line is int && line > 0 ? line : null,
+      profileId: line is int && line > 0 && id is int && id > 0 ? id : null,
+    );
+  }
+}
+
 enum RulePreviewReason {
   destinationIP,
   metadata,
@@ -20,6 +89,9 @@ class CoreRulePreview {
   final int? ruleIndex;
   final String? ruleType;
   final List<({String name, String type})> hops;
+  final List<RulePreviewStep> trace;
+  final int? traceRuleIndex;
+  final bool traceTruncated;
 
   const CoreRulePreview({
     required this.status,
@@ -29,6 +101,9 @@ class CoreRulePreview {
     this.ruleIndex,
     this.ruleType,
     this.hops = const [],
+    this.trace = const [],
+    this.traceRuleIndex,
+    this.traceTruncated = false,
   });
 
   factory CoreRulePreview.fromJson(Map<String, Object?> json) {
@@ -44,6 +119,24 @@ class CoreRulePreview {
       throw const FormatException('Incomplete rule preview response');
     }
 
+    final trace = <RulePreviewStep>[];
+    final rows = json['trace'];
+    final supportsTrace =
+        status == RulePreviewStatus.matched ||
+        status == RulePreviewStatus.fallback ||
+        incomplete;
+    var traceTruncated = supportsTrace && json['traceTruncated'] == true;
+    if (supportsTrace && rows is List) {
+      for (final row in rows.take(32)) {
+        final step = RulePreviewStep._read(
+          row,
+          trace.isEmpty ? 0 : trace.last.depth + 1,
+        );
+        if (step == null) break;
+        trace.add(step);
+      }
+      traceTruncated |= trace.length < rows.length;
+    }
     return CoreRulePreview(
       status: status,
       policy: policy as String?,
@@ -59,6 +152,14 @@ class CoreRulePreview {
       ruleMatch: status == RulePreviewStatus.matched
           ? connectionRuleMatchFromJson(json['ruleMatch'])
           : null,
+      trace: List.unmodifiable(trace),
+      traceRuleIndex: switch (json['traceRuleIndex']) {
+        final int index
+            when trace.isNotEmpty && index >= 0 && index < 0x7fffffff =>
+          index,
+        _ => null,
+      },
+      traceTruncated: traceTruncated,
       hops: List.unmodifiable([
         for (final hop in json['hops'] as List? ?? const [])
           switch (hop) {

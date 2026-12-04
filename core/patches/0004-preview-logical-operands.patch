@@ -1,0 +1,14 @@
+diff --git a/rules/logic/preview.go b/rules/logic/preview.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..5cd69b0be3e182dd523b2e3eb579b6d73e887b9f
+--- /dev/null
++++ b/rules/logic/preview.go
+@@ -0,0 +1,8 @@
++package logic
++
++import C "github.com/metacubex/mihomo/constant"
++
++// Parsed operands and the published target table are read-only after configuration.
++func (logic *Logic) PreviewChildren() []C.Rule { return logic.rules }
++
++func (logic *Logic) PreviewSubTable() []C.Rule { return logic.subRules[logic.adapter] }

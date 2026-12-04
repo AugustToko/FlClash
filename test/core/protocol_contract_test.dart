@@ -473,6 +473,8 @@ void main() {
     expect(preview.ruleMatch, isNull);
     expect(preview.policy, isNull);
     expect(preview.hops, isEmpty);
+    expect(preview.trace, isEmpty);
+    expect(preview.traceTruncated, isFalse);
     for (final response in [
       {'status': 'newStatus', 'policy': 'DIRECT'},
       {'status': 'matched'},
@@ -480,6 +482,60 @@ void main() {
     ]) {
       expect(() => CoreRulePreview.fromJson(response), throwsFormatException);
     }
+  });
+
+  test('nested preview evidence keeps its verified preorder prefix', () {
+    final preview = CoreRulePreview.fromJson({
+      'status': 'incomplete',
+      'reason': 'metadata',
+      'trace': [
+        {'depth': 0, 'type': 'SubRules', 'outcome': 'incomplete'},
+        {
+          'depth': 1,
+          'type': 'Domain',
+          'payload': 'old.test',
+          'outcome': 'skipped',
+          'table': 'work',
+          'index': 0,
+          'profileId': 42,
+          'profileLine': 27,
+        },
+        {
+          'depth': 1,
+          'type': 'ProcessPath',
+          'outcome': 'incomplete',
+          'profileId': 41,
+        },
+        {'depth': 3, 'type': 'Domain', 'outcome': 'matched'},
+        {'depth': 1, 'type': 'Match', 'outcome': 'matched'},
+      ],
+    });
+    expect(preview.trace.length, 3);
+    final member = preview.trace[1];
+    expect(member.outcome, RulePreviewOutcome.skipped);
+    expect(member.position, (table: 'work', index: 0));
+    expect(member.profileLine, 27);
+    expect(member.profileId, 42);
+    expect(preview.trace.last.profileId, isNull);
+    expect(preview.traceTruncated, isTrue);
+  });
+
+  test('a bounded trace may explain an earlier miss before fallback', () {
+    final preview = CoreRulePreview.fromJson({
+      'status': 'fallback',
+      'policy': 'DIRECT',
+      'traceRuleIndex': 12,
+      'trace': [
+        {'depth': 0, 'type': 'Or', 'outcome': 'missed'},
+        for (var i = 0; i < 32; i++)
+          {'depth': 1, 'type': 'Domain', 'outcome': 'missed'},
+      ],
+    });
+    expect(preview.trace.length, 32);
+    expect(preview.traceTruncated, isTrue);
+    expect(preview.traceRuleIndex, 12);
+    expect(preview.ruleMatch, isNull);
+    expect(preview.policy, 'DIRECT');
   });
 
   test('a list validation reads only the entries the Core refuses', () async {
