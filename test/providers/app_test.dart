@@ -26,7 +26,9 @@ void main() {
   test('the rules in force are listed again each time the Core connects, '
       'and kept while it is away', () async {
     final core = _MockCore();
-    final rules = RuleTable.of(const [(type: 'MATCH', payload: '')]);
+    final rules = RuleTable.of(const [
+      (type: 'MATCH', payload: '', target: 'DIRECT'),
+    ]);
     var calls = 0;
     when(core.getRules).thenAnswer((_) async {
       calls++;

@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
-/// A hash of each rule's type and payload, all a rule place is checked by,
-/// since a profile can inline tens of thousands of rules.
+/// A profile can inline tens of thousands of rules; keep one hash per place.
 class RuleTable {
   final Int64List _hashes;
 
@@ -15,32 +14,44 @@ class RuleTable {
       hashes[index] = _hashOf(
         rule['type'] as String,
         rule['payload'] as String,
+        rule['target'] as String? ?? '',
       );
     }
     return RuleTable._(hashes);
   }
 
-  factory RuleTable.of(Iterable<({String type, String payload})> rules) =>
-      RuleTable._(
-        Int64List.fromList([
-          for (final rule in rules) _hashOf(rule.type, rule.payload),
-        ]),
-      );
+  factory RuleTable.of(
+    Iterable<({String type, String payload, String target})> rules,
+  ) => RuleTable._(
+    Int64List.fromList([
+      for (final rule in rules) _hashOf(rule.type, rule.payload, rule.target),
+    ]),
+  );
 
   int get length => _hashes.length;
 
-  bool holds(int index, {required String type, required String payload}) =>
+  bool holds(
+    int index, {
+    required String type,
+    required String payload,
+    required String target,
+  }) =>
       index >= 0 &&
       index < _hashes.length &&
-      _hashes[index] == _hashOf(type, payload);
+      target.isNotEmpty &&
+      _hashes[index] == _hashOf(type, payload, target);
 
-  static int _hashOf(String type, String payload) {
+  static int _hashOf(String type, String payload, String target) {
     var hash = _fnvOffset;
     for (final unit in type.codeUnits) {
       hash = (hash ^ unit) * _fnvPrime;
     }
     hash *= _fnvPrime;
     for (final unit in payload.codeUnits) {
+      hash = (hash ^ unit) * _fnvPrime;
+    }
+    hash *= _fnvPrime;
+    for (final unit in target.codeUnits) {
       hash = (hash ^ unit) * _fnvPrime;
     }
     return hash;
