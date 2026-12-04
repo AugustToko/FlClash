@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/views/dns_diagnostics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 import '../helpers/test_app.dart';
 
@@ -59,7 +59,7 @@ Future<void> _pump(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     TestApp(
-      locale: const Locale('zh', 'CN'),
+      locale: const Locale('zh'),
       wrapInProviderScope: true,
       child: DnsDiagnosticsView(
         initialName: 'api.example.com',
@@ -165,8 +165,10 @@ void main() {
     }) async => _result(name: name);
 
     await _pump(tester, size: const Size(430, 932), reader: reader);
-    final typeFinder = find.byType(DropdownMenu<DnsDiagnosticQueryType>);
-    final resolverFinder = find.byType(DropdownMenu<DnsDiagnosticResolver>);
+    final typeFinder = find.byKey(const ValueKey('dns-diagnostics-type'));
+    final resolverFinder = find.byKey(
+      const ValueKey('dns-diagnostics-resolver'),
+    );
     expect(
       tester.getTopLeft(typeFinder).dy,
       lessThan(tester.getTopLeft(resolverFinder).dy),

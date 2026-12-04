@@ -36,7 +36,7 @@ List<String> applyCorePatches({required String rootDir}) {
   );
   ensureDir(lockFile.parent.path);
   final lock = lockFile.openSync(mode: FileMode.append);
-  lock.lockSync(FileLock.exclusive);
+  lock.lockSync(FileLock.blockingExclusive);
   try {
     for (final patch in patches) {
       final stem = p.basenameWithoutExtension(patch);

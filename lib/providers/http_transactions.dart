@@ -61,26 +61,23 @@ class HttpTransactionsState {
 }
 
 class HttpTransactionsNotifier extends Notifier<HttpTransactionsState> {
+  HttpTransactionsNotifier({DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
   Future<void> _operationTail = Future<void>.value();
   Future<void>? _reloadOperation;
+  Timer? _expiryTimer;
 
   @override
   HttpTransactionsState build() {
+    ref.onDispose(() => _expiryTimer?.cancel());
     ref.listen(coreStatusProvider, (previous, next) {
       if (next == CoreStatus.connected) {
         unawaited(reload());
         return;
       }
-      state = state.copyWith(
-        loading: false,
-        busy: false,
-        status: HttpTransactionCaptureStatus(
-          maxEntries: state.configuredMaxEntries,
-          retentionSeconds: state.configuredRetentionSeconds,
-        ),
-        errorCode: 'core_disconnected',
-        revision: state.revision + 1,
-      );
+      handleCoreDisconnected();
     });
     return const HttpTransactionsState();
   }
@@ -150,12 +147,13 @@ class HttpTransactionsNotifier extends Notifier<HttpTransactionsState> {
         state = state.copyWith(
           loading: false,
           status: snapshot.status,
-          transactions: snapshot.transactions,
+          transactions: _mergeSnapshot(snapshot.status, snapshot.transactions),
           configuredMaxEntries: snapshot.status.maxEntries,
           configuredRetentionSeconds: snapshot.status.retentionSeconds,
           errorCode: '',
           revision: state.revision + 1,
         );
+        _scheduleExpiry();
       } catch (error, stackTrace) {
         commonPrint.log(
           'HTTP transaction snapshot reload failed: '
@@ -215,6 +213,7 @@ class HttpTransactionsNotifier extends Notifier<HttpTransactionsState> {
           errorCode: '',
           revision: state.revision + 1,
         );
+        _scheduleExpiry();
       } catch (error) {
         if (ref.mounted) {
           state = state.copyWith(
@@ -252,9 +251,11 @@ class HttpTransactionsNotifier extends Notifier<HttpTransactionsState> {
         state = state.copyWith(
           busy: false,
           status: status,
+          transactions: _retainedTransactions(state.transactions, status),
           errorCode: '',
           revision: state.revision + 1,
         );
+        _scheduleExpiry();
       } catch (error) {
         if (ref.mounted) {
           state = state.copyWith(
@@ -286,10 +287,11 @@ class HttpTransactionsNotifier extends Notifier<HttpTransactionsState> {
         state = state.copyWith(
           busy: false,
           status: status,
-          transactions: const [],
+          transactions: _mergeSnapshot(status, const []),
           errorCode: '',
           revision: state.revision + 1,
         );
+        _scheduleExpiry();
       } catch (error) {
         if (ref.mounted) {
           state = state.copyWith(
@@ -307,7 +309,14 @@ class HttpTransactionsNotifier extends Notifier<HttpTransactionsState> {
     if (!ref.mounted ||
         !transaction.valid ||
         !state.enabled ||
-        transaction.sessionId != state.status.sessionId) {
+        transaction.sessionId != state.status.sessionId ||
+        transaction.revision <= state.status.revision) {
+      return;
+    }
+    final cutoff = _now().subtract(
+      Duration(seconds: state.status.retentionSeconds),
+    );
+    if (!transaction.updatedAt.isAfter(cutoff)) {
       return;
     }
     final current = state.transactions;
@@ -315,20 +324,82 @@ class HttpTransactionsNotifier extends Notifier<HttpTransactionsState> {
     if (index >= 0 && current[index].revision >= transaction.revision) {
       return;
     }
-    final updated = <HttpTransaction>[transaction];
-    for (final item in current) {
-      if (item.id != transaction.id) {
-        updated.add(item);
-      }
-      if (updated.length >= state.status.maxEntries) {
-        break;
-      }
-    }
     state = state.copyWith(
-      transactions: List.unmodifiable(updated),
+      transactions: _retainedTransactions([
+        transaction,
+        ...current,
+      ], state.status),
       errorCode: '',
       revision: state.revision + 1,
     );
+    _scheduleExpiry();
+  }
+
+  List<HttpTransaction> _mergeSnapshot(
+    HttpTransactionCaptureStatus status,
+    Iterable<HttpTransaction> transactions,
+  ) {
+    return _retainedTransactions([
+      ...transactions.where((item) => item.sessionId == status.sessionId),
+      if (state.status.sessionId == status.sessionId)
+        ...state.transactions.where((item) => item.revision > status.revision),
+    ], status);
+  }
+
+  List<HttpTransaction> _retainedTransactions(
+    Iterable<HttpTransaction> transactions,
+    HttpTransactionCaptureStatus status,
+  ) {
+    final cutoff = _now().subtract(Duration(seconds: status.retentionSeconds));
+    final latest = <String, HttpTransaction>{};
+    for (final transaction in transactions) {
+      if (!transaction.valid || !transaction.updatedAt.isAfter(cutoff)) {
+        continue;
+      }
+      final current = latest[transaction.id];
+      if (current == null || current.revision < transaction.revision) {
+        latest[transaction.id] = transaction;
+      }
+    }
+    final retained = latest.values.toList()
+      ..sort((a, b) => b.revision.compareTo(a.revision));
+    return List.unmodifiable(retained.take(status.maxEntries));
+  }
+
+  void _scheduleExpiry() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    if (state.transactions.isEmpty) {
+      return;
+    }
+    var earliest = state.transactions.first.updatedAt;
+    for (final transaction in state.transactions.skip(1)) {
+      if (transaction.updatedAt.isBefore(earliest)) {
+        earliest = transaction.updatedAt;
+      }
+    }
+    final expiresAt = earliest.add(
+      Duration(seconds: state.status.retentionSeconds),
+    );
+    final milliseconds =
+        ((expiresAt.difference(_now()).inMicroseconds + 999) ~/ 1000).clamp(
+          0,
+          httpTransactionMaximumRetentionSeconds * 1000,
+        );
+    _expiryTimer = Timer(Duration(milliseconds: milliseconds), () {
+      _expiryTimer = null;
+      if (!ref.mounted) {
+        return;
+      }
+      final retained = _retainedTransactions(state.transactions, state.status);
+      if (retained.length != state.transactions.length) {
+        state = state.copyWith(
+          transactions: retained,
+          revision: state.revision + 1,
+        );
+      }
+      _scheduleExpiry();
+    });
   }
 
   void handleCoreDisconnected() {
@@ -345,6 +416,7 @@ class HttpTransactionsNotifier extends Notifier<HttpTransactionsState> {
       errorCode: 'core_disconnected',
       revision: state.revision + 1,
     );
+    _scheduleExpiry();
   }
 
   void _requireConnected() {

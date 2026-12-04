@@ -292,8 +292,9 @@ class TlsInspectionPolicy {
             )
           : '',
       manuallyTrustedAt: supportedFormat
-          ? DateTime.tryParse(json['manuallyTrustedAt']?.toString() ?? '')
-                ?.toUtc()
+          ? DateTime.tryParse(
+              json['manuallyTrustedAt']?.toString() ?? '',
+            )?.toUtc()
           : null,
       updatedAt: updatedAt?.toUtc(),
     );

@@ -3,14 +3,12 @@ import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 typedef DnsDiagnosticQueryReader =
     Future<CoreDnsQueryResult> Function({
@@ -153,16 +151,17 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
     final content = const JsonEncoder.withIndent('  ').convert(result.toJson());
     await Clipboard.setData(ClipboardData(text: content));
     if (mounted) {
-      context.showNotifier(
+      dialogs.showBanner(
         context.appLocalizations.copySuccess,
-        level: MessageLevel.success,
+        level: BannerLevel.success,
       );
     }
   }
 
   Widget _buildQueryCard(BuildContext context) {
     final l = context.appLocalizations;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -177,47 +176,30 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
               textInputAction: TextInputAction.search,
               autocorrect: false,
               decoration: InputDecoration(
-                labelText: l.dnsQueryName,
+                hintText: l.dnsQueryName,
                 prefixIcon: const GlyphIcon(AppGlyphs.dns),
               ),
               onSubmitted: (_) => unawaited(_runQuery()),
             ),
             const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final compact = constraints.maxWidth < 620;
-                final typeMenu = DropdownMenu<DnsDiagnosticQueryType>(
+            WidthBuilder(
+              builder: (context, width) {
+                final compact = width < 620;
+                final typeMenu = ListItem<DnsDiagnosticQueryType>.options(
                   key: const ValueKey('dns-diagnostics-type'),
-                  initialSelection: _queryType,
-                  expandedInsets: EdgeInsets.zero,
-                  label: Text(l.dnsRecordType),
-                  dropdownMenuEntries: [
-                    for (final type in DnsDiagnosticQueryType.values)
-                      DropdownMenuEntry(value: type, label: type.wireName),
-                  ],
-                  onSelected: (value) {
-                    if (value != null) {
-                      setState(() => _queryType = value);
-                    }
-                  },
+                  title: Text(l.dnsRecordType),
+                  options: DnsDiagnosticQueryType.values,
+                  value: _queryType,
+                  textBuilder: (type) => type.wireName,
+                  onChanged: (value) => setState(() => _queryType = value),
                 );
-                final resolverMenu = DropdownMenu<DnsDiagnosticResolver>(
+                final resolverMenu = ListItem<DnsDiagnosticResolver>.options(
                   key: const ValueKey('dns-diagnostics-resolver'),
-                  initialSelection: _resolver,
-                  expandedInsets: EdgeInsets.zero,
-                  label: Text(l.dnsResolver),
-                  dropdownMenuEntries: [
-                    for (final resolver in DnsDiagnosticResolver.values)
-                      DropdownMenuEntry(
-                        value: resolver,
-                        label: _resolverLabel(context, resolver),
-                      ),
-                  ],
-                  onSelected: (value) {
-                    if (value != null) {
-                      setState(() => _resolver = value);
-                    }
-                  },
+                  title: Text(l.dnsResolver),
+                  options: DnsDiagnosticResolver.values,
+                  value: _resolver,
+                  textBuilder: (resolver) => _resolverLabel(context, resolver),
+                  onChanged: (value) => setState(() => _resolver = value),
                 );
                 if (compact) {
                   return Column(
@@ -246,7 +228,7 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
                 key: const ValueKey('dns-diagnostics-run'),
                 onPressed: _loading ? null : () => unawaited(_runQuery()),
                 icon: _loading
-                    ? const CommonCircleLoading(size: 18)
+                    ? const ActivityIndicator(size: 18)
                     : const GlyphIcon(AppGlyphs.search, size: 18, fill: 1),
                 label: Text(l.dnsRunQuery),
               ),
@@ -266,7 +248,8 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
       if (result.authenticatedData) 'AD',
       if (result.checkingDisabled) 'CD',
     ];
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -297,32 +280,20 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                Chip(
-                  avatar: GlyphIcon(
-                    result.status == 'NOERROR'
-                        ? AppGlyphs.checkCircle
-                        : AppGlyphs.error,
-                    size: 18,
-                  ),
-                  label: Text('${result.status} (${result.rcode})'),
+                TonalChip(
+                  label: '${result.status} (${result.rcode})',
+                  color: result.status == 'NOERROR'
+                      ? context.colorScheme.successContainer
+                      : context.colorScheme.errorContainer,
+                  foregroundColor: result.status == 'NOERROR'
+                      ? context.colorScheme.onSuccessContainer
+                      : context.colorScheme.onErrorContainer,
                 ),
-                Chip(
-                  avatar: const GlyphIcon(AppGlyphs.dns, size: 18),
-                  label: Text(_resolverLabel(context, result.resolver)),
-                ),
-                Chip(
-                  avatar: const GlyphIcon(AppGlyphs.clock, size: 18),
-                  label: Text('${result.durationMs} ms'),
-                ),
-                Chip(
-                  avatar: const GlyphIcon(AppGlyphs.listAdd, size: 18),
-                  label: Text('${result.recordCount}'),
-                ),
+                Chip(label: _resolverLabel(context, result.resolver)),
+                Chip(label: '${result.durationMs} ms'),
+                Chip(label: '${result.recordCount}'),
                 if (flags.isNotEmpty)
-                  Chip(
-                    avatar: const GlyphIcon(AppGlyphs.info, size: 18),
-                    label: Text('${l.dnsResponseFlags}: ${flags.join(' ')}'),
-                  ),
+                  Chip(label: '${l.dnsResponseFlags}: ${flags.join(' ')}'),
               ],
             ),
             if (result.requestedResolver != result.resolver) ...[
@@ -344,7 +315,8 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
     if (result.warnings.isEmpty) {
       return const SizedBox.shrink();
     }
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -360,7 +332,7 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
                     GlyphIcon(
                       AppGlyphs.warning,
                       size: 20,
-                      color: context.colorScheme.tertiary,
+                      color: context.colorScheme.warning,
                     ),
                     const SizedBox(width: 8),
                     Expanded(child: Text(_warningLabel(context, warning))),
@@ -391,23 +363,18 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
             style: AppTextStyle.subheadline.of(context, emphasized: true),
           ),
         ),
-        CommonCard(
+        Card(
+          inert: true,
           radius: AppCorner.lg,
           child: Column(
             children: [
               for (var index = 0; index < records.length; index++) ...[
-                ListTile(
-                  leading: CircleAvatar(
-                    radius: 20,
-                    child: Text(
-                      records[index].type,
-                      style: AppTextStyle.caption2.of(context),
-                    ),
-                  ),
+                ListRow(
+                  leading: MetaChip(label: records[index].type),
                   title: SelectableText(records[index].name),
                   subtitle: SelectableText(records[index].data),
                   trailing: Text('TTL ${records[index].ttl}'),
-                  contentPadding: const EdgeInsets.symmetric(
+                  padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 4,
                   ),
@@ -423,7 +390,8 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
 
   Widget _buildError(BuildContext context, Object error) {
     final l = context.appLocalizations;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       isError: true,
       child: Padding(
@@ -493,7 +461,7 @@ class _DnsDiagnosticsViewState extends ConsumerState<DnsDiagnosticsView> {
 
   @override
   Widget build(BuildContext context) {
-    return CommonScaffold(
+    return Scaffold(
       title: context.appLocalizations.dnsDiagnostics,
       body: LayoutBuilder(
         builder: (context, constraints) {

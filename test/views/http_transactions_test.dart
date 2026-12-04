@@ -4,10 +4,12 @@ import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/http_transactions.dart';
 import 'package:fl_clash/views/http_transactions.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 import '../helpers/test_app.dart';
 
@@ -17,18 +19,21 @@ HttpTransactionCaptureStatus _status({
   bool enabled = false,
   String sessionId = '',
   int entryCount = 0,
+  int maxEntries = 500,
 }) {
   return HttpTransactionCaptureStatus(
     enabled: enabled,
     sessionId: sessionId,
     entryCount: entryCount,
-    maxEntries: 500,
+    maxEntries: maxEntries,
     retentionSeconds: 900,
   );
 }
 
 HttpTransaction _transaction({
   String id = 'transaction-a',
+  String sessionId = 'session-a',
+  int revision = 2,
   String host = 'api.example.com',
   String path = '/v1/items',
   int? statusCode = 204,
@@ -37,8 +42,8 @@ HttpTransaction _transaction({
   return HttpTransaction.fromJson({
     'id': id,
     'connectionId': id,
-    'sessionId': 'session-a',
-    'revision': 2,
+    'sessionId': sessionId,
+    'revision': revision,
     'startedAt': now.toIso8601String(),
     'observedAt': now.toIso8601String(),
     'updatedAt': now.add(const Duration(milliseconds: 20)).toIso8601String(),
@@ -105,10 +110,15 @@ Future<void> _pump(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     TestApp(
-      locale: const Locale('zh', 'CN'),
+      locale: const Locale('zh'),
       overrides: [
         coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        httpTransactionsProvider.overrideWith(
+          () => HttpTransactionsNotifier(
+            now: () => DateTime.utc(2026, 10, 27, 8, 0, 1),
+          ),
+        ),
       ],
       child: child,
     ),
@@ -231,5 +241,110 @@ void main() {
     expect(find.textContaining('未保存请求体和响应体'), findsOneWidget);
     expect(find.textContaining('不解密 TLS 应用数据'), findsOneWidget);
     expect(find.textContaining('secret=never-shown'), findsNothing);
+  });
+
+  testWidgets(
+    'pending details follow responses and retain them after eviction',
+    (tester) async {
+      final core = _MockCore();
+      final pending = _transaction(revision: 1, statusCode: null);
+      when(() => core.getHttpTransactions()).thenAnswer(
+        (_) async => HttpTransactionSnapshot(
+          status: _status(
+            enabled: true,
+            sessionId: pending.sessionId,
+            entryCount: 1,
+            maxEntries: 100,
+          ),
+          transactions: [pending],
+        ),
+      );
+      await _pump(tester, core: core, size: const Size(430, 5000));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HttpTransactionsView)),
+      );
+      final notifier = container.read(httpTransactionsProvider.notifier);
+
+      await tester.tap(find.text(pending.requestUrl));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HttpTransactionDetailView), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('响应元数据'), findsNothing);
+
+      notifier.applyEvent(_transaction());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pending'), findsNothing);
+      expect(find.text('204'), findsWidgets);
+      expect(find.text('响应元数据'), findsOneWidget);
+      expect(find.text('cache-control'), findsOneWidget);
+
+      for (var index = 0; index < 100; index++) {
+        notifier.applyEvent(_transaction(id: 'new-$index'));
+      }
+      expect(
+        container
+            .read(httpTransactionsProvider)
+            .transactions
+            .where((item) => item.id == pending.id),
+        isEmpty,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pending'), findsNothing);
+      expect(find.text('204'), findsWidgets);
+      expect(find.text('响应元数据'), findsOneWidget);
+      expect(find.text('cache-control'), findsOneWidget);
+    },
+  );
+
+  testWidgets('details do not follow the same id in another capture session', (
+    tester,
+  ) async {
+    final core = _MockCore();
+    final transaction = _transaction();
+    when(() => core.getHttpTransactions()).thenAnswer(
+      (_) async => HttpTransactionSnapshot(
+        status: _status(
+          enabled: true,
+          sessionId: transaction.sessionId,
+          entryCount: 1,
+        ),
+        transactions: [transaction],
+      ),
+    );
+    when(() => core.configureHttpTransactionCapture(any())).thenAnswer((
+      invocation,
+    ) async {
+      final config =
+          invocation.positionalArguments.single as HttpTransactionCaptureConfig;
+      return _status(enabled: true, sessionId: config.sessionId);
+    });
+    await _pump(tester, core: core, size: const Size(430, 5000));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HttpTransactionsView)),
+    );
+    final notifier = container.read(httpTransactionsProvider.notifier);
+
+    await tester.tap(find.text(transaction.requestUrl));
+    await tester.pumpAndSettle();
+    await notifier.start();
+    final sessionId = container.read(httpTransactionsProvider).status.sessionId;
+    expect(sessionId, isNot(transaction.sessionId));
+    notifier.applyEvent(
+      _transaction(
+        sessionId: sessionId,
+        revision: 3,
+        host: 'another.example.net',
+        statusCode: 503,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(transaction.requestUrl), findsOneWidget);
+    expect(find.text('204'), findsWidgets);
+    expect(find.text('503'), findsNothing);
+    expect(find.textContaining('another.example.net'), findsNothing);
   });
 }

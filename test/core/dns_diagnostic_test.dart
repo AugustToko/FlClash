@@ -3,6 +3,7 @@ import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/dns_diagnostic.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
+import 'package:fl_clash/core/spill.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _DnsDiagnosticCoreHandler extends CoreHandlerInterface {
@@ -26,10 +27,11 @@ class _DnsDiagnosticCoreHandler extends CoreHandlerInterface {
   Future<CoreLifecycleResult> close() => start();
 
   @override
-  Future<T?> invokeMethod<T>({
+  Future<Object?> invokeMethod({
     required CoreMethod method,
     Object? arguments,
     Duration? timeout,
+    CoreResultModel? model,
   }) async {
     invokedMethod = method;
     invokedArguments = arguments;
@@ -38,44 +40,43 @@ class _DnsDiagnosticCoreHandler extends CoreHandlerInterface {
       throw StateError('unexpected method: $method');
     }
     return <String, Object?>{
-          'input': 'api.example.com',
+      'input': 'api.example.com',
+      'name': 'api.example.com',
+      'questionName': 'api.example.com',
+      'queryType': 'A',
+      'requestedResolver': 'default',
+      'resolver': 'system',
+      'durationMs': 42,
+      'rcode': 0,
+      'status': 'NOERROR',
+      'authoritative': false,
+      'truncated': false,
+      'recursionAvailable': true,
+      'authenticatedData': false,
+      'checkingDisabled': false,
+      'complete': true,
+      'answers': [
+        {
+          'section': 'answer',
           'name': 'api.example.com',
-          'questionName': 'api.example.com',
-          'queryType': 'A',
-          'requestedResolver': 'default',
-          'resolver': 'system',
-          'durationMs': 42,
-          'rcode': 0,
-          'status': 'NOERROR',
-          'authoritative': false,
-          'truncated': false,
-          'recursionAvailable': true,
-          'authenticatedData': false,
-          'checkingDisabled': false,
-          'complete': true,
-          'answers': [
-            {
-              'section': 'answer',
-              'name': 'api.example.com',
-              'type': 'CNAME',
-              'class': 'IN',
-              'ttl': 120,
-              'data': 'edge.example.net',
-            },
-            {
-              'section': 'answer',
-              'name': 'edge.example.net',
-              'type': 'A',
-              'class': 'IN',
-              'ttl': 60,
-              'data': '1.1.1.1',
-            },
-          ],
-          'authority': <Object?>[],
-          'additional': <Object?>[],
-          'warnings': ['default-resolver-unavailable'],
-        }
-        as T;
+          'type': 'CNAME',
+          'class': 'IN',
+          'ttl': 120,
+          'data': 'edge.example.net',
+        },
+        {
+          'section': 'answer',
+          'name': 'edge.example.net',
+          'type': 'A',
+          'class': 'IN',
+          'ttl': 60,
+          'data': '1.1.1.1',
+        },
+      ],
+      'authority': <Object?>[],
+      'additional': <Object?>[],
+      'warnings': ['default-resolver-unavailable'],
+    };
   }
 }
 
@@ -181,7 +182,7 @@ void main() {
       },
     );
 
-    expect(call.toJson()['method'], 'queryDns');
+    expect(call.toJson()['method'], 'dns.query');
     expect(CoreMethodCall.fromJson(call.toJson()).method, CoreMethod.queryDns);
   });
 }
