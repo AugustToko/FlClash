@@ -5,14 +5,17 @@ import 'package:flutter/widgets.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 
-/// A rule as a profile writes it, type and payload on one line.
+import 'tracker_texts.dart';
+
+/// A condition as reported by the Core, with type and payload on one line.
 String trackerRuleLine(AppLocalizations appLocalizations, TrackerInfo info) {
+  if (info.ruleMatch case final match?) {
+    return ruleConditionText(match.type, match.payload);
+  }
   if (info.rule.isEmpty) {
     return trackerRuleText(appLocalizations, info);
   }
-  return info.rulePayload.isEmpty
-      ? info.rule
-      : '${info.rule},${info.rulePayload}';
+  return ruleConditionText(info.rule, info.rulePayload);
 }
 
 enum RailMark { step, end, error }

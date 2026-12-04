@@ -182,6 +182,7 @@ _TrackerInfo _$TrackerInfoFromJson(Map<String, dynamic> json) => _TrackerInfo(
       ? null
       : ConnectionTiming.fromJson(json['timing'] as Map<String, dynamic>),
   ruleIndex: (json['ruleIndex'] as num?)?.toInt(),
+  ruleMatch: _readRuleMatch(json['ruleMatch']),
   dnsQueries:
       (json['dnsQueries'] as List<dynamic>?)
           ?.map((e) => (e as num).toInt())
@@ -208,6 +209,7 @@ Map<String, dynamic> _$TrackerInfoToJson(_TrackerInfo instance) =>
       'failure': instance.failure,
       'timing': instance.timing,
       'ruleIndex': instance.ruleIndex,
+      'ruleMatch': _writeRuleMatch(instance.ruleMatch),
       'dnsQueries': instance.dnsQueries,
       'end': instance.end,
     };

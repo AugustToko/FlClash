@@ -623,6 +623,29 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String connectionMatchedMainRule(int number) {
+    return '命中时主规则表第 $number 条';
+  }
+
+  @override
+  String connectionMatchedNamedRule(String table, int number) {
+    return '命中时规则表 $table 第 $number 条';
+  }
+
+  @override
+  String get connectionMatchedRuleSetEntry => '规则集命中条目';
+
+  @override
+  String connectionMatchedProfileLine(int line) {
+    return '命中时原始配置第 $line 行';
+  }
+
+  @override
+  String connectionMatchedProfileFileLine(String file, int line) {
+    return '$file · 命中时第 $line 行';
+  }
+
+  @override
   String get handshake => '握手';
 
   @override

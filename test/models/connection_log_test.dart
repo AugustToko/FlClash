@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:fl_clash/enum/enum.dart';
@@ -61,6 +62,59 @@ void main() {
     expect(closed.closedAt, closedAt);
     expect(closed.downloadSpeed, isNull);
     expect(log.activeCount, 2);
+  });
+
+  test('captured rule survives a snapshot arriving before its opening event, '
+      'later partial listings, and close', () {
+    const match = (
+      index: 2,
+      table: 'work',
+      type: 'RuleSet',
+      payload: 'company',
+      target: 'Office',
+      profileLine: 24,
+      profileId: 42,
+      entry: (type: 'DomainSuffix', payload: 'example.com'),
+    );
+    final partial = _connection('a');
+    final opened = partial.copyWith(ruleMatch: match, dnsQueries: [2]);
+    final wire = jsonDecode(jsonEncode(opened)) as Map<String, Object?>;
+    final restored = trackerInfosOf({
+      'connections': [wire],
+    }).single;
+    expect(restored.ruleMatch, match);
+
+    var log = ConnectionLog(10).sync([partial], _t0).open([restored]);
+    expect(log['a']!.dnsQueries, [2]);
+    expect(log['a']!.ruleMatch, match);
+    log = log.sync([partial.copyWith(downloadSpeed: 12)], _t0);
+    expect(log['a']!.downloadSpeed, 12);
+    log = log.close(['a'], _t0);
+    expect(log['a']!.ruleMatch, match);
+
+    final fields = wire['ruleMatch'] as Map;
+    for (final invalid in [
+      {'index': -1},
+      {'index': 2.5},
+      {'table': null},
+      {'target': ''},
+    ]) {
+      expect(
+        TrackerInfo.fromJson({
+          ...wire,
+          'ruleMatch': {...fields, ...invalid},
+        }).ruleMatch,
+        isNull,
+      );
+    }
+    final malformedExtras = TrackerInfo.fromJson({
+      ...wire,
+      'ruleMatch': {...fields, 'entry': 'unknown', 'profileLine': 0},
+    }).ruleMatch!;
+    expect(malformedExtras.index, 2);
+    expect(malformedExtras.entry, isNull);
+    expect(malformedExtras.profileLine, isNull);
+    expect(malformedExtras.profileId, isNull);
   });
 
   test('a change that changes nothing keeps the revision', () {

@@ -8,6 +8,26 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
+String matchedRulePosition(AppLocalizations l, ConnectionRuleMatch match) =>
+    match.table.isEmpty
+    ? l.connectionMatchedMainRule(match.index + 1)
+    : l.connectionMatchedNamedRule(match.table, match.index + 1);
+
+String? matchedProfileLocation(
+  AppLocalizations l,
+  ConnectionRuleMatch? match,
+) => switch ((match?.profileLine, match?.profileId)) {
+  (final line?, final id?) => l.connectionMatchedProfileFileLine(
+    '$id.yaml',
+    line,
+  ),
+  (final line?, null) => l.connectionMatchedProfileLine(line),
+  _ => null,
+};
+
+String ruleConditionText(String type, String payload) =>
+    payload.isEmpty ? type : '$type,$payload';
+
 String trackerDurationText(Duration duration) {
   final seconds = duration.inSeconds;
   if (seconds < 60) {
@@ -197,6 +217,7 @@ String trackerSummaryText(
       trackerInfo,
       trackerLifetimeText(trackerInfo, DateTime.now()),
     ),
+    ?matchedProfileLocation(appLocalizations, trackerInfo.ruleMatch),
     for (final (label, value) in [
       (
         appLocalizations.source,
@@ -207,7 +228,18 @@ String trackerSummaryText(
         trackerEndpointText(metadata.destinationIP, metadata.destinationPort),
       ),
       (appLocalizations.processPath, metadata.processPath),
-      (appLocalizations.rule, trackerInfo.ruleText),
+      if (trackerInfo.ruleMatch case final match?) ...[
+        (
+          matchedRulePosition(appLocalizations, match),
+          '${ruleConditionText(match.type, match.payload)} → ${match.target}',
+        ),
+        if (match.entry case final entry?)
+          (
+            appLocalizations.connectionMatchedRuleSetEntry,
+            ruleConditionText(entry.type, entry.payload),
+          ),
+      ] else
+        (appLocalizations.rule, trackerInfo.ruleText),
       (
         appLocalizations.connectionPath,
         trackerInfo.chains.reversed.join(' → '),

@@ -105,6 +105,7 @@ List<TimelineEvent> trackerTimelineEvents(
   VoidCallback? onOpenRequests,
 }) {
   final metadata = trackerInfo.metadata;
+  final match = trackerInfo.ruleMatch;
   final timing = trackerInfo.timing;
   final failure = trackerInfo.failure;
   final end = trackerInfo.end;
@@ -177,12 +178,22 @@ List<TimelineEvent> trackerTimelineEvents(
       kind: appLocalizations.rule,
       title: trackerRuleLine(appLocalizations, trackerInfo),
       notes: notes([
-        if (ruleIndex != null)
+        if (match != null)
+          matchedRulePosition(appLocalizations, match)
+        else if (ruleIndex != null)
           appLocalizations.connectionRuleIndex(ruleIndex + 1),
-        if (chains.lastOrNull case final target?) '→ $target',
+        if ((match?.target ?? chains.lastOrNull) case final target?)
+          '→ $target',
+        matchedProfileLocation(appLocalizations, match),
       ]),
       at: at(timing?.routed),
     ),
+    if (match?.entry case final entry?)
+      TimelineEvent(
+        kind: appLocalizations.connectionMatchedRuleSetEntry,
+        title: ruleConditionText(entry.type, entry.payload),
+        at: at(timing?.routed),
+      ),
     if (chains.length > 1)
       TimelineEvent(
         kind: appLocalizations.proxyNode,
@@ -301,7 +312,7 @@ class TrackerTimeline extends ConsumerWidget {
       dnsQueries: dnsQueries,
       pickedBy: pickedBy,
       delay: delay != null && delay > 0 ? delay : null,
-      ruleIndex: trackerInfo.ruleIndex == null
+      ruleIndex: trackerInfo.ruleMatch != null || trackerInfo.ruleIndex == null
           ? null
           : _standingRuleIndex(
               trackerInfo,

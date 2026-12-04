@@ -160,6 +160,72 @@ abstract class ConnectionEnd with _$ConnectionEnd {
       _$ConnectionEndFromJson(json);
 }
 
+/// The selected rule's zero-based position in its effective table at routing
+/// time. An empty table names the main list. An original profile line, when
+/// known, is one-based. The optional entry was matched inside a rule set.
+typedef ConnectionRuleMatch = ({
+  int index,
+  String table,
+  String type,
+  String payload,
+  String target,
+  int? profileLine,
+  int? profileId,
+  ({String type, String payload})? entry,
+});
+
+ConnectionRuleMatch? _readRuleMatch(Object? value) {
+  if (value case {
+    'index': final int index,
+    'table': final String table,
+    'type': final String type,
+    'payload': final String payload,
+    'target': final String target,
+  } when index >= 0 && type.isNotEmpty && target.isNotEmpty) {
+    final map = value as Map;
+    final entry = switch (map['entry']) {
+      {'type': String kind, 'payload': String text} when kind.isNotEmpty => (
+        type: kind,
+        payload: text,
+      ),
+      _ => null,
+    };
+    final profileLine = switch (map['profileLine']) {
+      int line when line > 0 => line,
+      _ => null,
+    };
+    return (
+      index: index,
+      table: table,
+      type: type,
+      payload: payload,
+      target: target,
+      profileLine: profileLine,
+      profileId: switch (map['profileId']) {
+        int id when id > 0 && profileLine != null => id,
+        _ => null,
+      },
+      entry: entry,
+    );
+  }
+  return null;
+}
+
+Map<String, Object?>? _writeRuleMatch(ConnectionRuleMatch? match) =>
+    match == null
+    ? null
+    : {
+        'index': match.index,
+        'table': match.table,
+        'type': match.type,
+        'payload': match.payload,
+        'target': match.target,
+        'profileLine': ?match.profileLine,
+        'profileId': ?match.profileId,
+        if (match.entry case final entry?)
+          'entry': {'type': entry.type, 'payload': entry.payload},
+      };
+
 /// A connection whose dial failed carries [failure] and arrives closed.
 @freezed
 abstract class TrackerInfo with _$TrackerInfo {
@@ -179,6 +245,8 @@ abstract class TrackerInfo with _$TrackerInfo {
     ConnectionTiming? timing,
 
     int? ruleIndex,
+    @JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch)
+    ConnectionRuleMatch? ruleMatch,
 
     /// [DnsQuery.id]s of the queries that gave its address.
     @Default([]) List<int> dnsQueries,
@@ -251,6 +319,11 @@ extension TrackerInfoExt on TrackerInfo {
     metadata.specialRules,
     rule,
     rulePayload,
+    if (ruleMatch case final match?) ...[
+      match.table,
+      match.target,
+      if (match.entry case final entry?) ...[entry.type, entry.payload],
+    ],
     if (rule.isEmpty) trackerRuleText(currentAppLocalizations, this),
     ...chains,
   ];

@@ -661,6 +661,30 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String connectionMatchedMainRule(int number) {
+    return 'Regla principal n.º $number al coincidir';
+  }
+
+  @override
+  String connectionMatchedNamedRule(String table, int number) {
+    return '$table · regla n.º $number al coincidir';
+  }
+
+  @override
+  String get connectionMatchedRuleSetEntry =>
+      'Entrada coincidente del conjunto de reglas';
+
+  @override
+  String connectionMatchedProfileLine(int line) {
+    return 'Perfil original al coincidir · línea $line';
+  }
+
+  @override
+  String connectionMatchedProfileFileLine(String file, int line) {
+    return '$file · línea $line al coincidir';
+  }
+
+  @override
   String get handshake => 'Negociación';
 
   @override

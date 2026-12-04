@@ -650,6 +650,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String connectionMatchedMainRule(int number) {
+    return 'Main rule #$number at match time';
+  }
+
+  @override
+  String connectionMatchedNamedRule(String table, int number) {
+    return '$table · rule #$number at match time';
+  }
+
+  @override
+  String get connectionMatchedRuleSetEntry => 'Matched rule-set entry';
+
+  @override
+  String connectionMatchedProfileLine(int line) {
+    return 'Original profile at match time · line $line';
+  }
+
+  @override
+  String connectionMatchedProfileFileLine(String file, int line) {
+    return '$file · line $line at match time';
+  }
+
+  @override
   String get handshake => 'Handshake';
 
   @override

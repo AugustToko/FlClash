@@ -194,6 +194,70 @@ func TestLoadConfigWithBasePutsTheAddedRulesFirstAndTheOverlayOverTheRest(t *tes
 	if len(cfg.SubRules["sub"]) != 1 {
 		t.Errorf("sub-rules = %v, want the profile's", cfg.SubRules)
 	}
+	if line, id := cfg.Rules[1].(interface{ ProfileSource() (int, int64) }).ProfileSource(); line <= 0 || id != 0 {
+		t.Errorf("nonstandard filename produced source line %d, ID %d", line, id)
+	}
+}
+
+func TestSourceProfileIDOnlyAcceptsCanonicalProfileNames(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		want int64
+	}{
+		{"1.yaml", 1}, {"9223372036854775807.yaml", 9223372036854775807},
+		{"sensitive-name.yaml", 0}, {".yaml", 0}, {"0.yaml", 0}, {"01.yaml", 0},
+		{"+1.yaml", 0}, {"-1.yaml", 0}, {"12a.yaml", 0}, {"1.yml", 0}, {"1.YAML", 0},
+		{"9223372036854775808.yaml", 0},
+	} {
+		if got := sourceProfileID(filepath.Join("profiles", tt.name)); got != tt.want {
+			t.Errorf("sourceProfileID(%q) = %d, want %d", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestProfileRuleLinesFollowOriginalYamlThroughMerge(t *testing.T) {
+	const profile = `fallback: &rule MATCH,DIRECT
+tables: &tables
+  nested:
+    - MATCH,REJECT
+sub-rules:
+  <<: *tables
+rules:
+  - DOMAIN,duplicate.test,DIRECT
+  - *rule
+`
+	path := filepath.Join(t.TempDir(), "1700000000001.yaml")
+	if err := os.WriteFile(path, []byte(profile), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := loadConfigWithBase(
+		&SetupBase{Path: path, Overlay: `rules: ["DOMAIN,duplicate.test,DIRECT"]`},
+		filepath.Join(t.TempDir(), "config.yaml"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := func(rule constant.Rule) int {
+		reader, ok := rule.(interface{ ProfileSource() (int, int64) })
+		if !ok {
+			t.Fatal("rule has no profile source accessor")
+		}
+		line, id := reader.ProfileSource()
+		if (line == 0 && id != 0) || (line > 0 && id != 1700000000001) {
+			t.Errorf("line %d has unexpected profile ID %d", line, id)
+		}
+		return line
+	}
+	if got := []int{line(cfg.Rules[0]), line(cfg.Rules[1]), line(cfg.Rules[2])}; !reflect.DeepEqual(got, []int{0, 8, 9}) {
+		t.Errorf("profile lines after identical overlay rule = %v, want [0 8 9]", got)
+	}
+	rule := cfg.SubRules["nested"][0]
+	if got := line(rule); got != 4 {
+		t.Errorf("merged named table line = %d, want 4", got)
+	}
+	if matched, target := rule.Match(&constant.Metadata{}, constant.RuleMatchHelper{}); !matched || target != "REJECT" {
+		t.Errorf("named rule match = %t %q, want true REJECT", matched, target)
+	}
 }
 
 // The Android service and mihomo's controller reload config.yaml without the
@@ -220,6 +284,13 @@ func TestLoadConfigWithBaseWritesAConfigThatLoadsAlone(t *testing.T) {
 	}
 	if got, want := ruleStrings(reloaded), ruleStrings(cfg); !reflect.DeepEqual(got, want) {
 		t.Errorf("reloaded rules = %v, want %v", got, want)
+	}
+	for _, rule := range reloaded.Rules {
+		if source, ok := rule.(interface{ ProfileSource() (int, int64) }); ok {
+			if line, id := source.ProfileSource(); line != 0 || id != 0 {
+				t.Errorf("reloading generated config.yaml retained source line %d, ID %d", line, id)
+			}
+		}
 	}
 	if len(reloaded.Proxies) != len(cfg.Proxies) {
 		t.Errorf("reloaded %d proxies, want %d", len(reloaded.Proxies), len(cfg.Proxies))

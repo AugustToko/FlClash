@@ -207,6 +207,45 @@
   "connectionInfo": "Info",
   "decryption": "Decryption",
   "connectionRuleIndex": "#{number}",
+  "connectionMatchedMainRule": "Main rule #{number} at match time",
+  "@connectionMatchedMainRule": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "connectionMatchedNamedRule": "{table} · rule #{number} at match time",
+  "@connectionMatchedNamedRule": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "connectionMatchedRuleSetEntry": "Matched rule-set entry",
+  "connectionMatchedProfileLine": "Original profile at match time · line {line}",
+  "@connectionMatchedProfileLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "connectionMatchedProfileFileLine": "{file} · line {line} at match time",
+  "@connectionMatchedProfileFileLine": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "handshake": "Handshake",
   "now": "Now",
   "mitmCertificateRefused": "Certificate refused",

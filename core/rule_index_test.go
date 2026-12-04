@@ -10,7 +10,10 @@ import (
 
 	"github.com/metacubex/mihomo/adapter/outbound"
 	C "github.com/metacubex/mihomo/constant"
+	P "github.com/metacubex/mihomo/constant/provider"
 	"github.com/metacubex/mihomo/rules"
+	RP "github.com/metacubex/mihomo/rules/provider"
+	"github.com/metacubex/mihomo/rules/wrapper"
 	"github.com/metacubex/mihomo/tunnel"
 	"github.com/metacubex/mihomo/tunnel/statistic"
 )
@@ -191,5 +194,67 @@ func TestAListedConnectionOpenedAfterTheRulesWereSwappedElsewhereKeepsItsIndex(t
 
 	if got := indexValue(currentRuleTable.indexOf(opened, true)); got != 0 {
 		t.Errorf("listed after an external controller's reload: index %d, want 0", got)
+	}
+}
+
+func TestMatchRecordsTheWinningDuplicateAndClassicalEntryBeforeReload(t *testing.T) {
+	keepTunnel(t)
+	tunnel.SetMode(tunnel.Rule)
+	proxy := namedProxy("DIRECT")
+	tunnel.UpdateProxies(map[string]C.Proxy{"DIRECT": proxy}, nil)
+	RP.SetTunnel(tunnel.Tunnel)
+	makeRule := func() C.RuleWrapper {
+		rule, err := rules.ParseRule("RULE-SET", "sites", "DIRECT", nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return wrapper.NewRuleWrapper(rule)
+	}
+	skipped, winner := makeRule(), makeRule()
+	skipped.SetDisabled(true)
+	winner.(interface{ SetProfileSource(int, int64) }).SetProfileSource(19, 42)
+	sites := RP.NewInlineProvider("sites", P.Classical, []string{"DOMAIN,other.test", "DOMAIN-SUFFIX,example.org"}, rules.ParseRule)
+	tunnel.UpdateRules([]C.Rule{skipped, winner}, nil, map[string]P.RuleProvider{"sites": sites})
+
+	metadata := &C.Metadata{NetWork: C.TCP, Type: C.INNER, Host: "www.example.org", DstPort: 443}
+	if _, err := tunnel.ResolveRoute(metadata); err != nil {
+		t.Fatal(err)
+	}
+	expected := &C.MatchedRule{Index: 1, Table: "", Type: "RuleSet", Payload: "sites", Target: "DIRECT",
+		ProfileLine: 19, ProfileID: 42, Entry: &C.MatchedRuleEntry{Type: "DomainSuffix", Payload: "example.org"}}
+	if !reflect.DeepEqual(metadata.RuleMatch, expected) {
+		t.Fatalf("match = %+v, want %+v", metadata.RuleMatch, expected)
+	}
+
+	// The dial can finish after the profile and the provider have been replaced.
+	tunnel.UpdateRules(nil, nil, nil)
+	info := &statistic.TrackerInfo{Metadata: metadata, Rule: "RuleSet", RulePayload: "sites", Chain: C.Chain{"DIRECT"}}
+	listed := newConnectionSnapshot(&statistic.Snapshot{Connections: []*statistic.TrackerInfo{info}}).Connections[0]
+	failure := newFailedRequest(metadata, winner, proxy, io.EOF, time.Now())
+	if listed.RuleIndex != nil || failure.RuleIndex != nil {
+		t.Fatal("historical index appeared in the empty current table")
+	}
+	if !reflect.DeepEqual(listed.RuleMatch, expected) || !reflect.DeepEqual(failure.RuleMatch, expected) {
+		t.Fatalf("snapshot or failure lost the original policy or provider entry: %+v, %+v", listed.RuleMatch, failure.RuleMatch)
+	}
+}
+
+func TestMatchIdentifiesTheTableActuallySelectedByMihomo(t *testing.T) {
+	keepTunnel(t)
+	tunnel.SetMode(tunnel.Rule)
+	tunnel.UpdateProxies(map[string]C.Proxy{"DIRECT": namedProxy("DIRECT")}, nil)
+	rule, err := rules.ParseRule("MATCH", "", "DIRECT", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tunnel.UpdateRules([]C.Rule{rule}, map[string][]C.Rule{"inbound": {rule}}, nil)
+	for requested, expected := range map[string]string{"inbound": "inbound", "unknown": ""} {
+		metadata := &C.Metadata{NetWork: C.TCP, Type: C.INNER, Host: "example.org", DstPort: 443, SpecialRules: requested}
+		if _, err := tunnel.ResolveRoute(metadata); err != nil {
+			t.Fatal(err)
+		}
+		if m := metadata.RuleMatch; m == nil || m.Table != expected || m.Index != 0 || m.Entry != nil {
+			t.Errorf("select %q: match %+v, want %q rule 0", requested, m, expected)
+		}
 	}
 }

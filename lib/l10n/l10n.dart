@@ -1314,6 +1314,36 @@ abstract class AppLocalizations {
   /// **'#{number}'**
   String connectionRuleIndex(Object number);
 
+  /// No description provided for @connectionMatchedMainRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Main rule #{number} at match time'**
+  String connectionMatchedMainRule(int number);
+
+  /// No description provided for @connectionMatchedNamedRule.
+  ///
+  /// In en, this message translates to:
+  /// **'{table} · rule #{number} at match time'**
+  String connectionMatchedNamedRule(String table, int number);
+
+  /// No description provided for @connectionMatchedRuleSetEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched rule-set entry'**
+  String get connectionMatchedRuleSetEntry;
+
+  /// No description provided for @connectionMatchedProfileLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Original profile at match time · line {line}'**
+  String connectionMatchedProfileLine(int line);
+
+  /// No description provided for @connectionMatchedProfileFileLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} · line {line} at match time'**
+  String connectionMatchedProfileFileLine(String file, int line);
+
   /// No description provided for @handshake.
   ///
   /// In en, this message translates to:
