@@ -33,6 +33,8 @@ abstract mixin class CoreEventListener {
 
   void onHttpTransaction(HttpTransaction transaction) {}
 
+  void onRequestsClosed(Set<String> ids) {}
+
   void onDns(DnsQuery dnsQuery) {}
 
   void onLoaded(String providerName) {}
@@ -69,13 +71,21 @@ class CoreEventManager {
               listener.onRequest(TrackerInfo.fromJson(event.data));
               break;
             case CoreEventType.requestTraffic:
+              final items = (event.data as List).cast<Map>();
               listener.onRequestTraffic({
-                for (final Map item in event.data)
+                for (final item in items)
                   item['id'] as String: (
                     upload: (item['upload'] as num).toInt(),
                     download: (item['download'] as num).toInt(),
                   ),
               });
+              final closed = {
+                for (final item in items)
+                  if (item['closed'] == true) item['id'] as String,
+              };
+              if (closed.isNotEmpty) {
+                listener.onRequestsClosed(closed);
+              }
               break;
             case CoreEventType.httpTransaction:
               listener.onHttpTransaction(

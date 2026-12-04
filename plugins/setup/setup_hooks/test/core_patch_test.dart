@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 import 'package:setup_hooks/src/core_patch.dart';
@@ -50,6 +51,30 @@ void main() {
     expect(source.readAsStringSync(), 'after\n');
     expect(inputs, [p.join(patches.path, '0001-sample.patch')]);
   });
+
+  test(
+    'standalone entry point applies patches without running build hooks',
+    () async {
+      final packageConfig = await Isolate.packageConfig;
+      final implementation = await Isolate.resolvePackageUri(
+        Uri.parse('package:setup_hooks/src/core_patch.dart'),
+      );
+      expect(packageConfig, isNotNull);
+      expect(implementation, isNotNull);
+      final script = File.fromUri(
+        implementation!.resolve('../../bin/apply_core_patches.dart'),
+      );
+      final result = await Process.run(Platform.resolvedExecutable, [
+        '--packages=${packageConfig!.toFilePath()}',
+        script.path,
+        root.path,
+      ]);
+
+      expect(result.exitCode, 0, reason: result.stderr as String);
+      expect(source.readAsStringSync(), 'after\n');
+      expect(applyCorePatches(rootDir: root.path), hasLength(1));
+    },
+  );
 
   test('is idempotent after the patch is already present', () {
     applyCorePatches(rootDir: root.path);

@@ -2,6 +2,7 @@ import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
+import 'package:fl_clash/core/spill.dart';
 import 'package:fl_clash/core/tls_inspection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,10 +52,11 @@ class _TlsInspectionCoreHandler extends CoreHandlerInterface {
   Future<CoreLifecycleResult> close() => start();
 
   @override
-  Future<T?> invokeMethod<T>({
+  Future<Object?> invokeMethod({
     required CoreMethod method,
     Object? arguments,
     Duration? timeout,
+    CoreResultModel? model,
   }) async {
     calls.add((method: method, arguments: arguments, timeout: timeout));
     final Object value = switch (method) {
@@ -69,7 +71,7 @@ class _TlsInspectionCoreHandler extends CoreHandlerInterface {
       },
       _ => throw StateError('unexpected method: $method'),
     };
-    return value as T;
+    return value;
   }
 }
 

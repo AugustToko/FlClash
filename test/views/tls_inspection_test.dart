@@ -10,7 +10,7 @@ import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/tls_inspection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 import '../helpers/test_app.dart';
 
@@ -65,7 +65,7 @@ Future<void> _pump(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     TestApp(
-      locale: const Locale('zh', 'CN'),
+      locale: const Locale('zh'),
       overrides: [
         coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
@@ -159,7 +159,7 @@ void main() {
       size: const Size(430, 3000),
     );
 
-    final toggle = tester.widget<CommonSwitch>(find.byType(CommonSwitch));
+    final toggle = tester.widget<Switch>(find.byType(Switch));
     expect(toggle.value, isTrue);
     expect(find.text('example.com'), findsOneWidget);
     expect(find.text('域名及所有子域名'), findsOneWidget);

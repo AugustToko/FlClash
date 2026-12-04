@@ -1,13 +1,18 @@
 package core
 
 import (
+	"fmt"
+	"net"
 	"net/netip"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
 	"github.com/metacubex/mihomo/common/atomic"
+	N "github.com/metacubex/mihomo/common/net"
 	"github.com/metacubex/mihomo/component/observer"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/tunnel/statistic"
@@ -226,6 +231,76 @@ func TestHTTPTransactionStoreRejectsStaleSessionsAndDisablesObserver(t *testing.
 		base,
 	); entry != nil {
 		t.Fatalf("disabled store accepted an entry: %#v", entry)
+	}
+}
+
+func TestHTTPTransactionConcurrentTransitionsKeepCaptureUsable(t *testing.T) {
+	previousProcs := runtime.GOMAXPROCS(2)
+	t.Cleanup(func() { runtime.GOMAXPROCS(previousProcs) })
+	store := newHTTPTransactionStore()
+	t.Cleanup(func() { store.disable() })
+
+	client, peer := net.Pipe()
+	conn := N.NewBufferedConn(client)
+	t.Cleanup(func() {
+		_ = conn.Close()
+		_ = peer.Close()
+	})
+	payload := []byte("GET /health?secret=omitted HTTP/1.1\r\nHost: api.example.com\r\n\r\n")
+	written := make(chan error, 1)
+	go func() {
+		_, err := peer.Write(payload)
+		written <- err
+	}()
+	if _, err := conn.Peek(len(payload)); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-written; err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Unix(1_800_000_000, 0)
+	for round := 0; round < 2000; round++ {
+		start := make(chan struct{})
+		var transitions sync.WaitGroup
+		for worker := 0; worker < 12; worker++ {
+			transitions.Add(1)
+			go func(worker int) {
+				defer transitions.Done()
+				<-start
+				if worker%3 == 0 {
+					store.disable()
+					return
+				}
+				_, err := store.configure(HTTPTransactionCaptureParams{
+					Enabled:   worker%3 == 1,
+					SessionID: fmt.Sprintf("%s-%d-%d", strings.Repeat("s", 100), round, worker),
+				}, now)
+				if err != nil {
+					t.Errorf("configure: %v", err)
+				}
+			}(worker)
+		}
+		close(start)
+		transitions.Wait()
+
+		status := store.snapshot(now).Status
+		session, prepared := observer.PrepareTCP(conn)
+		if prepared != status.Enabled {
+			t.Fatalf("round %d: capture enabled=%v, a new connection can be observed=%v", round, status.Enabled, prepared)
+		}
+		if !prepared {
+			continue
+		}
+		observation := observer.ObserveBufferedTCP(conn, session)
+		if observation == nil || observation.HTTP == nil {
+			t.Fatalf("round %d: enabled capture cannot observe the buffered request", round)
+		}
+		info := transactionTrackerInfo(uuid.Must(uuid.NewV4()), session, now, nil)
+		info.Observation = observation
+		if entry := store.ingest(info, now); entry == nil || entry.SessionID != status.SessionID {
+			t.Fatalf("round %d: reported session %q cannot retain its observed request %q", round, status.SessionID, session)
+		}
 	}
 }
 

@@ -3,14 +3,12 @@ import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 class TlsInspectionView extends ConsumerStatefulWidget {
   const TlsInspectionView({super.key});
@@ -25,7 +23,11 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(tlsInspectionProvider.notifier).reload());
+    Future.microtask(() {
+      if (mounted) {
+        unawaited(ref.read(tlsInspectionProvider.notifier).reload());
+      }
+    });
   }
 
   String _authorityStateLabel(String state) {
@@ -73,7 +75,7 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
     try {
       final result = await action();
       if (mounted && successMessage != null) {
-        context.showNotifier(successMessage, level: MessageLevel.success);
+        dialogs.showBanner(successMessage, level: BannerLevel.success);
       }
       return result;
     } catch (error, stackTrace) {
@@ -134,9 +136,9 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
       Uint8List.fromList(utf8.encode(value.pem)),
     );
     if (uri != null && mounted) {
-      context.showNotifier(
+      dialogs.showBanner(
         l.tlsInspectionCertificateExported,
-        level: MessageLevel.success,
+        level: BannerLevel.success,
       );
     }
   }
@@ -144,9 +146,9 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
   Future<void> _copyFingerprint(String value) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (mounted) {
-      context.showNotifier(
+      dialogs.showBanner(
         context.appLocalizations.copySuccess,
-        level: MessageLevel.success,
+        level: BannerLevel.success,
       );
     }
   }
@@ -206,7 +208,8 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
 
   Widget _foundationCard() {
     final l = context.appLocalizations;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -234,7 +237,7 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
                     l.tlsInspectionInactiveNotice,
                     style: AppTextStyle.footnote
                         .of(context, emphasized: true)
-                        .copyWith(color: context.colorScheme.tertiary),
+                        .copyWith(color: context.colorScheme.warning),
                   ),
                 ],
               ),
@@ -267,12 +270,8 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
     final l = context.appLocalizations;
     final authority = state.authority;
     final disabled = state.loading || state.busy;
-    final stateGlyph = authority.validNow
-        ? AppGlyphs.checkCircle
-        : authority.state == 'missing'
-        ? AppGlyphs.info
-        : AppGlyphs.warning;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -287,15 +286,20 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
                     style: AppTextStyle.headline.of(context, emphasized: true),
                   ),
                 ),
-                Chip(
-                  avatar: GlyphIcon(stateGlyph, size: 18),
-                  label: Text(_authorityStateLabel(authority.state)),
+                TonalChip(
+                  label: _authorityStateLabel(authority.state),
+                  color: authority.validNow
+                      ? context.colorScheme.successContainer
+                      : context.colorScheme.surfaceContainerHighest,
+                  foregroundColor: authority.validNow
+                      ? context.colorScheme.onSuccessContainer
+                      : context.colorScheme.onSurfaceVariant,
                 ),
               ],
             ),
             if (state.loading) ...[
               const SizedBox(height: 20),
-              const Center(child: CommonCircleLoading(size: 28)),
+              const Center(child: ActivityIndicator(size: 28)),
             ] else ...[
               if (authority.exists) ...[
                 const SizedBox(height: 12),
@@ -374,18 +378,19 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
   Widget _safetyCard(TlsInspectionState state) {
     final l = context.appLocalizations;
     final disabled = state.loading || state.busy;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Column(
         children: [
-          ListTile(
+          ListRow(
             leading: GlyphIcon(
               state.policy.riskAcknowledged
                   ? AppGlyphs.checkCircle
                   : AppGlyphs.warning,
               color: state.policy.riskAcknowledged
                   ? context.colorScheme.primary
-                  : context.colorScheme.tertiary,
+                  : context.colorScheme.warning,
             ),
             title: Text(l.tlsInspectionRisk),
             subtitle: Text(l.tlsInspectionRiskDesc),
@@ -399,7 +404,7 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
                   ),
           ),
           const Divider(height: 0),
-          ListTile(
+          ListRow(
             leading: GlyphIcon(
               state.manualTrustConfirmed
                   ? AppGlyphs.checkCircle
@@ -442,7 +447,8 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
     final l = context.appLocalizations;
     final rules = exclusion ? state.policy.exclusions : state.policy.allowlist;
     final disabled = state.loading || state.busy;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 8),
@@ -514,7 +520,7 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
             else
               for (var index = 0; index < rules.length; index++) ...[
                 if (index > 0) const Divider(height: 0),
-                ListTile(
+                ListRow(
                   title: SelectableText(rules[index].host),
                   subtitle: Text(
                     rules[index].scope == TlsInspectionRuleScope.exact
@@ -569,7 +575,8 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
     final prerequisites = state.policy.canPrepareWith(state.authority);
     final disabled =
         state.loading || state.busy || (!state.prepared && !prerequisites);
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -595,7 +602,7 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                CommonSwitch(
+                Switch(
                   value: state.prepared,
                   semanticLabel: l.tlsInspectionPrepared,
                   onChanged: disabled
@@ -637,7 +644,7 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
               l.tlsInspectionPrepareNotRuntime,
               style: AppTextStyle.footnote
                   .of(context, emphasized: true)
-                  .copyWith(color: context.colorScheme.tertiary),
+                  .copyWith(color: context.colorScheme.warning),
             ),
           ],
         ),
@@ -651,7 +658,8 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
     if (error == null && code.isEmpty) {
       return const SizedBox.shrink();
     }
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       isError: true,
       child: Padding(
@@ -688,7 +696,7 @@ class _TlsInspectionViewState extends ConsumerState<TlsInspectionView> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(tlsInspectionProvider);
-    return CommonScaffold(
+    return Scaffold(
       title: context.appLocalizations.tlsInspectionFoundation,
       body: LayoutBuilder(
         builder: (context, constraints) {

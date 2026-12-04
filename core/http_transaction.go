@@ -215,10 +215,10 @@ func (store *httpTransactionStore) configure(params HTTPTransactionCaptureParams
 	if changed {
 		store.revision++
 	}
+	observer.Configure(normalized.Enabled, normalized.SessionID)
 	status := store.statusLocked()
 	store.mu.Unlock()
 
-	observer.Configure(normalized.Enabled, normalized.SessionID)
 	return status, nil
 }
 
@@ -228,9 +228,9 @@ func (store *httpTransactionStore) disable() HTTPTransactionCaptureStatus {
 		store.enabled = false
 		store.revision++
 	}
+	observer.Configure(false, "")
 	status := store.statusLocked()
 	store.mu.Unlock()
-	observer.Configure(false, "")
 	return status
 }
 
@@ -496,10 +496,4 @@ func handleClearHTTPTransactions() HTTPTransactionCaptureStatus {
 
 func disableHTTPTransactionCapture() HTTPTransactionCaptureStatus {
 	return currentHTTPTransactions.disable()
-}
-
-func init() {
-	registerMethod(configureHTTPTransactionCaptureMethod, withFallible(handleConfigureHTTPTransactionCapture))
-	registerMethod(getHTTPTransactionsMethod, withoutArguments(handleGetHTTPTransactions))
-	registerMethod(clearHTTPTransactionsMethod, withoutArguments(handleClearHTTPTransactions))
 }

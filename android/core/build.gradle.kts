@@ -70,6 +70,42 @@ val buildConfig =
             .associate { (key, value) -> key to value.trim('"', '\'') }
     }
 
+abstract class ApplyCorePatches : DefaultTask() {
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @get:Internal
+    abstract val repositoryDirectory: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val script: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val packagesFile: RegularFileProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val patchSources: ConfigurableFileCollection
+
+    @get:Input
+    abstract val dartExecutable: Property<String>
+
+    @TaskAction
+    fun applyPatches() {
+        execOperations.exec {
+            workingDir(repositoryDirectory)
+            commandLine(
+                dartExecutable.get(),
+                "--packages=${packagesFile.get().asFile.path}",
+                script.get().asFile.path,
+                repositoryDirectory.get().asFile.path,
+            )
+        }
+    }
+}
+
 abstract class GomobileBind : DefaultTask() {
     @get:Inject
     abstract val execOperations: ExecOperations
@@ -148,6 +184,7 @@ abstract class GomobileBind : DefaultTask() {
             commandLine(
                 tools.resolve("gomobile$executableSuffix").path,
                 "bind",
+                "-trimpath",
                 "-target=${targets.get().joinToString(",")}",
                 "-androidapi=${androidApi.get()}",
                 "-javapkg=com.follow.clash.core",
@@ -225,8 +262,31 @@ abstract class UnpackJniLibs : DefaultTask() {
     }
 }
 
+val repositoryRoot = rootProject.layout.projectDirectory.dir("..")
+val flutterSdkPath =
+    providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map { text ->
+        val properties = java.util.Properties().apply { load(text.reader()) }
+        properties.getProperty("flutter.sdk") ?: throw GradleException("flutter.sdk not set in local.properties")
+    }
+val applyCorePatches =
+    tasks.register<ApplyCorePatches>("applyCorePatches") {
+        repositoryDirectory.set(repositoryRoot)
+        script.set(repositoryRoot.file("plugins/setup/setup_hooks/bin/apply_core_patches.dart"))
+        packagesFile.set(repositoryRoot.file(".dart_tool/package_config.json"))
+        patchSources.from(
+            fileTree(repositoryRoot.dir("core/patches")),
+            fileTree(repositoryRoot.dir("plugins/setup/setup_hooks/lib")),
+        )
+        dartExecutable.set(
+            flutterSdkPath.map { sdk ->
+                File(sdk, "bin/cache/dart-sdk/bin/${if (isWindows) "dart.exe" else "dart"}").path
+            },
+        )
+    }
+
 val bindCore =
     tasks.register<GomobileBind>("bindCore") {
+        dependsOn(applyCorePatches)
         sources.from(
             fileTree(goModule) {
                 exclude("**/*_test.go", "**/testdata/**", "cmd/**", "Clash.Meta/.github/**")

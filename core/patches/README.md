@@ -2,8 +2,10 @@
 
 FlClash pins `core/Clash.Meta` as a clean Git submodule and carries the small
 Core deltas it owns as deterministic patches in this directory. The setup build
-hook and `tool/apply_core_patches.sh` apply them idempotently before compiling or
-validating the Core.
+hook, Android `:core:applyCorePatches` task and `tool/apply_core_patches.sh`
+apply them idempotently before compiling or validating the Core. Android invokes
+the same Dart helper as the desktop hook, before Gradle snapshots the Go inputs;
+both paths share a blocking file lock. The shell helper serves the Go-only CI job.
 
 `0001-passive-http-transaction-observer.patch` adds an opt-in, session-scoped
 passive observer for bounded protocol metadata:

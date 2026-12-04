@@ -605,50 +605,33 @@ func exportTLSInspectionAuthority() (*TLSInspectionAuthorityExport, *MethodError
 	}, nil
 }
 
-func init() {
-	registerMethod(
-		getTLSInspectionAuthorityStatusMethod,
-		func(*MethodCall) (any, error) {
-			return getTLSInspectionAuthorityStatus()
-		},
-	)
-	registerMethod(
-		ensureTLSInspectionAuthorityMethod,
-		func(*MethodCall) (any, error) {
-			status, failure := ensureTLSInspectionAuthority()
-			if failure != nil {
-				return nil, failure
-			}
-			return status, nil
-		},
-	)
-	registerMethod(
-		rotateTLSInspectionAuthorityMethod,
-		withFallible(func(params TLSInspectionConfirmedMutation) (*TLSInspectionAuthorityStatus, error) {
-			status, failure := rotateTLSInspectionAuthority(params.Confirm)
-			if failure != nil {
-				return nil, failure
-			}
-			return status, nil
-		}),
-	)
-	registerMethod(
-		deleteTLSInspectionAuthorityMethod,
-		withFallible(func(params TLSInspectionConfirmedMutation) (bool, error) {
-			if failure := deleteTLSInspectionAuthority(params.Confirm); failure != nil {
-				return false, failure
-			}
-			return true, nil
-		}),
-	)
-	registerMethod(
-		exportTLSInspectionCertificateMethod,
-		func(*MethodCall) (any, error) {
-			value, failure := exportTLSInspectionAuthority()
-			if failure != nil {
-				return nil, failure
-			}
-			return value, nil
-		},
-	)
+func handleEnsureTLSInspectionAuthority() (*TLSInspectionAuthorityStatus, error) {
+	status, failure := ensureTLSInspectionAuthority()
+	if failure != nil {
+		return nil, failure
+	}
+	return status, nil
+}
+
+func handleRotateTLSInspectionAuthority(params TLSInspectionConfirmedMutation) (*TLSInspectionAuthorityStatus, error) {
+	status, failure := rotateTLSInspectionAuthority(params.Confirm)
+	if failure != nil {
+		return nil, failure
+	}
+	return status, nil
+}
+
+func handleDeleteTLSInspectionAuthority(params TLSInspectionConfirmedMutation) (bool, error) {
+	if failure := deleteTLSInspectionAuthority(params.Confirm); failure != nil {
+		return false, failure
+	}
+	return true, nil
+}
+
+func handleExportTLSInspectionCertificate() (*TLSInspectionAuthorityExport, error) {
+	value, failure := exportTLSInspectionAuthority()
+	if failure != nil {
+		return nil, failure
+	}
+	return value, nil
 }

@@ -3,6 +3,7 @@ import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/domain_analysis.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
+import 'package:fl_clash/core/spill.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _DomainAnalysisCoreHandler extends CoreHandlerInterface {
@@ -25,10 +26,11 @@ class _DomainAnalysisCoreHandler extends CoreHandlerInterface {
   Future<CoreLifecycleResult> close() => start();
 
   @override
-  Future<T?> invokeMethod<T>({
+  Future<Object?> invokeMethod({
     required CoreMethod method,
     Object? arguments,
     Duration? timeout,
+    CoreResultModel? model,
   }) async {
     invokedMethod = method;
     invokedArguments = arguments;
@@ -36,14 +38,13 @@ class _DomainAnalysisCoreHandler extends CoreHandlerInterface {
       throw StateError('unexpected method: $method');
     }
     return <String, Object?>{
-          'input': 'https://Api.Example.CO.UK/path',
-          'normalizedHost': 'api.example.co.uk',
-          'isIP': false,
-          'publicSuffix': 'co.uk',
-          'registrableDomain': 'example.co.uk',
-          'icannSuffix': true,
-        }
-        as T;
+      'input': 'https://Api.Example.CO.UK/path',
+      'normalizedHost': 'api.example.co.uk',
+      'isIP': false,
+      'publicSuffix': 'co.uk',
+      'registrableDomain': 'example.co.uk',
+      'icannSuffix': true,
+    };
   }
 }
 
@@ -88,7 +89,7 @@ void main() {
       arguments: {'host': 'example.com'},
     );
 
-    expect(call.toJson()['method'], 'analyzeDomain');
+    expect(call.toJson()['method'], 'domain.analyze');
     expect(
       CoreMethodCall.fromJson(call.toJson()).method,
       CoreMethod.analyzeDomain,

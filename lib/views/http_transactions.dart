@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 class HttpTransactionsView extends ConsumerStatefulWidget {
   const HttpTransactionsView({super.key});
@@ -26,9 +24,11 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () => ref.read(httpTransactionsProvider.notifier).reload(),
-    );
+    Future.microtask(() {
+      if (mounted) {
+        unawaited(ref.read(httpTransactionsProvider.notifier).reload());
+      }
+    });
   }
 
   @override
@@ -56,7 +56,7 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
     try {
       await action();
       if (mounted && successMessage != null) {
-        context.showNotifier(successMessage, level: MessageLevel.success);
+        dialogs.showBanner(successMessage, level: BannerLevel.success);
       }
     } catch (error, stackTrace) {
       commonPrint.log(
@@ -99,7 +99,8 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
 
   Widget _introCard() {
     final l = context.appLocalizations;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -127,7 +128,7 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
                     l.httpTransactionPrivacyNotice,
                     style: AppTextStyle.footnote
                         .of(context, emphasized: true)
-                        .copyWith(color: context.colorScheme.tertiary),
+                        .copyWith(color: context.colorScheme.warning),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -162,47 +163,76 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
     );
   }
 
+  Widget _captureOption({
+    required Key key,
+    required String title,
+    required int value,
+    required List<int> options,
+    required bool enabled,
+    required String Function(int) label,
+    required ValueChanged<int> onSelected,
+  }) {
+    return ListRow(
+      key: key,
+      title: Text(title),
+      trailing: PopupAnchor(
+        targetBuilder: (open) => TextButton(
+          onPressed: enabled ? open : null,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              Text(label(value)),
+              const GlyphIcon(AppGlyphs.chevronDown),
+            ],
+          ),
+        ),
+        popupBuilder: (_) => PopupMenu(
+          items: [
+            for (final option in options)
+              PopupMenuItem(
+                label: label(option),
+                checked: value == option,
+                onPressed: () {
+                  if (enabled) {
+                    onSelected(option);
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _captureCard(HttpTransactionsState state) {
     final l = context.appLocalizations;
     final disabled = state.loading || state.busy;
     final canConfigure = !disabled && !state.enabled;
-    final capacityMenu = DropdownMenu<int>(
+    final capacityMenu = _captureOption(
       key: const ValueKey('http-transactions-capacity'),
-      initialSelection: state.configuredMaxEntries,
+      title: l.httpTransactionCapacity,
+      value: state.configuredMaxEntries,
+      options: const [100, 250, 500, 1000, 2000],
       enabled: canConfigure,
-      label: Text(l.httpTransactionCapacity),
-      dropdownMenuEntries: const [100, 250, 500, 1000, 2000]
-          .map((value) => DropdownMenuEntry<int>(value: value, label: '$value'))
-          .toList(),
-      onSelected: (value) {
-        if (value != null) {
-          ref.read(httpTransactionsProvider.notifier).setMaxEntries(value);
-        }
-      },
+      label: (value) => '$value',
+      onSelected: (value) =>
+          ref.read(httpTransactionsProvider.notifier).setMaxEntries(value),
     );
-    final retentionMenu = DropdownMenu<int>(
+    final retentionMenu = _captureOption(
       key: const ValueKey('http-transactions-retention'),
-      initialSelection: state.configuredRetentionSeconds,
+      title: l.httpTransactionRetention,
+      value: state.configuredRetentionSeconds,
+      options: const [60, 300, 900, 1800, 3600],
       enabled: canConfigure,
-      label: Text(l.httpTransactionRetention),
-      dropdownMenuEntries: const [60, 300, 900, 1800, 3600]
-          .map(
-            (value) => DropdownMenuEntry<int>(
-              value: value,
-              label: _retentionLabel(value),
-            ),
-          )
-          .toList(),
-      onSelected: (value) {
-        if (value != null) {
-          ref
-              .read(httpTransactionsProvider.notifier)
-              .setRetentionSeconds(value);
-        }
-      },
+      label: _retentionLabel,
+      onSelected: (value) => ref
+          .read(httpTransactionsProvider.notifier)
+          .setRetentionSeconds(value),
     );
 
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -226,18 +256,25 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
                   ),
                   decoration: ShapeDecoration(
                     color: state.enabled
-                        ? context.colorScheme.primaryContainer
+                        ? context.colorScheme.successContainer
                         : context.colorScheme.surfaceContainerHighest,
                     shape: AppShape.full,
                   ),
-                  child: Text(l.httpTransactionMetadataOnly),
+                  child: Text(
+                    l.httpTransactionMetadataOnly,
+                    style: TextStyle(
+                      color: state.enabled
+                          ? context.colorScheme.onSuccessContainer
+                          : context.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth < 640) {
+            WidthBuilder(
+              builder: (context, width) {
+                if (width < 640) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -325,7 +362,8 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
 
   Widget _searchCard() {
     final l = context.appLocalizations;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -345,7 +383,7 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
                     },
                     icon: const GlyphIcon(AppGlyphs.clearField),
                   ),
-            border: InputBorder.none,
+            border: const NoInputBorder(),
           ),
           onChanged: (value) => setState(() => _query = value.trim()),
         ),
@@ -354,7 +392,8 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
   }
 
   Widget _errorCard(String label) {
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -377,7 +416,8 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
 
   Widget _emptyCard(bool searched) {
     final l = context.appLocalizations;
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
@@ -416,7 +456,8 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
       process,
       _dateLabel(transaction.updatedAt),
     ].join(' · ');
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: ListItem.open(
         leading: GlyphIcon(
@@ -428,7 +469,7 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
           overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-        widget: HttpTransactionDetailView(transaction: transaction),
+        builder: (_) => HttpTransactionDetailView(transaction: transaction),
       ),
     );
   }
@@ -462,9 +503,9 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
       _searchCard(),
       const SizedBox(height: 12),
     ];
-    return CommonScaffold(
+    return Scaffold(
       title: context.appLocalizations.httpTransactionInspector,
-      body: ListView.builder(
+      body: PrismListView(
         key: const PageStorageKey('http-transactions-list'),
         padding: EdgeInsets.only(
           left: 16,
@@ -494,10 +535,65 @@ class _HttpTransactionsViewState extends ConsumerState<HttpTransactionsView> {
   }
 }
 
-class HttpTransactionDetailView extends StatelessWidget {
+class HttpTransactionDetailView extends ConsumerStatefulWidget {
   final HttpTransaction transaction;
 
   const HttpTransactionDetailView({super.key, required this.transaction});
+
+  @override
+  ConsumerState<HttpTransactionDetailView> createState() =>
+      _HttpTransactionDetailViewState();
+}
+
+class _HttpTransactionDetailViewState
+    extends ConsumerState<HttpTransactionDetailView> {
+  late HttpTransaction _transaction;
+  ProviderSubscription<HttpTransaction?>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _transaction = widget.transaction;
+    _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(covariant HttpTransactionDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.transaction;
+    if (oldWidget.transaction.sessionId != next.sessionId ||
+        oldWidget.transaction.id != next.id) {
+      _transaction = next;
+      _subscribe();
+    } else if (next.revision > _transaction.revision) {
+      _transaction = next;
+    }
+  }
+
+  void _subscribe() {
+    _subscription?.close();
+    final sessionId = widget.transaction.sessionId;
+    final id = widget.transaction.id;
+    _subscription = ref.listenManual(
+      httpTransactionsProvider.select(
+        (state) => state.transactions
+            .where((item) => item.sessionId == sessionId && item.id == id)
+            .firstOrNull,
+      ),
+      (_, next) {
+        if (next != null && next.revision >= _transaction.revision) {
+          setState(() => _transaction = next);
+        }
+      },
+      fireImmediately: true,
+    );
+  }
+
+  @override
+  void dispose() {
+    _subscription?.close();
+    super.dispose();
+  }
 
   String _dateLabel(DateTime value) {
     if (value.millisecondsSinceEpoch == 0) {
@@ -538,7 +634,8 @@ class HttpTransactionDetailView extends StatelessWidget {
     required List<Widget> children,
     Glyph? icon,
   }) {
-    return CommonCard(
+    return Card(
+      inert: true,
       radius: AppCorner.lg,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -602,6 +699,7 @@ class HttpTransactionDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
+    final transaction = _transaction;
     final request = transaction.request;
     final response = transaction.response;
     final tls = transaction.tls;
@@ -632,7 +730,7 @@ class HttpTransactionDetailView extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 l.httpTransactionTruncated,
-                style: TextStyle(color: context.colorScheme.tertiary),
+                style: TextStyle(color: context.colorScheme.warning),
               ),
             ),
         ],
@@ -769,9 +867,9 @@ class HttpTransactionDetailView extends StatelessWidget {
         ],
       ),
     ];
-    return CommonScaffold(
+    return Scaffold(
       title: l.httpTransactionDetails,
-      body: ListView.separated(
+      body: PrismListView(
         padding: EdgeInsets.only(
           left: 16,
           right: 16,
@@ -779,7 +877,7 @@ class HttpTransactionDetailView extends StatelessWidget {
           bottom: 20 + context.bottomInset,
         ),
         itemCount: cards.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        gap: 12,
         itemBuilder: (_, index) => cards[index],
       ),
     );
