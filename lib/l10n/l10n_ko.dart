@@ -4207,6 +4207,42 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulePreviewInvalidPort => '1에서 65535 사이의 포트를 입력하세요.';
 
   @override
+  String get rulePreviewAdvancedInputs => '추가 일치 조건';
+
+  @override
+  String get rulePreviewSourceIp => '출발지 IP 주소(선택)';
+
+  @override
+  String get rulePreviewSourcePort => '출발지 포트(선택)';
+
+  @override
+  String get rulePreviewProcessPath => '프로세스 경로(선택)';
+
+  @override
+  String get rulePreviewInvalidSourceIp =>
+      '영역 식별자 없이 IPv4 또는 IPv6 출발지 주소를 입력하세요.';
+
+  @override
+  String get rulePreviewInvalidSourcePort => '1에서 65535 사이의 출발지 포트를 입력하세요.';
+
+  @override
+  String get rulePreviewInvalidProcessPath =>
+      '프로세스 경로는 UTF-8 기준 4096바이트 이하여야 하며 제어 문자를 포함할 수 없습니다.';
+
+  @override
+  String get rulePreviewUnsupportedInputs =>
+      '현재 코어는 이 추가 조건을 지원하지 않습니다. 추가 조건을 지우면 기본 미리보기를 사용할 수 있습니다.';
+
+  @override
+  String get rulePreviewNeedsSourceIp => '이 규칙을 평가하려면 출발지 IP 주소를 입력하세요.';
+
+  @override
+  String get rulePreviewNeedsSourcePort => '이 규칙을 평가하려면 출발지 포트를 입력하세요.';
+
+  @override
+  String get rulePreviewNeedsProcessPath => '이 규칙을 평가하려면 프로세스 경로를 입력하세요.';
+
+  @override
   String get rulePreviewNeedsMetadata => '이 규칙을 평가하려면 연결 정보가 더 필요합니다.';
 
   @override

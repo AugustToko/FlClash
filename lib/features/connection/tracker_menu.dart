@@ -49,6 +49,7 @@ List<PopupMenuItem> trackerDetailMenuItems(
       : metadata.destinationIP;
   final host = metadata.host.isEmpty ? destinationIP : metadata.host;
   final port = int.tryParse(metadata.destinationPort);
+  final sourcePort = int.tryParse(metadata.sourcePort, radix: 10);
   final network = metadata.network.toLowerCase();
   final destination = trackerEndpointText(
     metadata.destinationIP,
@@ -86,6 +87,12 @@ List<PopupMenuItem> trackerDetailMenuItems(
             initialNetwork: network,
             initialDestinationIP: host == destinationIP ? '' : destinationIP,
             initialProcess: metadata.process,
+            initialSourceIP: rulePreviewSourceAddress(metadata.sourceIP) ?? '',
+            initialSourcePort:
+                sourcePort != null && sourcePort >= 1 && sourcePort <= 65535
+                ? sourcePort
+                : null,
+            initialProcessPath: metadata.processPath,
             originalMatch: trackerInfo.ruleMatch,
           ),
         ),

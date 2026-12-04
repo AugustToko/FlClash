@@ -26,7 +26,29 @@ const ConnectionRuleMatch _original = (
   entry: null,
 );
 
-Future<void> _pump(WidgetTester tester, _MockCore core) async {
+Future<CoreRulePreview> _preview(
+  _MockCore core, {
+  String? sourceIP,
+  int? sourcePort,
+  String? processPath,
+}) => core.previewRule(
+  host: 'old.test',
+  port: 443,
+  network: 'udp',
+  destinationIP: '192.0.2.9',
+  process: 'com.example.app',
+  sourceIP: sourceIP,
+  sourcePort: sourcePort,
+  processPath: processPath,
+);
+
+Future<void> _pump(
+  WidgetTester tester,
+  _MockCore core, {
+  String sourceIP = '',
+  int? sourcePort,
+  String processPath = '',
+}) async {
   tester.view.physicalSize = const Size(700, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -37,11 +59,14 @@ Future<void> _pump(WidgetTester tester, _MockCore core) async {
       overrides: [
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
       ],
-      child: const RulePreviewView(
+      child: RulePreviewView(
         initialHost: 'old.test',
         initialDestinationIP: '192.0.2.9',
         initialNetwork: 'udp',
         initialProcess: 'com.example.app',
+        initialSourceIP: sourceIP,
+        initialSourcePort: sourcePort,
+        initialProcessPath: processPath,
         originalMatch: _original,
       ),
     ),
@@ -55,26 +80,10 @@ void main() {
   ) async {
     final core = _MockCore();
     final waiting = Completer<CoreRulePreview>();
-    when(
-      () => core.previewRule(
-        host: 'old.test',
-        port: 443,
-        network: 'udp',
-        destinationIP: '192.0.2.9',
-        process: 'com.example.app',
-      ),
-    ).thenAnswer((_) => waiting.future);
+    when(() => _preview(core)).thenAnswer((_) => waiting.future);
     await _pump(tester, core);
     expect(find.text('old-policy'), findsOneWidget);
-    verifyNever(
-      () => core.previewRule(
-        host: 'old.test',
-        port: 443,
-        network: 'udp',
-        destinationIP: '192.0.2.9',
-        process: 'com.example.app',
-      ),
-    );
+    verifyNever(() => _preview(core));
     await tester.tap(find.byKey(const ValueKey('rule-preview-run')));
     await tester.pump();
     await tester.enterText(
@@ -91,6 +100,119 @@ void main() {
     expect(find.text('old-policy'), findsNothing);
     expect(find.text('obsolete-policy'), findsNothing);
     expect(find.text('192.0.2.9'), findsNothing);
+  });
+
+  testWidgets(
+    'captured inputs expand and every edit invalidates the baseline',
+    (tester) async {
+      final core = _MockCore();
+      const ip = '2001:db8::8';
+      const path = '/Applications/Example App/agent ';
+      final waiting = Completer<CoreRulePreview>();
+      when(
+        () =>
+            _preview(core, sourceIP: ip, sourcePort: 53123, processPath: path),
+      ).thenAnswer((_) => waiting.future);
+      await _pump(
+        tester,
+        core,
+        sourceIP: ip,
+        sourcePort: 53123,
+        processPath: path,
+      );
+      final run = find.byKey(const ValueKey('rule-preview-run'));
+      final source = find.byKey(const ValueKey('rule-preview-source-ip'));
+      final port = find.byKey(const ValueKey('rule-preview-source-port'));
+      final executable = find.byKey(
+        const ValueKey('rule-preview-process-path'),
+      );
+      expect(source, findsOneWidget);
+      await tester.ensureVisible(run);
+      await tester.tap(run);
+      await tester.pump();
+      await tester.enterText(source, '192.0.2.8');
+      waiting.complete(
+        const CoreRulePreview(
+          status: RulePreviewStatus.matched,
+          policy: 'stale',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('stale'), findsNothing);
+      expect(find.text('old-policy'), findsNothing);
+      await tester.enterText(source, ip);
+      await tester.pump();
+      expect(find.text('old-policy'), findsOneWidget);
+      await tester.enterText(port, '53');
+      await tester.pump();
+      expect(find.text('old-policy'), findsNothing);
+      await tester.enterText(port, '53123');
+      await tester.enterText(executable, '/other');
+      await tester.pump();
+      expect(find.text('old-policy'), findsNothing);
+      await tester.enterText(executable, path);
+      await tester.pump();
+      expect(find.text('old-policy'), findsOneWidget);
+      verify(
+        () =>
+            _preview(core, sourceIP: ip, sourcePort: 53123, processPath: path),
+      ).called(1);
+    },
+  );
+
+  testWidgets('optional fields validate before sending and detect old cores', (
+    tester,
+  ) async {
+    final core = _MockCore();
+    when(() => _preview(core)).thenAnswer(
+      (_) async => const CoreRulePreview(
+        status: RulePreviewStatus.incomplete,
+        reason: RulePreviewReason.sourceIP,
+      ),
+    );
+    when(() => _preview(core, sourceIP: '192.0.2.2')).thenThrow(
+      const CoreMethodException(
+        code: 'unsupported_preview_inputs',
+        message: 'unsupported',
+      ),
+    );
+    await _pump(tester, core);
+    final l = tester.element(find.byType(RulePreviewView)).appLocalizations;
+    final source = find.byKey(const ValueKey('rule-preview-source-ip'));
+    final port = find.byKey(const ValueKey('rule-preview-source-port'));
+    final path = find.byKey(const ValueKey('rule-preview-process-path'));
+    final run = find.byKey(const ValueKey('rule-preview-run'));
+    Future<void> submit() async {
+      await tester.ensureVisible(run);
+      await tester.tap(run);
+      await tester.pumpAndSettle();
+    }
+
+    expect(source, findsNothing);
+    await submit();
+    expect(source, findsOneWidget);
+    for (final invalid in ['fe80::1%en0', '127.1']) {
+      await tester.enterText(source, invalid);
+      await submit();
+      expect(find.text(l.rulePreviewInvalidSourceIp), findsOneWidget);
+    }
+    await tester.enterText(source, '192.0.2.2');
+    await tester.enterText(port, '0');
+    await submit();
+    expect(find.text(l.rulePreviewInvalidSourcePort), findsOneWidget);
+    await tester.enterText(port, '');
+    await tester.enterText(path, '界' * 1366);
+    await submit();
+    expect(find.text(l.rulePreviewInvalidProcessPath), findsOneWidget);
+    await tester.enterText(path, '');
+    final advanced = find.byKey(const ValueKey('rule-preview-advanced'));
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    expect(source, findsNothing);
+    await submit();
+    expect(source, findsOneWidget);
+    expect(find.text(l.rulePreviewUnsupportedInputs), findsOneWidget);
   });
 
   testWidgets('shows an older Core error and permits a new preview', (
@@ -129,15 +251,7 @@ void main() {
       ],
       traceTruncated: true,
     );
-    when(
-      () => core.previewRule(
-        host: 'old.test',
-        port: 443,
-        network: 'udp',
-        destinationIP: '192.0.2.9',
-        process: 'com.example.app',
-      ),
-    ).thenAnswer((_) async {
+    when(() => _preview(core)).thenAnswer((_) async {
       if (++calls == 1) {
         throw const CoreMethodException(
           code: 'not_implemented',
@@ -204,15 +318,7 @@ void main() {
           },
         ],
       });
-      when(
-        () => core.previewRule(
-          host: 'old.test',
-          port: 443,
-          network: 'udp',
-          destinationIP: '192.0.2.9',
-          process: 'com.example.app',
-        ),
-      ).thenAnswer((_) async => result);
+      when(() => _preview(core)).thenAnswer((_) async => result);
       await _pump(tester, core);
       await tester.tap(find.byKey(const ValueKey('rule-preview-run')));
       await tester.pumpAndSettle();

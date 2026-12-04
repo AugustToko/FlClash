@@ -7602,6 +7602,72 @@ abstract class AppLocalizations {
   /// **'Enter a port from 1 to 65535.'**
   String get rulePreviewInvalidPort;
 
+  /// No description provided for @rulePreviewAdvancedInputs.
+  ///
+  /// In en, this message translates to:
+  /// **'More matching conditions'**
+  String get rulePreviewAdvancedInputs;
+
+  /// No description provided for @rulePreviewSourceIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Source IP address (optional)'**
+  String get rulePreviewSourceIp;
+
+  /// No description provided for @rulePreviewSourcePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Source port (optional)'**
+  String get rulePreviewSourcePort;
+
+  /// No description provided for @rulePreviewProcessPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Process path (optional)'**
+  String get rulePreviewProcessPath;
+
+  /// No description provided for @rulePreviewInvalidSourceIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IPv4 or IPv6 source address without a zone identifier.'**
+  String get rulePreviewInvalidSourceIp;
+
+  /// No description provided for @rulePreviewInvalidSourcePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a source port from 1 to 65535.'**
+  String get rulePreviewInvalidSourcePort;
+
+  /// No description provided for @rulePreviewInvalidProcessPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a process path of up to 4096 UTF-8 bytes with no control characters.'**
+  String get rulePreviewInvalidProcessPath;
+
+  /// No description provided for @rulePreviewUnsupportedInputs.
+  ///
+  /// In en, this message translates to:
+  /// **'The running core does not support these extra conditions. Clear them to use basic preview.'**
+  String get rulePreviewUnsupportedInputs;
+
+  /// No description provided for @rulePreviewNeedsSourceIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a source IP address to evaluate this rule.'**
+  String get rulePreviewNeedsSourceIp;
+
+  /// No description provided for @rulePreviewNeedsSourcePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a source port to evaluate this rule.'**
+  String get rulePreviewNeedsSourcePort;
+
+  /// No description provided for @rulePreviewNeedsProcessPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the process path to evaluate this rule.'**
+  String get rulePreviewNeedsProcessPath;
+
   /// No description provided for @rulePreviewNeedsMetadata.
   ///
   /// In en, this message translates to:

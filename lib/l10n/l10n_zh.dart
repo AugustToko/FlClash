@@ -4082,6 +4082,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulePreviewInvalidPort => '请输入 1 到 65535 之间的端口。';
 
   @override
+  String get rulePreviewAdvancedInputs => '更多匹配条件';
+
+  @override
+  String get rulePreviewSourceIp => '来源 IP 地址（可选）';
+
+  @override
+  String get rulePreviewSourcePort => '来源端口（可选）';
+
+  @override
+  String get rulePreviewProcessPath => '进程路径（可选）';
+
+  @override
+  String get rulePreviewInvalidSourceIp => '请输入 IPv4 或 IPv6 来源地址，并省略区域标识符。';
+
+  @override
+  String get rulePreviewInvalidSourcePort => '请输入 1 到 65535 之间的来源端口。';
+
+  @override
+  String get rulePreviewInvalidProcessPath =>
+      '进程路径最多 4096 个 UTF-8 字节，不能包含控制字符。';
+
+  @override
+  String get rulePreviewUnsupportedInputs => '当前内核不支持这些附加条件。清空附加条件即可使用基础预演。';
+
+  @override
+  String get rulePreviewNeedsSourceIp => '请输入来源 IP 地址以判断此规则。';
+
+  @override
+  String get rulePreviewNeedsSourcePort => '请输入来源端口以判断此规则。';
+
+  @override
+  String get rulePreviewNeedsProcessPath => '请输入进程路径以判断此规则。';
+
+  @override
   String get rulePreviewNeedsMetadata => '这条规则还需要其他连接信息。';
 
   @override

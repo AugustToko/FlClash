@@ -4334,6 +4334,46 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rulePreviewInvalidPort => 'Введите порт от 1 до 65535.';
 
   @override
+  String get rulePreviewAdvancedInputs => 'Дополнительные условия';
+
+  @override
+  String get rulePreviewSourceIp => 'Исходный IP-адрес (необязательно)';
+
+  @override
+  String get rulePreviewSourcePort => 'Исходный порт (необязательно)';
+
+  @override
+  String get rulePreviewProcessPath => 'Путь процесса (необязательно)';
+
+  @override
+  String get rulePreviewInvalidSourceIp =>
+      'Введите исходный адрес IPv4 или IPv6 без идентификатора зоны.';
+
+  @override
+  String get rulePreviewInvalidSourcePort =>
+      'Введите исходный порт от 1 до 65535.';
+
+  @override
+  String get rulePreviewInvalidProcessPath =>
+      'Путь процесса может содержать до 4096 байт в UTF-8 и не должен содержать управляющих символов.';
+
+  @override
+  String get rulePreviewUnsupportedInputs =>
+      'Текущее ядро не поддерживает эти дополнительные условия. Очистите их для базового предпросмотра.';
+
+  @override
+  String get rulePreviewNeedsSourceIp =>
+      'Введите исходный IP-адрес для проверки этого правила.';
+
+  @override
+  String get rulePreviewNeedsSourcePort =>
+      'Введите исходный порт для проверки этого правила.';
+
+  @override
+  String get rulePreviewNeedsProcessPath =>
+      'Введите путь процесса для проверки этого правила.';
+
+  @override
   String get rulePreviewNeedsMetadata =>
       'Для этого правила нужны дополнительные сведения о соединении.';
 

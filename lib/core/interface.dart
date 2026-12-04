@@ -280,16 +280,36 @@ abstract class CoreHandlerInterface {
     required String network,
     String? destinationIP,
     String? process,
+    String? sourceIP,
+    int? sourcePort,
+    String? processPath,
   }) {
+    final extraInputs = {
+      if (sourceIP != null && sourceIP.isNotEmpty) 'sourceIP': sourceIP,
+      'sourcePort': ?sourcePort,
+      if (processPath != null && processPath.isNotEmpty)
+        'processPath': processPath,
+    };
     return _query(
       CoreMethod.rulePreview,
-      _model(CoreRulePreview.fromJson),
+      (data) {
+        final json = _json(data);
+        final version = json['inputVersion'];
+        if (extraInputs.isNotEmpty && (version is! int || version < 2)) {
+          throw const CoreMethodException(
+            code: 'unsupported_preview_inputs',
+            message: 'The Core does not support the requested preview inputs',
+          );
+        }
+        return CoreRulePreview.fromJson(json);
+      },
       arguments: {
         'host': host,
         'port': port,
         'network': network,
         'destinationIP': ?destinationIP,
         if (process != null && process.isNotEmpty) 'process': process,
+        ...extraInputs,
       },
     );
   }
