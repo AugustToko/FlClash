@@ -1,0 +1,293 @@
+diff --git a/adapter/outboundgroup/groupbase.go b/adapter/outboundgroup/groupbase.go
+index 27900604d1eb056054bafad9a3fb0d58d35bf3aa..9a0d8a3db579eb3f8cec508a7bcfe7f28cd75cbd 100644
+--- a/adapter/outboundgroup/groupbase.go
++++ b/adapter/outboundgroup/groupbase.go
+@@ -123,6 +123,10 @@ func (gb *GroupBase) Touch() {
+ }
+ 
+ func (gb *GroupBase) GetProxies(touch bool) []C.Proxy {
++	return gb.groupProxies(touch, true)
++}
++
++func (gb *GroupBase) groupProxies(touch, cache bool) []C.Proxy {
+ 	providerVersions := make([]uint32, len(gb.providers))
+ 	for i, pd := range gb.providers {
+ 		if touch { // touch first
+@@ -140,6 +144,9 @@ func (gb *GroupBase) GetProxies(touch bool) []C.Proxy {
+ 		return gb.providerProxies
+ 	}
+ 
++	if !cache && (len(gb.filterRegs) != 0 || len(gb.excludeFilterRegs) != 0) {
++		return nil
++	}
+ 	parts := make([][]C.Proxy, len(gb.providers))
+ 	if len(gb.filterRegs) == 0 {
+ 		for i, pd := range gb.providers {
+@@ -232,8 +239,10 @@ func (gb *GroupBase) GetProxies(touch bool) []C.Proxy {
+ 	}
+ 
+ 	// only cache when proxies not empty
+-	gb.providerVersions = providerVersions
+-	gb.providerProxies = proxies
++	if cache {
++		gb.providerVersions = providerVersions
++		gb.providerProxies = proxies
++	}
+ 
+ 	return proxies
+ }
+diff --git a/adapter/outboundgroup/selector.go b/adapter/outboundgroup/selector.go
+index 0e0e318a3516686e5f6689ba5c2ec12bcfd688b5..d65758a97d927268973e4397a56f88b59cb5920b 100644
+--- a/adapter/outboundgroup/selector.go
++++ b/adapter/outboundgroup/selector.go
+@@ -5,6 +5,7 @@ import (
+ 	"encoding/json"
+ 	"errors"
+ 
++	"github.com/metacubex/mihomo/common/atomic"
+ 	C "github.com/metacubex/mihomo/constant"
+ 	P "github.com/metacubex/mihomo/constant/provider"
+ )
+@@ -16,7 +17,7 @@ type SelectorOption struct {
+ type Selector struct {
+ 	*GroupBase
+ 	disableUDP bool
+-	selected   string
++	selected   atomic.TypedValue[string]
+ 	testUrl    string
+ }
+ 
+@@ -83,7 +84,7 @@ func (s *Selector) Now() string {
+ func (s *Selector) Set(name string) error {
+ 	for _, proxy := range s.GetProxies(false) {
+ 		if proxy.Name() == name {
+-			s.selected = name
++			s.selected.Store(name)
+ 			return nil
+ 		}
+ 	}
+@@ -92,7 +93,7 @@ func (s *Selector) Set(name string) error {
+ }
+ 
+ func (s *Selector) ForceSet(name string) {
+-	s.selected = name
++	s.selected.Store(name)
+ }
+ 
+ // Unwrap implements C.ProxyAdapter
+@@ -101,9 +102,21 @@ func (s *Selector) Unwrap(metadata *C.Metadata, touch bool) C.Proxy {
+ }
+ 
+ func (s *Selector) selectedProxy(touch bool) C.Proxy {
+-	proxies := s.GetProxies(touch)
++	return s.pickMember(s.GetProxies(touch))
++}
++
++func (s *Selector) PreviewSelection() (C.Proxy, bool) {
++	proxies := s.groupProxies(false, false)
++	if len(proxies) == 0 {
++		return nil, false
++	}
++	return s.pickMember(proxies), !s.disableUDP
++}
++
++func (s *Selector) pickMember(proxies []C.Proxy) C.Proxy {
++	selected := s.selected.Load()
+ 	for _, proxy := range proxies {
+-		if proxy.Name() == s.selected {
++		if proxy.Name() == selected {
+ 			return proxy
+ 		}
+ 	}
+@@ -135,7 +148,7 @@ func NewSelector(option GroupCommonOption, selectorOption SelectorOption, emptyF
+ 			Providers:      providers,
+ 			UsePosition:    option.UsePosition,
+ 		}),
+-		selected:   selectorOption.DefaultSelected,
++		selected:   atomic.NewTypedValue(selectorOption.DefaultSelected),
+ 		disableUDP: option.DisableUDP,
+ 		testUrl:    option.URL,
+ 	}, nil
+diff --git a/rules/provider/preview.go b/rules/provider/preview.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..5c5363c5d6dc50a5303e1c4d8b56d56e652f8f9a
+--- /dev/null
++++ b/rules/provider/preview.go
+@@ -0,0 +1,12 @@
++package provider
++
++import C "github.com/metacubex/mihomo/constant"
++
++func (rs *RuleSet) PreviewOptions() (source, noResolve bool) {
++	return rs.isSrc, rs.noResolveIP
++}
++
++// Rules in a published strategy are replaced as a unit and never edited.
++func (s *classicalStrategy) PreviewRules() []C.Rule {
++	return s.rules
++}
+diff --git a/rules/provider/provider.go b/rules/provider/provider.go
+index 2e7829ae71af03449f6ec134157402deff914aac..b1ac86c8af13759d80877f5951e0e3137c422b62 100644
+--- a/rules/provider/provider.go
++++ b/rules/provider/provider.go
+@@ -9,6 +9,7 @@ import (
+ 	"strings"
+ 	"time"
+ 
++	"github.com/metacubex/mihomo/common/atomic"
+ 	"github.com/metacubex/mihomo/common/pool"
+ 	"github.com/metacubex/mihomo/common/yaml"
+ 	"github.com/metacubex/mihomo/component/resource"
+@@ -61,7 +62,7 @@ type mrsRuleStrategy interface {
+ 
+ type baseProvider struct {
+ 	behavior P.RuleBehavior
+-	strategy ruleStrategy
++	strategy atomic.TypedValue[ruleStrategy]
+ }
+ 
+ func (bp *baseProvider) Type() P.ProviderType {
+@@ -73,15 +74,16 @@ func (bp *baseProvider) Behavior() P.RuleBehavior {
+ }
+ 
+ func (bp *baseProvider) Count() int {
+-	return bp.strategy.Count()
++	return bp.strategy.Load().Count()
+ }
+ 
+ func (bp *baseProvider) Match(metadata *C.Metadata, helper C.RuleMatchHelper) bool {
+-	return bp.strategy != nil && bp.strategy.Match(metadata, helper)
++	strategy := bp.strategy.Load()
++	return strategy != nil && strategy.Match(metadata, helper)
+ }
+ 
+ func (bp *baseProvider) Strategy() any {
+-	return bp.strategy
++	return bp.strategy.Load()
+ }
+ 
+ type ruleSetProvider struct {
+@@ -110,7 +112,7 @@ func (rp *ruleSetProvider) MarshalJSON() ([]byte, error) {
+ 			Behavior:    rp.behavior.String(),
+ 			Format:      rp.format.String(),
+ 			Name:        rp.Fetcher.Name(),
+-			RuleCount:   rp.strategy.Count(),
++			RuleCount:   rp.Count(),
+ 			Type:        rp.Type().String(),
+ 			UpdatedAt:   rp.UpdatedAt(),
+ 			VehicleType: rp.VehicleType().String(),
+@@ -131,14 +133,15 @@ func NewRuleSetProvider(name string, behavior P.RuleBehavior, format P.RuleForma
+ 	}
+ 
+ 	onUpdate := func(strategy ruleStrategy) {
+-		rp.strategy = strategy
++		rp.strategy.Store(strategy)
+ 		tunnel.RuleUpdateCallback().Emit(rp)
+ 	}
+ 
+-	rp.strategy = newStrategy(behavior, parse)
++	initial := newStrategy(behavior, parse)
+ 	if len(payload) > 0 { // using as fallback rules
+-		rp.strategy = rulesParseInline(payload, rp.strategy)
++		initial = rulesParseInline(payload, initial)
+ 	}
++	rp.strategy.Store(initial)
+ 	rp.Fetcher = resource.NewFetcher(name, interval, vehicle, bundleFile, func(bytes []byte) (ruleStrategy, error) {
+ 		return rulesParse(bytes, newStrategy(behavior, parse), format)
+ 	}, onUpdate)
+@@ -311,7 +314,7 @@ func (i *inlineProvider) MarshalJSON() ([]byte, error) {
+ 		providerForApi{
+ 			Behavior:    i.behavior.String(),
+ 			Name:        i.Name(),
+-			RuleCount:   i.strategy.Count(),
++			RuleCount:   i.Count(),
+ 			Type:        i.Type().String(),
+ 			VehicleType: i.VehicleType().String(),
+ 			UpdatedAt:   i.updateAt,
+@@ -323,13 +326,12 @@ func NewInlineProvider(name string, behavior P.RuleBehavior, payload []string, p
+ 	ip := &inlineProvider{
+ 		baseProvider: baseProvider{
+ 			behavior: behavior,
+-			strategy: newStrategy(behavior, parse),
+ 		},
+ 		payload:  payload,
+ 		name:     name,
+ 		updateAt: time.Now(),
+ 	}
+-	ip.strategy = rulesParseInline(payload, ip.strategy)
++	ip.strategy.Store(rulesParseInline(payload, newStrategy(behavior, parse)))
+ 
+ 	wrapper := &InlineProvider{
+ 		ip,
+diff --git a/tunnel/preview.go b/tunnel/preview.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f1591d6a9feb71b8a6da89978862494be81d072f
+--- /dev/null
++++ b/tunnel/preview.go
+@@ -0,0 +1,17 @@
++package tunnel
++
++import (
++	C "github.com/metacubex/mihomo/constant"
++	P "github.com/metacubex/mihomo/constant/provider"
++)
++
++// Config updates replace these collections. Callers may read but never modify them.
++func PreviewRoutingState() (TunnelMode, []C.Rule, map[string]C.Proxy, map[string]P.RuleProvider) {
++	configMux.RLock()
++	defer configMux.RUnlock()
++	return Mode(), rules, proxies, ruleProviders
++}
++
++func PreviewMatch(index int, rule C.Rule, target string, entry C.Rule) *C.MatchedRule {
++	return matchedRule(index, "", rule, target, entry)
++}
+diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
+index 1da43ba66e23a892ef04c851f16e38aa6e0ada8b..eabf6e1007a3b922183c4286180e89d1e80f24e1 100644
+--- a/tunnel/tunnel.go
++++ b/tunnel/tunnel.go
+@@ -58,7 +58,7 @@ var (
+ 	udpInOnce sync.Once
+ 
+ 	// Outbound Rule
+-	mode = Rule
++	mode = atomic.NewInt32Enum(Rule)
+ 
+ 	// default timeout for UDP session
+ 	udpTimeout = 60 * time.Second
+@@ -251,12 +251,12 @@ func UpdateSniffer(dispatcher *sniffer.Dispatcher) {
+ 
+ // Mode return current mode
+ func Mode() TunnelMode {
+-	return mode
++	return mode.Load()
+ }
+ 
+ // SetMode change the mode of tunnel
+ func SetMode(m TunnelMode) {
+-	mode = m
++	mode.Store(m)
+ }
+ 
+ func FindProcessMode() process.FindProcessMode {
+@@ -401,7 +401,7 @@ func resolveMetadata(metadata *C.Metadata) (proxy C.Proxy, rule C.Rule, err erro
+ 		helper.FindProcess = nil
+ 	}
+ 
+-	switch mode {
++	switch Mode() {
+ 	case Direct:
+ 		proxy = proxies["DIRECT"]
+ 	case Global:
+@@ -675,9 +675,9 @@ func logMetadata(metadata *C.Metadata, rule C.Rule, remoteConn C.Connection) {
+ 		} else {
+ 			log.Infoln("[%s] %s --> %s match %s using %s", strings.ToUpper(metadata.NetWork.String()), metadata.SourceDetail(), metadata.RemoteAddress(), rule.RuleType().String(), remoteConn.Chains().String())
+ 		}
+-	case mode == Global:
++	case Mode() == Global:
+ 		log.Infoln("[%s] %s --> %s using GLOBAL", strings.ToUpper(metadata.NetWork.String()), metadata.SourceDetail(), metadata.RemoteAddress())
+-	case mode == Direct:
++	case Mode() == Direct:
+ 		log.Infoln("[%s] %s --> %s using DIRECT", strings.ToUpper(metadata.NetWork.String()), metadata.SourceDetail(), metadata.RemoteAddress())
+ 	default:
+ 		log.Infoln("[%s] %s --> %s doesn't match any rule using %s", strings.ToUpper(metadata.NetWork.String()), metadata.SourceDetail(), metadata.RemoteAddress(), remoteConn.Chains().String())

@@ -32,6 +32,7 @@ enum CoreMethod {
   providerUpdate('provider.update'),
   providerSideLoad('provider.sideLoad'),
   ruleList('rule.list'),
+  rulePreview('rule.preview'),
   ruleSetDump('ruleSet.dump'),
   ruleSetCompile('ruleSet.compile'),
   geoUpdate('geo.update'),

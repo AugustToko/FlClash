@@ -4316,6 +4316,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diagnostics => 'Diagnostics';
 
   @override
+  String get rulePreview => 'Rule preview';
+
+  @override
+  String get rulePreviewDesc =>
+      'Check how the current configuration routes a domain or IP address.';
+
+  @override
+  String get rulePreviewDestinationIp => 'Destination IP (optional)';
+
+  @override
+  String get rulePreviewNeedsIp =>
+      'Enter a destination IP to evaluate this rule.';
+
+  @override
+  String get rulePreviewIncomplete =>
+      'The route cannot be determined from this input.';
+
+  @override
+  String get rulePreviewInvalidPort => 'Enter a port from 1 to 65535.';
+
+  @override
+  String get rulePreviewNeedsMetadata =>
+      'This rule needs more connection details.';
+
+  @override
+  String get rulePreviewUnsupportedRule =>
+      'This rule cannot be evaluated offline.';
+
+  @override
+  String get rulePreviewDynamicPolicy =>
+      'The next policy depends on a live selection.';
+
+  @override
+  String get rulePreviewRematch =>
+      'This policy changes the request and starts matching again.';
+
+  @override
+  String get rulePreviewLimit => 'The preview reached its evaluation limit.';
+
+  @override
+  String get rulePreviewUnsupportedCore =>
+      'The running Core does not support rule preview.';
+
+  @override
+  String get rulePreviewFallback =>
+      'No rule matched. The default route applies.';
+
+  @override
+  String rulePreviewStoppedAt(int number, String type) {
+    return 'Stopped at main rule #$number · $type';
+  }
+
+  @override
+  String get rulePreviewOriginalRequest => 'Original request';
+
+  @override
+  String get rulePreviewProcess => 'Process or package name (optional)';
+
+  @override
+  String get rulePreviewInputHint =>
+      'Uses the addresses and process you enter. No DNS lookup or connection is made.';
+
+  @override
+  String get rulePreviewPolicyPath => 'Policy path';
+
+  @override
+  String get rulePreviewCandidate => 'Candidate policy';
+
+  @override
+  String get rulePreviewCurrentConfig => 'Preview with current configuration';
+
+  @override
   String get dnsDiagnostics => 'DNS diagnostics';
 
   @override

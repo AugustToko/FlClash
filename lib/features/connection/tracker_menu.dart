@@ -1,7 +1,9 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/rule_preview.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +44,12 @@ List<PopupMenuItem> trackerDetailMenuItems(
 ) {
   final appLocalizations = context.appLocalizations;
   final metadata = trackerInfo.metadata;
+  final destinationIP = metadata.dnsMode == DnsMode.fakeIp
+      ? ''
+      : metadata.destinationIP;
+  final host = metadata.host.isEmpty ? destinationIP : metadata.host;
+  final port = int.tryParse(metadata.destinationPort);
+  final network = metadata.network.toLowerCase();
   final destination = trackerEndpointText(
     metadata.destinationIP,
     metadata.destinationPort,
@@ -60,6 +68,28 @@ List<PopupMenuItem> trackerDetailMenuItems(
       appLocalizations.copySummary,
       trackerSummaryText(appLocalizations, trackerInfo),
     ),
+    if (host.isNotEmpty &&
+        port != null &&
+        port > 0 &&
+        port <= 65535 &&
+        (network == 'tcp' || network == 'udp') &&
+        metadata.specialProxy.isEmpty &&
+        metadata.specialRules.isEmpty)
+      PopupMenuItem(
+        glyph: AppGlyphs.split,
+        label: appLocalizations.rulePreviewCurrentConfig,
+        onPressed: () => BaseNavigator.push(
+          context,
+          RulePreviewView(
+            initialHost: host,
+            initialPort: port,
+            initialNetwork: network,
+            initialDestinationIP: host == destinationIP ? '' : destinationIP,
+            initialProcess: metadata.process,
+            originalMatch: trackerInfo.ruleMatch,
+          ),
+        ),
+      ),
     if (rsFeature && mitmChange != null)
       PopupMenuItem(
         glyph: AppGlyphs.lock,

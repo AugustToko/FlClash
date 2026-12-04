@@ -9,6 +9,7 @@ import 'dns_diagnostic.dart';
 import 'domain_analysis.dart';
 import 'http_transaction.dart';
 import 'method.dart';
+import 'rule_preview.dart';
 import 'tls_inspection.dart';
 import 'spill.dart';
 
@@ -270,6 +271,26 @@ abstract class CoreHandlerInterface {
     return _command(
       CoreMethod.providerSideLoad,
       arguments: {'name': providerName, 'data': data},
+    );
+  }
+
+  Future<CoreRulePreview> previewRule({
+    required String host,
+    required int port,
+    required String network,
+    String? destinationIP,
+    String? process,
+  }) {
+    return _query(
+      CoreMethod.rulePreview,
+      _model(CoreRulePreview.fromJson),
+      arguments: {
+        'host': host,
+        'port': port,
+        'network': network,
+        'destinationIP': ?destinationIP,
+        if (process != null && process.isNotEmpty) 'process': process,
+      },
     );
   }
 

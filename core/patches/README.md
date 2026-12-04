@@ -28,6 +28,13 @@ Direct classical rule sets can also report the winning entry's parsed type
 and payload from that evaluation. Compiled domain and IP sets expose only
 membership, so those requests retain the provider name.
 
+`0003-preview-routing-state.patch` exposes the published rules, rule-provider
+strategies and manual selector choices to the offline preview. The preview
+evaluates supported predicates against caller-supplied metadata and reuses the
+match evidence format above. It stops at a rule or policy whose result needs
+more information or live evaluation. The normal routing loop still owns live
+connections.
+
 When updating a patch, use an isolated checkout at the pinned Mihomo commit.
 Stage the preceding patches in filename order, apply the patch being edited
 to the worktree, and generate its replacement with `git diff --binary

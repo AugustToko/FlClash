@@ -6,6 +6,7 @@ import 'package:fl_clash/core/event.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
+import 'package:fl_clash/core/rule_preview.dart';
 import 'package:fl_clash/core/spill.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -46,6 +47,24 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
         'name': 'DIRECT',
         'url': 'https://example.com',
         'value': 42,
+      },
+      CoreMethod.rulePreview => {
+        'status': 'matched',
+        'policy': 'Proxy',
+        'ruleMatch': {
+          'index': 2,
+          'table': '',
+          'type': 'RuleSet',
+          'payload': 'work',
+          'target': 'Proxy',
+          'profileId': 17,
+          'profileLine': 24,
+          'entry': {'type': 'DomainSuffix', 'payload': 'example.org'},
+        },
+        'hops': [
+          {'name': 'Proxy', 'type': 'Selector'},
+          {'name': 'office', 'type': 'Direct'},
+        ],
       },
       CoreMethod.ruleList => {
         'rules': [
@@ -399,6 +418,68 @@ void main() {
     expect(handler.calls[CoreMethod.trafficCurrent], {'only-proxy': true});
     expect(handler.calls[CoreMethod.connectionClose], {'id': 'connection-1'});
     expect(handler.calls[CoreMethod.geoUpdate], {'type': 'GeoIp'});
+  });
+
+  test('rule preview sends metadata and preserves the Core decision', () async {
+    final handler = _RecordingCoreHandler();
+    final preview = await handler.previewRule(
+      host: 'example.org',
+      port: 443,
+      network: 'tcp',
+    );
+    expect(handler.calls[CoreMethod.rulePreview], {
+      'host': 'example.org',
+      'port': 443,
+      'network': 'tcp',
+    });
+    expect(preview.status, RulePreviewStatus.matched);
+    expect(preview.policy, 'Proxy');
+    expect(preview.ruleMatch?.index, 2);
+    expect(preview.ruleMatch?.profileId, 17);
+    expect(preview.ruleMatch?.profileLine, 24);
+    expect(preview.ruleMatch?.entry, (
+      type: 'DomainSuffix',
+      payload: 'example.org',
+    ));
+    expect(preview.hops.last, (name: 'office', type: 'Direct'));
+
+    await handler.previewRule(
+      host: 'example.org',
+      port: 443,
+      network: 'udp',
+      destinationIP: '192.0.2.1',
+      process: 'example-app',
+    );
+    expect(handler.calls[CoreMethod.rulePreview], {
+      'host': 'example.org',
+      'port': 443,
+      'network': 'udp',
+      'destinationIP': '192.0.2.1',
+      'process': 'example-app',
+    });
+  });
+
+  test('partial and unknown preview decisions never imply a match', () {
+    final preview = CoreRulePreview.fromJson({
+      'status': 'incomplete',
+      'reason': 'newReason',
+      'ruleIndex': 0,
+      'ruleType': 'GeoIP',
+    });
+    expect(preview.status, RulePreviewStatus.incomplete);
+    expect(preview.reason, RulePreviewReason.unknown);
+    expect(preview.ruleIndex, 0);
+    expect(preview.ruleType, 'GeoIP');
+    expect(preview.ruleMatch, isNull);
+    expect(preview.policy, isNull);
+    expect(preview.hops, isEmpty);
+    for (final response in [
+      {'status': 'newStatus', 'policy': 'DIRECT'},
+      {'status': 'matched'},
+      {'status': 'incomplete'},
+    ]) {
+      expect(() => CoreRulePreview.fromJson(response), throwsFormatException);
+    }
   });
 
   test('a list validation reads only the entries the Core refuses', () async {

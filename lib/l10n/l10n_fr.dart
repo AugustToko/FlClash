@@ -4367,6 +4367,79 @@ class AppLocalizationsFr extends AppLocalizations {
   String get diagnostics => 'Diagnostics';
 
   @override
+  String get rulePreview => 'Aperçu des règles';
+
+  @override
+  String get rulePreviewDesc =>
+      'Vérifiez le routage d’un domaine ou d’une adresse IP avec la configuration actuelle.';
+
+  @override
+  String get rulePreviewDestinationIp => 'IP de destination (facultative)';
+
+  @override
+  String get rulePreviewNeedsIp =>
+      'Saisissez une IP de destination pour évaluer cette règle.';
+
+  @override
+  String get rulePreviewIncomplete =>
+      'Ces informations ne permettent pas de déterminer la route.';
+
+  @override
+  String get rulePreviewInvalidPort => 'Saisissez un port entre 1 et 65535.';
+
+  @override
+  String get rulePreviewNeedsMetadata =>
+      'Cette règle nécessite des informations supplémentaires sur la connexion.';
+
+  @override
+  String get rulePreviewUnsupportedRule =>
+      'Cette règle ne peut pas être évaluée hors ligne.';
+
+  @override
+  String get rulePreviewDynamicPolicy =>
+      'La politique suivante dépend d’une sélection en temps réel.';
+
+  @override
+  String get rulePreviewRematch =>
+      'Cette politique modifie la requête et relance la recherche de règle.';
+
+  @override
+  String get rulePreviewLimit => 'La limite d’évaluation a été atteinte.';
+
+  @override
+  String get rulePreviewUnsupportedCore =>
+      'Le noyau en cours d’exécution ne prend pas en charge l’aperçu des règles.';
+
+  @override
+  String get rulePreviewFallback =>
+      'Aucune règle ne correspond. La route par défaut s’applique.';
+
+  @override
+  String rulePreviewStoppedAt(int number, String type) {
+    return 'Arrêt à la règle principale nº $number · $type';
+  }
+
+  @override
+  String get rulePreviewOriginalRequest => 'Requête d’origine';
+
+  @override
+  String get rulePreviewProcess => 'Nom du processus ou du paquet (facultatif)';
+
+  @override
+  String get rulePreviewInputHint =>
+      'L’aperçu utilise les adresses et le processus saisis, sans requête DNS ni ouverture de connexion.';
+
+  @override
+  String get rulePreviewPolicyPath => 'Chemin des politiques';
+
+  @override
+  String get rulePreviewCandidate => 'Politique candidate';
+
+  @override
+  String get rulePreviewCurrentConfig =>
+      'Évaluer avec la configuration actuelle';
+
+  @override
   String get dnsDiagnostics => 'Diagnostic DNS';
 
   @override

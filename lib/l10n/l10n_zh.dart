@@ -4064,6 +4064,68 @@ class AppLocalizationsZh extends AppLocalizations {
   String get diagnostics => '诊断';
 
   @override
+  String get rulePreview => '规则预演';
+
+  @override
+  String get rulePreviewDesc => '查看域名或 IP 地址在当前配置下会走哪条路由。';
+
+  @override
+  String get rulePreviewDestinationIp => '目标 IP（可选）';
+
+  @override
+  String get rulePreviewNeedsIp => '请输入目标 IP，以判断这条规则是否命中。';
+
+  @override
+  String get rulePreviewIncomplete => '现有输入不足以确定路由。';
+
+  @override
+  String get rulePreviewInvalidPort => '请输入 1 到 65535 之间的端口。';
+
+  @override
+  String get rulePreviewNeedsMetadata => '这条规则还需要其他连接信息。';
+
+  @override
+  String get rulePreviewUnsupportedRule => '这条规则暂不支持离线预演。';
+
+  @override
+  String get rulePreviewDynamicPolicy => '下一层策略取决于运行时选择。';
+
+  @override
+  String get rulePreviewRematch => '该策略会改写请求并重新匹配规则。';
+
+  @override
+  String get rulePreviewLimit => '预演已达到处理上限。';
+
+  @override
+  String get rulePreviewUnsupportedCore => '运行中的内核不支持规则预演。';
+
+  @override
+  String get rulePreviewFallback => '没有规则命中，将采用默认路由。';
+
+  @override
+  String rulePreviewStoppedAt(int number, String type) {
+    return '停在主规则表第 $number 条 · $type';
+  }
+
+  @override
+  String get rulePreviewOriginalRequest => '原请求';
+
+  @override
+  String get rulePreviewProcess => '进程名或应用包名（可选）';
+
+  @override
+  String get rulePreviewInputHint => '按填写的地址和进程预演，不查询 DNS，也不建立连接。';
+
+  @override
+  String get rulePreviewPolicyPath => '策略选择路径';
+
+  @override
+  String get rulePreviewCandidate => '候选策略';
+
+  @override
+  String get rulePreviewCurrentConfig => '用当前配置预演';
+
+  @override
   String get dnsDiagnostics => 'DNS 诊断';
 
   @override

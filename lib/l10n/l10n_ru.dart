@@ -4313,6 +4313,79 @@ class AppLocalizationsRu extends AppLocalizations {
   String get diagnostics => 'Диагностика';
 
   @override
+  String get rulePreview => 'Предпросмотр правил';
+
+  @override
+  String get rulePreviewDesc =>
+      'Проверьте маршрут для домена или IP-адреса с текущей конфигурацией.';
+
+  @override
+  String get rulePreviewDestinationIp => 'IP назначения (необязательно)';
+
+  @override
+  String get rulePreviewNeedsIp =>
+      'Укажите IP назначения для проверки этого правила.';
+
+  @override
+  String get rulePreviewIncomplete =>
+      'Введённых данных недостаточно для определения маршрута.';
+
+  @override
+  String get rulePreviewInvalidPort => 'Введите порт от 1 до 65535.';
+
+  @override
+  String get rulePreviewNeedsMetadata =>
+      'Для этого правила нужны дополнительные сведения о соединении.';
+
+  @override
+  String get rulePreviewUnsupportedRule =>
+      'Это правило нельзя проверить без сети.';
+
+  @override
+  String get rulePreviewDynamicPolicy =>
+      'Следующая политика зависит от выбора во время работы.';
+
+  @override
+  String get rulePreviewRematch =>
+      'Политика изменяет запрос и запускает повторный поиск правила.';
+
+  @override
+  String get rulePreviewLimit =>
+      'Достигнут предел числа операций предпросмотра.';
+
+  @override
+  String get rulePreviewUnsupportedCore =>
+      'Работающее ядро не поддерживает предпросмотр правил.';
+
+  @override
+  String get rulePreviewFallback =>
+      'Совпадений нет. Применяется маршрут по умолчанию.';
+
+  @override
+  String rulePreviewStoppedAt(int number, String type) {
+    return 'Остановка на правиле № $number основной таблицы · $type';
+  }
+
+  @override
+  String get rulePreviewOriginalRequest => 'Исходный запрос';
+
+  @override
+  String get rulePreviewProcess => 'Имя процесса или пакета (необязательно)';
+
+  @override
+  String get rulePreviewInputHint =>
+      'Используются введённые адреса и процесс. Запросы DNS и сетевые подключения не выполняются.';
+
+  @override
+  String get rulePreviewPolicyPath => 'Цепочка политик';
+
+  @override
+  String get rulePreviewCandidate => 'Возможная политика';
+
+  @override
+  String get rulePreviewCurrentConfig => 'Проверить с текущей конфигурацией';
+
+  @override
   String get dnsDiagnostics => 'Диагностика DNS';
 
   @override

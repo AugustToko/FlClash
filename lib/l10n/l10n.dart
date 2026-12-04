@@ -7566,6 +7566,126 @@ abstract class AppLocalizations {
   /// **'Diagnostics'**
   String get diagnostics;
 
+  /// No description provided for @rulePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule preview'**
+  String get rulePreview;
+
+  /// No description provided for @rulePreviewDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Check how the current configuration routes a domain or IP address.'**
+  String get rulePreviewDesc;
+
+  /// No description provided for @rulePreviewDestinationIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination IP (optional)'**
+  String get rulePreviewDestinationIp;
+
+  /// No description provided for @rulePreviewNeedsIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a destination IP to evaluate this rule.'**
+  String get rulePreviewNeedsIp;
+
+  /// No description provided for @rulePreviewIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The route cannot be determined from this input.'**
+  String get rulePreviewIncomplete;
+
+  /// No description provided for @rulePreviewInvalidPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a port from 1 to 65535.'**
+  String get rulePreviewInvalidPort;
+
+  /// No description provided for @rulePreviewNeedsMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'This rule needs more connection details.'**
+  String get rulePreviewNeedsMetadata;
+
+  /// No description provided for @rulePreviewUnsupportedRule.
+  ///
+  /// In en, this message translates to:
+  /// **'This rule cannot be evaluated offline.'**
+  String get rulePreviewUnsupportedRule;
+
+  /// No description provided for @rulePreviewDynamicPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'The next policy depends on a live selection.'**
+  String get rulePreviewDynamicPolicy;
+
+  /// No description provided for @rulePreviewRematch.
+  ///
+  /// In en, this message translates to:
+  /// **'This policy changes the request and starts matching again.'**
+  String get rulePreviewRematch;
+
+  /// No description provided for @rulePreviewLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The preview reached its evaluation limit.'**
+  String get rulePreviewLimit;
+
+  /// No description provided for @rulePreviewUnsupportedCore.
+  ///
+  /// In en, this message translates to:
+  /// **'The running Core does not support rule preview.'**
+  String get rulePreviewUnsupportedCore;
+
+  /// No description provided for @rulePreviewFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'No rule matched. The default route applies.'**
+  String get rulePreviewFallback;
+
+  /// No description provided for @rulePreviewStoppedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped at main rule #{number} · {type}'**
+  String rulePreviewStoppedAt(int number, String type);
+
+  /// No description provided for @rulePreviewOriginalRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Original request'**
+  String get rulePreviewOriginalRequest;
+
+  /// No description provided for @rulePreviewProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Process or package name (optional)'**
+  String get rulePreviewProcess;
+
+  /// No description provided for @rulePreviewInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the addresses and process you enter. No DNS lookup or connection is made.'**
+  String get rulePreviewInputHint;
+
+  /// No description provided for @rulePreviewPolicyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy path'**
+  String get rulePreviewPolicyPath;
+
+  /// No description provided for @rulePreviewCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'Candidate policy'**
+  String get rulePreviewCandidate;
+
+  /// No description provided for @rulePreviewCurrentConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview with current configuration'**
+  String get rulePreviewCurrentConfig;
+
   /// No description provided for @dnsDiagnostics.
   ///
   /// In en, this message translates to:
