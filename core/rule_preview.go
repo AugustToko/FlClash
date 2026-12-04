@@ -24,13 +24,16 @@ type previewHop struct {
 }
 
 type rulePreviewResult struct {
-	Status    string         `json:"status"`
-	Policy    string         `json:"policy,omitempty"`
-	Match     *C.MatchedRule `json:"ruleMatch,omitempty"`
-	Reason    string         `json:"reason,omitempty"`
-	RuleIndex *int           `json:"ruleIndex,omitempty"`
-	RuleType  string         `json:"ruleType,omitempty"`
-	Hops      []previewHop   `json:"hops,omitempty"`
+	Status         string            `json:"status"`
+	Policy         string            `json:"policy,omitempty"`
+	Match          *C.MatchedRule    `json:"ruleMatch,omitempty"`
+	Reason         string            `json:"reason,omitempty"`
+	RuleIndex      *int              `json:"ruleIndex,omitempty"`
+	RuleType       string            `json:"ruleType,omitempty"`
+	Hops           []previewHop      `json:"hops,omitempty"`
+	Trace          []previewRuleStep `json:"trace,omitempty"`
+	TraceRuleIndex *int              `json:"traceRuleIndex,omitempty"`
+	TraceTruncated bool              `json:"traceTruncated,omitempty"`
 }
 
 func (p rulePreviewParams) metadata() (*C.Metadata, error) {
@@ -100,15 +103,24 @@ func handleRulePreview(params rulePreviewParams) (*rulePreviewResult, error) {
 }
 
 type offlineRulePreview struct {
-	metadata  *C.Metadata
-	providers map[string]P.RuleProvider
-	remaining int
+	metadata           *C.Metadata
+	providers          map[string]P.RuleProvider
+	remaining          int
+	proxies            map[string]C.Proxy
+	paths              map[string]previewPolicyPath
+	strategies         map[string]any
+	trace              []previewRuleStep
+	tracing, truncated bool
 }
 
 func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxies map[string]C.Proxy) *rulePreviewResult {
+	p.proxies = proxies
 	fixed := func(status, name string) *rulePreviewResult {
-		result := &rulePreviewResult{Status: status, Policy: name}
-		result.Hops, _, result.Reason = previewPolicy(proxies[name], p.metadata.NetWork)
+		path := p.policy(name)
+		result := &rulePreviewResult{Status: status, Policy: name, Hops: path.hops, Reason: path.reason}
+		if path.leaf != nil && path.leaf.Type() == C.Rematch {
+			result.Reason = "rematch"
+		}
 		if result.Reason != "" {
 			result.Status = "incomplete"
 		}
@@ -120,58 +132,98 @@ func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxi
 	case tunnel.Global:
 		return fixed("global", "GLOBAL")
 	}
-	for index, rule := range rules {
-		matched, entry, reason := p.evaluate(rule, true)
-		if reason != "" {
-			return &rulePreviewResult{Status: "incomplete", Reason: reason, RuleIndex: &index, RuleType: rule.RuleType().String()}
+	var previous []previewRuleStep
+	previousIndex := -1
+	var previousTruncated bool
+	remember := func(index int, skipped bool) {
+		if len(p.trace) == 0 || p.trace[0].Outcome == "disabled" {
+			return
 		}
-		if !matched {
-			continue
+		if skipped {
+			p.trace[0].Outcome = "policySkipped"
 		}
-		name := rule.Adapter()
-		if len(name) > 1024 {
-			return &rulePreviewResult{Status: "incomplete", Reason: "limit", RuleIndex: &index, RuleType: rule.RuleType().String()}
-		}
-		proxy := proxies[name]
-		if proxy == nil {
-			continue
-		}
-		hops, skip, reason := previewPolicy(proxy, p.metadata.NetWork)
-		if skip {
-			continue
-		}
-		if reason != "" {
-			return &rulePreviewResult{Status: "incomplete", Reason: reason, RuleIndex: &index, RuleType: rule.RuleType().String(), Hops: hops, Policy: name}
-		}
-		return &rulePreviewResult{Status: "matched", Policy: name, Hops: hops, Match: tunnel.PreviewMatch(index, rule, name, entry)}
+		previous, p.trace = p.trace, previous[:0]
+		previousIndex, previousTruncated = index, p.truncated
 	}
-	return fixed("fallback", "DIRECT")
+	for i, rule := range rules {
+		if rule == nil {
+			index := i
+			return &rulePreviewResult{Status: "incomplete", Reason: "ruleType", RuleIndex: &index}
+		}
+		p.tracing = previewCompound(rule.RuleType()) || rule.RuleType() == C.RuleSet
+		p.trace, p.truncated = p.trace[:0], false
+		r := p.visit(rule, true, 0, "", 0)
+		if !r.matched && r.reason == "" {
+			remember(i, false)
+			continue
+		}
+		name := r.target
+		var path previewPolicyPath
+		if len(name) > 1024 {
+			name = ""
+			r.reason = "limit"
+		}
+		if proxies[name] == nil && r.reason == "" {
+			remember(i, true)
+			continue
+		}
+		if name != "" {
+			path = p.policy(name)
+		}
+		if r.reason == "" {
+			r.reason = path.reason
+			if leaf := path.leaf; leaf != nil {
+				if leaf.Type() == C.Rematch {
+					r.reason = "rematch"
+				} else if leaf.Type() == C.Pass || (p.metadata.NetWork == C.UDP && (!path.udp || !leaf.SupportUDP())) {
+					remember(i, true)
+					continue
+				}
+			}
+		}
+		index := i
+		result := &rulePreviewResult{Status: "matched", Policy: name, Hops: path.hops, Trace: p.trace, TraceTruncated: p.truncated}
+		if len(result.Trace) > 0 {
+			result.TraceRuleIndex = &index
+		} else if r.reason == "" && previousIndex >= 0 {
+			result.Trace, result.TraceRuleIndex, result.TraceTruncated = previous, &previousIndex, previousTruncated
+		}
+		if r.reason != "" {
+			result.Status = "incomplete"
+			result.Reason = r.reason
+			result.RuleIndex = &index
+			result.RuleType = rule.RuleType().String()
+		} else if previewEvidenceFits(rule) {
+			if rule.RuleType() == C.RuleSet && r.entry != nil && !previewEvidenceFits(r.entry) {
+				r.entry = nil
+			}
+			result.Match = tunnel.PreviewMatch(index, rule, name, r.entry)
+		}
+		return result
+	}
+	result := fixed("fallback", "DIRECT")
+	if previousIndex >= 0 {
+		result.Trace, result.TraceRuleIndex, result.TraceTruncated = previous, &previousIndex, previousTruncated
+	}
+	return result
 }
 
 // Only predicates with known inputs and local, bounded evaluation may run here.
-func (p *offlineRulePreview) evaluate(rule C.Rule, allowResolution bool) (bool, C.Rule, string) {
-	p.remaining--
-	if p.remaining < 0 {
-		return false, nil, "limit"
-	}
-	if wrapper, ok := rule.(C.RuleWrapper); ok {
-		if wrapper.IsDisabled() {
-			return false, nil, ""
-		}
-		rule = wrapper.Unwrap()
-	}
+func (p *offlineRulePreview) predicate(rule C.Rule, allowResolution bool, depth int) previewDecision {
 	switch rule.RuleType() {
 	case C.Domain, C.DomainSuffix, C.DomainKeyword, C.DomainWildcard, C.DstPort, C.Network, C.MATCH, C.IPCIDR, C.IPSuffix:
 	case C.ProcessName, C.ProcessNameWildcard:
 		if p.metadata.Process == "" {
-			return false, nil, "metadata"
+			return previewDecision{reason: "metadata"}
 		}
 	case C.RuleSet:
-		return p.evaluateSet(rule, allowResolution)
+		return p.evaluateSet(rule, allowResolution, depth)
+	case C.AND, C.OR, C.NOT, C.SubRules:
+		return p.logical(rule, allowResolution, depth)
 	case C.SrcGEOIP, C.SrcIPASN, C.SrcIPCIDR, C.SrcIPSuffix, C.SrcPort, C.InPort, C.DSCP, C.InUser, C.InName, C.InType, C.ProcessPath, C.Uid, C.RematchName:
-		return false, nil, "metadata"
+		return previewDecision{reason: "metadata"}
 	default:
-		return false, nil, "ruleType"
+		return previewDecision{reason: "ruleType"}
 	}
 	var helper C.RuleMatchHelper
 	needsIP := false
@@ -180,94 +232,125 @@ func (p *offlineRulePreview) evaluate(rule C.Rule, allowResolution bool) (bool, 
 	}
 	matched, _ := rule.Match(p.metadata, helper)
 	if needsIP {
-		return false, nil, "destinationIP"
+		return previewDecision{reason: "destinationIP"}
 	}
-	return matched, nil, ""
+	return previewDecision{matched: matched, target: rule.Adapter()}
 }
 
-func (p *offlineRulePreview) evaluateSet(rule C.Rule, allowResolution bool) (bool, C.Rule, string) {
+func (p *offlineRulePreview) evaluateSet(rule C.Rule, allowResolution bool, depth int) previewDecision {
 	opts, ok := rule.(interface{ PreviewOptions() (bool, bool) })
 	if !ok {
-		return false, nil, "ruleType"
+		return previewDecision{reason: "ruleType"}
 	}
 	source, noResolve := opts.PreviewOptions()
 	if source {
-		return false, nil, "metadata"
+		return previewDecision{reason: "metadata"}
 	}
 	provider := p.providers[rule.Payload()]
 	if provider == nil {
-		return false, nil, ""
+		return previewDecision{}
 	}
-	strategy := provider.Strategy()
+	strategy, seen := p.strategies[rule.Payload()]
+	if !seen {
+		if len(p.strategies) >= 512 {
+			return previewDecision{reason: "limit"}
+		}
+		strategy = provider.Strategy()
+		if p.strategies == nil {
+			p.strategies = make(map[string]any)
+		}
+		p.strategies[rule.Payload()] = strategy
+	}
 	if strategy == nil {
-		return false, nil, ""
+		return previewDecision{}
 	}
 	switch provider.Behavior() {
 	case P.Classical:
 		members, ok := strategy.(interface{ PreviewRules() []C.Rule })
 		if !ok {
-			return false, nil, "ruleType"
+			return previewDecision{reason: "ruleType"}
 		}
 		for _, member := range members.PreviewRules() {
-			matched, _, reason := p.evaluate(member, allowResolution && !noResolve)
-			if reason != "" {
-				return false, nil, reason
+			r := p.visit(member, allowResolution && !noResolve, depth+1, "", 0)
+			if r.reason != "" {
+				return r
 			}
-			if matched {
-				return true, member, ""
+			if r.matched {
+				return previewDecision{matched: true, target: rule.Adapter(), entry: member}
 			}
 		}
-		return false, nil, ""
+		return previewDecision{}
 	case P.IPCIDR:
 		if !p.metadata.DstIP.IsValid() {
 			if noResolve || !allowResolution {
-				return false, nil, ""
+				return previewDecision{}
 			}
-			return false, nil, "destinationIP"
+			return previewDecision{reason: "destinationIP"}
 		}
 	case P.Domain:
 	default:
-		return false, nil, "ruleType"
+		return previewDecision{reason: "ruleType"}
 	}
 	matcher, ok := strategy.(interface {
 		Match(*C.Metadata, C.RuleMatchHelper) bool
 	})
 	if !ok {
-		return false, nil, "ruleType"
+		return previewDecision{reason: "ruleType"}
 	}
-	return matcher.Match(p.metadata, C.RuleMatchHelper{}), nil, ""
+	return previewDecision{matched: matcher.Match(p.metadata, C.RuleMatchHelper{}), target: rule.Adapter()}
 }
 
-func previewPolicy(proxy C.Proxy, network C.NetWork) ([]previewHop, bool, string) {
-	var hops []previewHop
-	udpAllowed := true
+type previewPolicyPath struct {
+	hops   []previewHop
+	leaf   C.Proxy
+	udp    bool
+	reason string
+}
+
+func (p *offlineRulePreview) policy(name string) previewPolicyPath {
+	if path, ok := p.paths[name]; ok {
+		return path
+	}
+	path := previewPath(p.proxies[name])
+	if len(path.hops) > 1 {
+		if len(p.paths) >= 128 {
+			return previewPolicyPath{reason: "limit"}
+		}
+		if p.paths == nil {
+			p.paths = make(map[string]previewPolicyPath)
+		}
+		p.paths[name] = path
+	}
+	return path
+}
+
+func previewPath(proxy C.Proxy) previewPolicyPath {
+	path := previewPolicyPath{udp: true}
 	for proxy != nil {
-		if len(hops) >= 16 || len(proxy.Name()) > 1024 {
-			return hops, false, "limit"
+		if len(path.hops) >= 16 || len(proxy.Name()) > 1024 {
+			path.reason = "limit"
+			return path
 		}
 		kind := proxy.Type()
-		hops = append(hops, previewHop{proxy.Name(), kind.String()})
+		path.hops = append(path.hops, previewHop{proxy.Name(), kind.String()})
 		switch kind {
 		case C.Selector:
 			selector, ok := proxy.Adapter().(interface{ PreviewSelection() (C.Proxy, bool) })
 			if !ok {
-				return hops, false, "dynamicPolicy"
+				path.reason = "dynamicPolicy"
+				return path
 			}
 			next, udp := selector.PreviewSelection()
-			if next == nil {
-				return hops, false, "dynamicPolicy"
-			}
 			proxy = next
-			udpAllowed = udpAllowed && udp
+			path.udp = path.udp && udp
 		case C.LoadBalance, C.URLTest, C.Fallback, C.Relay:
-			return hops, false, "dynamicPolicy"
-		case C.Rematch:
-			return hops, false, "rematch"
-		case C.Pass:
-			return hops, true, ""
+			path.reason = "dynamicPolicy"
+			return path
 		default:
-			return hops, network == C.UDP && (!udpAllowed || !proxy.SupportUDP()), ""
+			path.leaf = proxy
+			return path
 		}
 	}
-	return hops, false, "dynamicPolicy"
+	path.reason = "dynamicPolicy"
+	return path
 }

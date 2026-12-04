@@ -4239,6 +4239,50 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulePreviewProcess => '프로세스 또는 패키지 이름 (선택 사항)';
 
   @override
+  String rulePreviewTraceMainRule(int number) {
+    return '기본 규칙표의 $number번째 규칙 평가';
+  }
+
+  @override
+  String get rulePreviewRuleTrace => '규칙 평가 과정';
+
+  @override
+  String get rulePreviewPredicateMatched => '일치';
+
+  @override
+  String get rulePreviewPredicateMissed => '불일치';
+
+  @override
+  String get rulePreviewPredicateUnknown => '판단할 수 없음';
+
+  @override
+  String get rulePreviewPredicateSkipped => 'PASS-RULE로 건너뜀';
+
+  @override
+  String get rulePreviewPredicatePolicySkipped => '조건이 일치했으나 정책을 건너뜀';
+
+  @override
+  String get rulePreviewPredicateDisabled => '비활성화된 규칙';
+
+  @override
+  String get rulePreviewTraceLimited => '평가 과정의 일부만 표시됩니다.';
+
+  @override
+  String rulePreviewNamedRule(String table, int number) {
+    return '$table · $number번째 규칙';
+  }
+
+  @override
+  String rulePreviewSourceLine(int line) {
+    return '원본 프로필의 $line번째 줄';
+  }
+
+  @override
+  String rulePreviewSourceFileLine(String file, int line) {
+    return '$file의 $line번째 줄';
+  }
+
+  @override
   String get rulePreviewInputHint =>
       '입력한 주소와 프로세스로 평가합니다. DNS 조회나 연결은 수행하지 않습니다.';
 

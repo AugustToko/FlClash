@@ -4161,6 +4161,50 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulePreviewProcess => 'プロセス名またはパッケージ名（任意）';
 
   @override
+  String rulePreviewTraceMainRule(int number) {
+    return 'メインルールの $number 番目の評価';
+  }
+
+  @override
+  String get rulePreviewRuleTrace => 'ルールの評価過程';
+
+  @override
+  String get rulePreviewPredicateMatched => '一致';
+
+  @override
+  String get rulePreviewPredicateMissed => '不一致';
+
+  @override
+  String get rulePreviewPredicateUnknown => '判定不能';
+
+  @override
+  String get rulePreviewPredicateSkipped => 'PASS-RULE によりスキップ';
+
+  @override
+  String get rulePreviewPredicatePolicySkipped => '条件に一致しましたが、ポリシーをスキップしました';
+
+  @override
+  String get rulePreviewPredicateDisabled => '無効なルール';
+
+  @override
+  String get rulePreviewTraceLimited => '評価過程の一部のみを表示しています。';
+
+  @override
+  String rulePreviewNamedRule(String table, int number) {
+    return '$table の $number 番目のルール';
+  }
+
+  @override
+  String rulePreviewSourceLine(int line) {
+    return '元プロファイルの $line 行目';
+  }
+
+  @override
+  String rulePreviewSourceFileLine(String file, int line) {
+    return '$file の $line 行目';
+  }
+
+  @override
   String get rulePreviewInputHint => '入力したアドレスとプロセスで評価します。DNS 照会や接続は行いません。';
 
   @override

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/context.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/features/connection/rule_preview_text.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/views/rule_preview.dart';
@@ -97,6 +98,37 @@ void main() {
   ) async {
     final core = _MockCore();
     var calls = 0;
+    const nested = CoreRulePreview(
+      status: RulePreviewStatus.incomplete,
+      reason: RulePreviewReason.metadata,
+      ruleIndex: 0,
+      ruleType: 'SubRules',
+      traceRuleIndex: 0,
+      trace: [
+        RulePreviewStep(
+          depth: 0,
+          type: 'SubRules',
+          outcome: RulePreviewOutcome.incomplete,
+        ),
+        RulePreviewStep(
+          depth: 1,
+          type: 'DomainKeyword',
+          payload: 'example',
+          outcome: RulePreviewOutcome.missed,
+          position: (table: 'Office', index: 1),
+        ),
+        RulePreviewStep(
+          depth: 1,
+          type: 'ProcessPath',
+          payload: '/example',
+          outcome: RulePreviewOutcome.incomplete,
+          position: (table: 'Office', index: 2),
+          profileId: 42,
+          profileLine: 41,
+        ),
+      ],
+      traceTruncated: true,
+    );
     when(
       () => core.previewRule(
         host: 'old.test',
@@ -112,12 +144,7 @@ void main() {
           message: 'unsupported',
         );
       }
-      return const CoreRulePreview(
-        status: RulePreviewStatus.incomplete,
-        reason: RulePreviewReason.metadata,
-        ruleIndex: 0,
-        ruleType: 'ProcessPath',
-      );
+      return nested;
     });
     await _pump(tester, core);
     final run = find.byKey(const ValueKey('rule-preview-run'));
@@ -125,10 +152,84 @@ void main() {
     await tester.pumpAndSettle();
     final l = tester.element(find.byType(RulePreviewView)).appLocalizations;
     expect(find.text(l.rulePreviewUnsupportedCore), findsOneWidget);
+    expect(find.text(l.rulePreviewRuleTrace), findsNothing);
     await tester.tap(run);
     await tester.pumpAndSettle();
     expect(find.text(l.rulePreviewUnsupportedCore), findsNothing);
     expect(find.text(l.rulePreviewNeedsMetadata), findsOneWidget);
-    expect(find.text(l.rulePreviewStoppedAt(1, 'ProcessPath')), findsOneWidget);
+    expect(find.text(l.rulePreviewStoppedAt(1, 'SubRules')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(l.rulePreviewTraceMainRule(1)),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(l.rulePreviewTraceMainRule(1)), findsOneWidget);
+    expect(find.text('ProcessPath,/example'), findsOneWidget);
+    expect(find.text(l.rulePreviewTraceLimited), findsOneWidget);
+    final report = rulePreviewTraceText(l, nested);
+    expect(report, contains(l.rulePreviewNamedRule('Office', 3)));
+    expect(report, contains(l.rulePreviewSourceFileLine('42.yaml', 41)));
+    expect(report, contains(l.rulePreviewTraceLimited));
+    expect(report, contains('DomainKeyword,example'));
+    expect(
+      report.indexOf('DomainKeyword,example'),
+      lessThan(report.indexOf('ProcessPath,/example')),
+    );
   });
+
+  testWidgets(
+    'a bypassed policy and disabled sub-rule retain separate outcomes',
+    (tester) async {
+      final core = _MockCore();
+      final result = CoreRulePreview.fromJson({
+        'status': 'fallback',
+        'policy': 'DIRECT',
+        'traceRuleIndex': 4,
+        'trace': [
+          {'depth': 0, 'type': 'SubRules', 'outcome': 'policySkipped'},
+          {'depth': 1, 'type': 'Domain', 'outcome': 'matched'},
+          {
+            'depth': 1,
+            'type': 'Match',
+            'outcome': 'disabled',
+            'table': 'Office',
+            'index': 0,
+          },
+          {
+            'depth': 1,
+            'type': 'Match',
+            'outcome': 'matched',
+            'table': 'Office',
+            'index': 1,
+          },
+        ],
+      });
+      when(
+        () => core.previewRule(
+          host: 'old.test',
+          port: 443,
+          network: 'udp',
+          destinationIP: '192.0.2.9',
+          process: 'com.example.app',
+        ),
+      ).thenAnswer((_) async => result);
+      await _pump(tester, core);
+      await tester.tap(find.byKey(const ValueKey('rule-preview-run')));
+      await tester.pumpAndSettle();
+      final l = tester.element(find.byType(RulePreviewView)).appLocalizations;
+      await tester.scrollUntilVisible(
+        find.text(l.rulePreviewTraceMainRule(5)),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final disabled =
+          '${l.rulePreviewPredicateDisabled} · ${l.rulePreviewNamedRule('Office', 1)}';
+      expect(find.text(l.rulePreviewPredicatePolicySkipped), findsOneWidget);
+      expect(find.text(disabled), findsOneWidget);
+      final report = rulePreviewTraceText(l, result);
+      expect(report, contains(l.rulePreviewFallback));
+      expect(report, contains(l.rulePreviewPredicatePolicySkipped));
+      expect(report, contains(disabled));
+    },
+  );
 }

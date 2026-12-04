@@ -1488,6 +1488,52 @@
   },
   "rulePreviewOriginalRequest": "Original request",
   "rulePreviewProcess": "Process or package name (optional)",
+  "rulePreviewTraceMainRule": "Evaluation of main rule #{number}",
+  "@rulePreviewTraceMainRule": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "rulePreviewRuleTrace": "Rule evaluation",
+  "rulePreviewPredicateMatched": "Matched",
+  "rulePreviewPredicateMissed": "Did not match",
+  "rulePreviewPredicateUnknown": "Undetermined",
+  "rulePreviewPredicateSkipped": "Skipped by PASS-RULE",
+  "rulePreviewPredicatePolicySkipped": "Matched, but the policy was skipped",
+  "rulePreviewPredicateDisabled": "Disabled rule",
+  "rulePreviewTraceLimited": "Only part of the rule evaluation is shown.",
+  "rulePreviewNamedRule": "{table} · rule #{number}",
+  "@rulePreviewNamedRule": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "rulePreviewSourceLine": "Original profile · line {line}",
+  "@rulePreviewSourceLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "rulePreviewSourceFileLine": "{file} · line {line}",
+  "@rulePreviewSourceFileLine": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "rulePreviewInputHint": "Uses the addresses and process you enter. No DNS lookup or connection is made.",
   "rulePreviewPolicyPath": "Policy path",
   "rulePreviewCandidate": "Candidate policy",

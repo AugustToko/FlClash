@@ -7662,6 +7662,78 @@ abstract class AppLocalizations {
   /// **'Process or package name (optional)'**
   String get rulePreviewProcess;
 
+  /// No description provided for @rulePreviewTraceMainRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluation of main rule #{number}'**
+  String rulePreviewTraceMainRule(int number);
+
+  /// No description provided for @rulePreviewRuleTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule evaluation'**
+  String get rulePreviewRuleTrace;
+
+  /// No description provided for @rulePreviewPredicateMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get rulePreviewPredicateMatched;
+
+  /// No description provided for @rulePreviewPredicateMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not match'**
+  String get rulePreviewPredicateMissed;
+
+  /// No description provided for @rulePreviewPredicateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Undetermined'**
+  String get rulePreviewPredicateUnknown;
+
+  /// No description provided for @rulePreviewPredicateSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped by PASS-RULE'**
+  String get rulePreviewPredicateSkipped;
+
+  /// No description provided for @rulePreviewPredicatePolicySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched, but the policy was skipped'**
+  String get rulePreviewPredicatePolicySkipped;
+
+  /// No description provided for @rulePreviewPredicateDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled rule'**
+  String get rulePreviewPredicateDisabled;
+
+  /// No description provided for @rulePreviewTraceLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Only part of the rule evaluation is shown.'**
+  String get rulePreviewTraceLimited;
+
+  /// No description provided for @rulePreviewNamedRule.
+  ///
+  /// In en, this message translates to:
+  /// **'{table} · rule #{number}'**
+  String rulePreviewNamedRule(String table, int number);
+
+  /// No description provided for @rulePreviewSourceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Original profile · line {line}'**
+  String rulePreviewSourceLine(int line);
+
+  /// No description provided for @rulePreviewSourceFileLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} · line {line}'**
+  String rulePreviewSourceFileLine(String file, int line);
+
   /// No description provided for @rulePreviewInputHint.
   ///
   /// In en, this message translates to:

@@ -4114,6 +4114,50 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulePreviewProcess => '进程名或应用包名（可选）';
 
   @override
+  String rulePreviewTraceMainRule(int number) {
+    return '主规则表第 $number 条的判断过程';
+  }
+
+  @override
+  String get rulePreviewRuleTrace => '规则判断过程';
+
+  @override
+  String get rulePreviewPredicateMatched => '命中';
+
+  @override
+  String get rulePreviewPredicateMissed => '未命中';
+
+  @override
+  String get rulePreviewPredicateUnknown => '无法确定';
+
+  @override
+  String get rulePreviewPredicateSkipped => '因 PASS-RULE 跳过';
+
+  @override
+  String get rulePreviewPredicatePolicySkipped => '条件命中，跳过该策略并继续匹配';
+
+  @override
+  String get rulePreviewPredicateDisabled => '规则已禁用';
+
+  @override
+  String get rulePreviewTraceLimited => '仅显示部分判断过程。';
+
+  @override
+  String rulePreviewNamedRule(String table, int number) {
+    return '规则表 $table 第 $number 条';
+  }
+
+  @override
+  String rulePreviewSourceLine(int line) {
+    return '原始配置第 $line 行';
+  }
+
+  @override
+  String rulePreviewSourceFileLine(String file, int line) {
+    return '$file 第 $line 行';
+  }
+
+  @override
   String get rulePreviewInputHint => '按填写的地址和进程预演，不查询 DNS，也不建立连接。';
 
   @override

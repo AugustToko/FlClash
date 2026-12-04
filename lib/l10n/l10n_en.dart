@@ -4375,6 +4375,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulePreviewProcess => 'Process or package name (optional)';
 
   @override
+  String rulePreviewTraceMainRule(int number) {
+    return 'Evaluation of main rule #$number';
+  }
+
+  @override
+  String get rulePreviewRuleTrace => 'Rule evaluation';
+
+  @override
+  String get rulePreviewPredicateMatched => 'Matched';
+
+  @override
+  String get rulePreviewPredicateMissed => 'Did not match';
+
+  @override
+  String get rulePreviewPredicateUnknown => 'Undetermined';
+
+  @override
+  String get rulePreviewPredicateSkipped => 'Skipped by PASS-RULE';
+
+  @override
+  String get rulePreviewPredicatePolicySkipped =>
+      'Matched, but the policy was skipped';
+
+  @override
+  String get rulePreviewPredicateDisabled => 'Disabled rule';
+
+  @override
+  String get rulePreviewTraceLimited =>
+      'Only part of the rule evaluation is shown.';
+
+  @override
+  String rulePreviewNamedRule(String table, int number) {
+    return '$table · rule #$number';
+  }
+
+  @override
+  String rulePreviewSourceLine(int line) {
+    return 'Original profile · line $line';
+  }
+
+  @override
+  String rulePreviewSourceFileLine(String file, int line) {
+    return '$file · line $line';
+  }
+
+  @override
   String get rulePreviewInputHint =>
       'Uses the addresses and process you enter. No DNS lookup or connection is made.';
 

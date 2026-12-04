@@ -4373,6 +4373,51 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rulePreviewProcess => 'Имя процесса или пакета (необязательно)';
 
   @override
+  String rulePreviewTraceMainRule(int number) {
+    return 'Проверка правила № $number основной таблицы';
+  }
+
+  @override
+  String get rulePreviewRuleTrace => 'Ход проверки правил';
+
+  @override
+  String get rulePreviewPredicateMatched => 'Совпадение';
+
+  @override
+  String get rulePreviewPredicateMissed => 'Нет совпадения';
+
+  @override
+  String get rulePreviewPredicateUnknown => 'Не определено';
+
+  @override
+  String get rulePreviewPredicateSkipped => 'Пропущено по PASS-RULE';
+
+  @override
+  String get rulePreviewPredicatePolicySkipped =>
+      'Условие выполнено, политика пропущена';
+
+  @override
+  String get rulePreviewPredicateDisabled => 'Правило отключено';
+
+  @override
+  String get rulePreviewTraceLimited => 'Показана только часть хода проверки.';
+
+  @override
+  String rulePreviewNamedRule(String table, int number) {
+    return '$table · правило № $number';
+  }
+
+  @override
+  String rulePreviewSourceLine(int line) {
+    return 'Исходный профиль · строка $line';
+  }
+
+  @override
+  String rulePreviewSourceFileLine(String file, int line) {
+    return '$file · строка $line';
+  }
+
+  @override
   String get rulePreviewInputHint =>
       'Используются введённые адреса и процесс. Запросы DNS и сетевые подключения не выполняются.';
 
