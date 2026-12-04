@@ -4129,6 +4129,42 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulePreviewInvalidPort => '1〜65535 のポートを入力してください。';
 
   @override
+  String get rulePreviewAdvancedInputs => 'その他の照合条件';
+
+  @override
+  String get rulePreviewSourceIp => '送信元 IP アドレス（任意）';
+
+  @override
+  String get rulePreviewSourcePort => '送信元ポート（任意）';
+
+  @override
+  String get rulePreviewProcessPath => 'プロセスのパス（任意）';
+
+  @override
+  String get rulePreviewInvalidSourceIp =>
+      'ゾーン識別子のない IPv4 または IPv6 の送信元アドレスを入力してください。';
+
+  @override
+  String get rulePreviewInvalidSourcePort => '送信元ポートを 1 から 65535 の範囲で入力してください。';
+
+  @override
+  String get rulePreviewInvalidProcessPath =>
+      'プロセスのパスは UTF-8 で 4096 バイト以内とし、制御文字を含めないでください。';
+
+  @override
+  String get rulePreviewUnsupportedInputs =>
+      '現在のコアはこれらの追加条件に対応していません。追加条件を消去すると基本のプレビューを使用できます。';
+
+  @override
+  String get rulePreviewNeedsSourceIp => 'このルールを評価するには送信元 IP アドレスを入力してください。';
+
+  @override
+  String get rulePreviewNeedsSourcePort => 'このルールを評価するには送信元ポートを入力してください。';
+
+  @override
+  String get rulePreviewNeedsProcessPath => 'このルールを評価するにはプロセスのパスを入力してください。';
+
+  @override
   String get rulePreviewNeedsMetadata => 'このルールには追加の接続情報が必要です。';
 
   @override

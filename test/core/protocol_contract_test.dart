@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _RecordingCoreHandler extends CoreHandlerInterface {
   final Map<CoreMethod, Object?> calls = {};
+  int? previewInputVersion;
 
   @override
   Future<CoreLifecycleResult> start() async => const CoreLifecycleResult(
@@ -49,6 +50,7 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
         'value': 42,
       },
       CoreMethod.rulePreview => {
+        'inputVersion': ?previewInputVersion,
         'status': 'matched',
         'policy': 'Proxy',
         'ruleMatch': {
@@ -443,12 +445,32 @@ void main() {
     ));
     expect(preview.hops.last, (name: 'office', type: 'Direct'));
 
+    await expectLater(
+      handler.previewRule(
+        host: 'example.org',
+        port: 443,
+        network: 'tcp',
+        sourcePort: 53,
+      ),
+      throwsA(
+        isA<CoreMethodException>().having(
+          (error) => error.code,
+          'code',
+          'unsupported_preview_inputs',
+        ),
+      ),
+    );
+
+    handler.previewInputVersion = 2;
     await handler.previewRule(
       host: 'example.org',
       port: 443,
       network: 'udp',
       destinationIP: '192.0.2.1',
       process: 'example-app',
+      sourceIP: '2001:db8::5',
+      sourcePort: 60999,
+      processPath: '/opt/example app/bin/client',
     );
     expect(handler.calls[CoreMethod.rulePreview], {
       'host': 'example.org',
@@ -456,10 +478,40 @@ void main() {
       'network': 'udp',
       'destinationIP': '192.0.2.1',
       'process': 'example-app',
+      'sourceIP': '2001:db8::5',
+      'sourcePort': 60999,
+      'processPath': '/opt/example app/bin/client',
+    });
+
+    await handler.previewRule(
+      host: 'example.org',
+      port: 443,
+      network: 'tcp',
+      sourceIP: '',
+      sourcePort: 65535,
+      processPath: '',
+    );
+    expect(handler.calls[CoreMethod.rulePreview], {
+      'host': 'example.org',
+      'port': 443,
+      'network': 'tcp',
+      'sourcePort': 65535,
     });
   });
 
   test('partial and unknown preview decisions never imply a match', () {
+    for (final reason in [
+      RulePreviewReason.sourceIP,
+      RulePreviewReason.sourcePort,
+      RulePreviewReason.processPath,
+    ]) {
+      final preview = CoreRulePreview.fromJson({
+        'status': 'incomplete',
+        'reason': reason.name,
+      });
+      expect(preview.reason, reason);
+      expect(preview.ruleMatch, isNull);
+    }
     final preview = CoreRulePreview.fromJson({
       'status': 'incomplete',
       'reason': 'newReason',

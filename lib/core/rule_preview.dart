@@ -73,6 +73,9 @@ class RulePreviewStep {
 
 enum RulePreviewReason {
   destinationIP,
+  sourceIP,
+  sourcePort,
+  processPath,
   metadata,
   ruleType,
   dynamicPolicy,

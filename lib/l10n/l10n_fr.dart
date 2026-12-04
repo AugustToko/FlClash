@@ -4388,6 +4388,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rulePreviewInvalidPort => 'Saisissez un port entre 1 et 65535.';
 
   @override
+  String get rulePreviewAdvancedInputs => 'Autres conditions de correspondance';
+
+  @override
+  String get rulePreviewSourceIp => 'Adresse IP source (facultatif)';
+
+  @override
+  String get rulePreviewSourcePort => 'Port source (facultatif)';
+
+  @override
+  String get rulePreviewProcessPath => 'Chemin du processus (facultatif)';
+
+  @override
+  String get rulePreviewInvalidSourceIp =>
+      'Saisissez une adresse source IPv4 ou IPv6 sans identifiant de zone.';
+
+  @override
+  String get rulePreviewInvalidSourcePort =>
+      'Saisissez un port source compris entre 1 et 65535.';
+
+  @override
+  String get rulePreviewInvalidProcessPath =>
+      'Le chemin du processus est limité à 4096 octets UTF-8 et ne peut contenir de caractères de contrôle.';
+
+  @override
+  String get rulePreviewUnsupportedInputs =>
+      'Le noyau actuel ne prend pas en charge ces conditions supplémentaires. Effacez-les pour utiliser l’aperçu de base.';
+
+  @override
+  String get rulePreviewNeedsSourceIp =>
+      'Saisissez une adresse IP source pour évaluer cette règle.';
+
+  @override
+  String get rulePreviewNeedsSourcePort =>
+      'Saisissez un port source pour évaluer cette règle.';
+
+  @override
+  String get rulePreviewNeedsProcessPath =>
+      'Saisissez le chemin du processus pour évaluer cette règle.';
+
+  @override
   String get rulePreviewNeedsMetadata =>
       'Cette règle nécessite des informations supplémentaires sur la connexion.';
 

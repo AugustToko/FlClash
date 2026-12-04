@@ -57,19 +57,110 @@ func TestPreviewStopsAtUnresolvedEarlierPredicate(t *testing.T) {
 }
 
 func TestPreviewInputsUseOnlyExplicitAddressAndProcess(t *testing.T) {
-	p := rulePreviewParams{Host: "Example.ORG", Port: 53, Network: "udp", Process: "com.example.app", DestinationIP: "::ffff:192.0.2.1"}
+	port := 65535
+	p := rulePreviewParams{
+		Host: "Example.ORG", Port: 53, Network: "udp", Process: "com.example.app", DestinationIP: "::ffff:192.0.2.1",
+		SourceIP: "::ffff:198.51.100.24", SourcePort: &port, ProcessPath: "/Applications/Example App/Example",
+	}
 	m, err := p.metadata()
-	if err != nil || m.Host != "example.org" || m.DstIP.String() != "192.0.2.1" || m.NetWork != C.UDP || m.Process != p.Process {
+	if err != nil || m.Host != "example.org" || m.DstIP.String() != "192.0.2.1" || m.NetWork != C.UDP ||
+		m.Process != p.Process || m.ProcessPath != p.ProcessPath || m.SrcIP.String() != "198.51.100.24" || int(m.SrcPort) != port {
 		t.Fatalf("metadata %+v: %v", m, err)
 	}
+	zero, tooLarge := 0, 65536
 	for _, bad := range []rulePreviewParams{
 		{Host: "https://example.org", Port: 443, Network: "tcp"},
 		{Host: "example.org", Port: 65536, Network: "tcp"},
 		{Host: "192.0.2.1", DestinationIP: "192.0.2.2", Port: 443, Network: "tcp"},
 		{Host: "example.org", Process: "app\nname", Port: 443, Network: "tcp"},
+		{Host: "example.org", SourceIP: "client.example", Port: 443, Network: "tcp"},
+		{Host: "example.org", SourceIP: "fe80::1%eth0", Port: 443, Network: "tcp"},
+		{Host: "example.org", SourcePort: &zero, Port: 443, Network: "tcp"},
+		{Host: "example.org", SourcePort: &tooLarge, Port: 443, Network: "tcp"},
+		{Host: "example.org", ProcessPath: "app\npath", Port: 443, Network: "tcp"},
+		{Host: "example.org", ProcessPath: strings.Repeat("界", 1366), Port: 443, Network: "tcp"},
 	} {
 		if _, err := bad.metadata(); err == nil {
 			t.Errorf("accepted %+v", bad)
+		}
+	}
+}
+
+func TestPreviewSourceAndProcessRulesRequireTheirOwnInput(t *testing.T) {
+	port := 51000
+	input := rulePreviewParams{Host: "example.org", Port: 443, Network: "tcp", SourceIP: "2001:db8::25", SourcePort: &port, ProcessPath: "/opt/Browser App"}
+	explicit, err := input.metadata()
+	if err != nil {
+		t.Fatal(err)
+	}
+	omitted := &C.Metadata{Host: "example.org", NetWork: C.TCP, DstPort: 443, Process: "Browser App"}
+	for _, tc := range []struct {
+		kind, payload, missing string
+	}{
+		{"SRC-IP-CIDR", "2001:db8::/32", "sourceIP"},
+		{"SRC-IP-SUFFIX", "::25/16", "sourceIP"},
+		{"SRC-PORT", "51000", "sourcePort"},
+		{"PROCESS-PATH", "/opt/browser app", "processPath"},
+		{"PROCESS-PATH-WILDCARD", "/OPT/* App", "processPath"},
+	} {
+		rule := parsePreviewRule(t, tc.kind, tc.payload, "DIRECT", nil)
+		p := offlineRulePreview{metadata: explicit, remaining: 5}
+		if r := p.visit(rule, true, 0, "", 0); !r.matched || r.reason != "" {
+			t.Fatalf("%s with explicit input: %+v", tc.kind, r)
+		}
+		p.metadata = omitted
+		if r := p.visit(rule, true, 0, "", 0); r.matched || r.reason != tc.missing {
+			t.Fatalf("%s with missing input: %+v", tc.kind, r)
+		}
+	}
+}
+
+func TestPreviewSourceSetsSwapAndRestoreEachEndpoint(t *testing.T) {
+	port := 49152
+	input := rulePreviewParams{Host: "app.example.org", Port: 443, Network: "tcp", SourceIP: "192.0.2.10", SourcePort: &port}
+	for _, tc := range []struct {
+		behavior P.RuleBehavior
+		rows     []string
+		omitIP   bool
+		omitPort bool
+		reason   string
+	}{
+		{P.IPCIDR, []string{"192.0.2.0/24"}, false, false, ""},
+		{P.IPCIDR, []string{"192.0.2.0/24"}, true, false, "sourceIP"},
+		{P.Domain, []string{"app.example.org"}, true, true, ""},
+		{P.Classical, []string{"AND,((SRC-PORT,443),(DST-PORT,49152),(IP-CIDR,192.0.2.0/24))"}, false, false, ""},
+		{P.Classical, []string{"DST-PORT,0"}, false, true, "sourcePort"},
+		{P.Classical, []string{"DOMAIN,app.example.org", "IP-CIDR,192.0.2.0/24"}, true, true, ""},
+		{P.Classical, []string{"SRC-IP-CIDR,192.0.2.0/24"}, false, false, "destinationIP"},
+		{P.Classical, []string{"OR,((RULE-SET,ports,src),(DOMAIN,never.test))"}, true, true, ""},
+	} {
+		params := input
+		if tc.omitIP {
+			params.SourceIP = ""
+		}
+		if tc.omitPort {
+			params.SourcePort = nil
+		}
+		m, err := params.metadata()
+		if err != nil {
+			t.Fatal(err)
+		}
+		srcIP, dstIP, srcPort, dstPort := m.SrcIP, m.DstIP, m.SrcPort, m.DstPort
+		providers := map[string]P.RuleProvider{
+			"outer": RP.NewInlineProvider("outer", tc.behavior, tc.rows, rules.ParseRule),
+			"ports": RP.NewInlineProvider("ports", P.Classical, []string{"DST-PORT,443"}, rules.ParseRule),
+		}
+		rule, err := rules.ParseRule("RULE-SET", "outer", "DIRECT", []string{"src"}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := offlineRulePreview{metadata: m, providers: providers, remaining: 20}
+		r := p.visit(rule, true, 0, "", 0)
+		if r.reason != tc.reason || r.matched != (tc.reason == "") {
+			t.Fatalf("%v %v: %+v", tc.behavior, tc.rows, r)
+		}
+		if p.endpointsSwapped || m.SrcIP != srcIP || m.DstIP != dstIP || m.SrcPort != srcPort || m.DstPort != dstPort {
+			t.Fatalf("%v left endpoints swapped: %+v", tc.rows, m)
 		}
 	}
 }

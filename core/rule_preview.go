@@ -16,6 +16,9 @@ type rulePreviewParams struct {
 	Network       string `json:"network"`
 	DestinationIP string `json:"destinationIP"`
 	Process       string `json:"process"`
+	SourceIP      string `json:"sourceIP"`
+	SourcePort    *int   `json:"sourcePort"`
+	ProcessPath   string `json:"processPath"`
 }
 
 type previewHop struct {
@@ -24,6 +27,7 @@ type previewHop struct {
 }
 
 type rulePreviewResult struct {
+	InputVersion   int               `json:"inputVersion,omitempty"`
 	Status         string            `json:"status"`
 	Policy         string            `json:"policy,omitempty"`
 	Match          *C.MatchedRule    `json:"ruleMatch,omitempty"`
@@ -48,6 +52,23 @@ func (p rulePreviewParams) metadata() (*C.Metadata, error) {
 		return invalid("invalid process name")
 	}
 	metadata := &C.Metadata{DstPort: uint16(p.Port), Process: strings.TrimSpace(p.Process)}
+	if len(p.ProcessPath) > 4096 || strings.IndexFunc(p.ProcessPath, unicode.IsControl) >= 0 {
+		return invalid("invalid process path")
+	}
+	metadata.ProcessPath = p.ProcessPath
+	if p.SourcePort != nil {
+		if *p.SourcePort < 1 || *p.SourcePort > 65535 {
+			return invalid("source port must be between 1 and 65535")
+		}
+		metadata.SrcPort = uint16(*p.SourcePort)
+	}
+	if p.SourceIP != "" {
+		ip, err := netip.ParseAddr(strings.TrimSpace(p.SourceIP))
+		if err != nil || ip.Zone() != "" {
+			return invalid("invalid source IP")
+		}
+		metadata.SrcIP = ip.Unmap()
+	}
 	switch p.Network {
 	case "tcp":
 		metadata.NetWork = C.TCP
@@ -99,7 +120,11 @@ func handleRulePreview(params rulePreviewParams) (*rulePreviewResult, error) {
 	mode, rules, proxies, providers := tunnel.PreviewRoutingState()
 	configMu.Unlock()
 	preview := offlineRulePreview{metadata: metadata, providers: providers, remaining: 100000}
-	return preview.route(mode, rules, proxies), nil
+	result := preview.route(mode, rules, proxies)
+	if params.SourceIP != "" || params.SourcePort != nil || params.ProcessPath != "" {
+		result.InputVersion = 2
+	}
+	return result, nil
 }
 
 type offlineRulePreview struct {
@@ -111,6 +136,7 @@ type offlineRulePreview struct {
 	strategies         map[string]any
 	trace              []previewRuleStep
 	tracing, truncated bool
+	endpointsSwapped   bool
 }
 
 func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxies map[string]C.Proxy) *rulePreviewResult {
@@ -211,16 +237,36 @@ func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxi
 // Only predicates with known inputs and local, bounded evaluation may run here.
 func (p *offlineRulePreview) predicate(rule C.Rule, allowResolution bool, depth int) previewDecision {
 	switch rule.RuleType() {
-	case C.Domain, C.DomainSuffix, C.DomainKeyword, C.DomainWildcard, C.DstPort, C.Network, C.MATCH, C.IPCIDR, C.IPSuffix:
+	case C.Domain, C.DomainSuffix, C.DomainKeyword, C.DomainWildcard, C.Network, C.MATCH:
+	case C.IPCIDR, C.IPSuffix:
+		if p.endpointsSwapped && !p.metadata.DstIP.IsValid() {
+			return previewDecision{reason: "sourceIP"}
+		}
+	case C.SrcIPCIDR, C.SrcIPSuffix:
+		if !p.metadata.SrcIP.IsValid() {
+			if p.endpointsSwapped {
+				return previewDecision{reason: "destinationIP"}
+			}
+			return previewDecision{reason: "sourceIP"}
+		}
+	case C.SrcPort, C.DstPort:
+		if (!p.endpointsSwapped && rule.RuleType() == C.SrcPort && p.metadata.SrcPort == 0) ||
+			(p.endpointsSwapped && rule.RuleType() == C.DstPort && p.metadata.DstPort == 0) {
+			return previewDecision{reason: "sourcePort"}
+		}
 	case C.ProcessName, C.ProcessNameWildcard:
 		if p.metadata.Process == "" {
 			return previewDecision{reason: "metadata"}
+		}
+	case C.ProcessPath, C.ProcessPathWildcard:
+		if p.metadata.ProcessPath == "" {
+			return previewDecision{reason: "processPath"}
 		}
 	case C.RuleSet:
 		return p.evaluateSet(rule, allowResolution, depth)
 	case C.AND, C.OR, C.NOT, C.SubRules:
 		return p.logical(rule, allowResolution, depth)
-	case C.SrcGEOIP, C.SrcIPASN, C.SrcIPCIDR, C.SrcIPSuffix, C.SrcPort, C.InPort, C.DSCP, C.InUser, C.InName, C.InType, C.ProcessPath, C.Uid, C.RematchName:
+	case C.InPort, C.DSCP, C.InUser, C.InName, C.InType, C.Uid, C.RematchName:
 		return previewDecision{reason: "metadata"}
 	default:
 		return previewDecision{reason: "ruleType"}
@@ -243,9 +289,6 @@ func (p *offlineRulePreview) evaluateSet(rule C.Rule, allowResolution bool, dept
 		return previewDecision{reason: "ruleType"}
 	}
 	source, noResolve := opts.PreviewOptions()
-	if source {
-		return previewDecision{reason: "metadata"}
-	}
 	provider := p.providers[rule.Payload()]
 	if provider == nil {
 		return previewDecision{}
@@ -263,6 +306,11 @@ func (p *offlineRulePreview) evaluateSet(rule C.Rule, allowResolution bool, dept
 	}
 	if strategy == nil {
 		return previewDecision{}
+	}
+	if source {
+		p.swapRuleEndpoints()
+		defer p.swapRuleEndpoints()
+		allowResolution = false
 	}
 	switch provider.Behavior() {
 	case P.Classical:
@@ -282,6 +330,9 @@ func (p *offlineRulePreview) evaluateSet(rule C.Rule, allowResolution bool, dept
 		return previewDecision{}
 	case P.IPCIDR:
 		if !p.metadata.DstIP.IsValid() {
+			if p.endpointsSwapped {
+				return previewDecision{reason: "sourceIP"}
+			}
 			if noResolve || !allowResolution {
 				return previewDecision{}
 			}
@@ -298,6 +349,12 @@ func (p *offlineRulePreview) evaluateSet(rule C.Rule, allowResolution bool, dept
 		return previewDecision{reason: "ruleType"}
 	}
 	return previewDecision{matched: matcher.Match(p.metadata, C.RuleMatchHelper{}), target: rule.Adapter()}
+}
+
+// Source rule sets swap only endpoints and disable DNS, including for nested members.
+func (p *offlineRulePreview) swapRuleEndpoints() {
+	p.metadata.SwapSrcDst()
+	p.endpointsSwapped = !p.endpointsSwapped
 }
 
 type previewPolicyPath struct {

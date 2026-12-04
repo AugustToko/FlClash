@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
@@ -14,12 +15,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+String? rulePreviewSourceAddress(String value) {
+  final ip = value.trim();
+  return ip.length <= 45 && !ip.contains('[') && isCidr('$ip/0') ? ip : null;
+}
+
+final _controlCharacters = RegExp(r'[\x00-\x1f\x7f-\x9f]');
+
 class RulePreviewView extends ConsumerStatefulWidget {
   final String initialHost;
   final int initialPort;
   final String initialNetwork;
   final String initialDestinationIP;
   final String initialProcess;
+  final String initialSourceIP;
+  final int? initialSourcePort;
+  final String initialProcessPath;
   final ConnectionRuleMatch? originalMatch;
 
   const RulePreviewView({
@@ -29,6 +40,9 @@ class RulePreviewView extends ConsumerStatefulWidget {
     this.initialNetwork = 'tcp',
     this.initialDestinationIP = '',
     this.initialProcess = '',
+    this.initialSourceIP = '',
+    this.initialSourcePort,
+    this.initialProcessPath = '',
     this.originalMatch,
   });
 
@@ -41,6 +55,17 @@ class _RulePreviewViewState extends ConsumerState<RulePreviewView> {
   late final _port = TextEditingController(text: widget.initialPort.toString());
   late final _ip = TextEditingController(text: widget.initialDestinationIP);
   late final _process = TextEditingController(text: widget.initialProcess);
+  late final _sourceIP = TextEditingController(text: widget.initialSourceIP);
+  late final _sourcePort = TextEditingController(
+    text: widget.initialSourcePort?.toString() ?? '',
+  );
+  late final _processPath = TextEditingController(
+    text: widget.initialProcessPath,
+  );
+  late bool _showAdvanced =
+      widget.initialSourceIP.isNotEmpty ||
+      widget.initialSourcePort != null ||
+      widget.initialProcessPath.isNotEmpty;
   late String _network = widget.initialNetwork.toLowerCase() == 'udp'
       ? 'udp'
       : 'tcp';
@@ -56,6 +81,9 @@ class _RulePreviewViewState extends ConsumerState<RulePreviewView> {
     _port.dispose();
     _ip.dispose();
     _process.dispose();
+    _sourceIP.dispose();
+    _sourcePort.dispose();
+    _processPath.dispose();
     super.dispose();
   }
 
@@ -64,7 +92,10 @@ class _RulePreviewViewState extends ConsumerState<RulePreviewView> {
       _port.text.trim() == widget.initialPort.toString() &&
       _network == widget.initialNetwork.toLowerCase() &&
       _ip.text.trim() == widget.initialDestinationIP.trim() &&
-      _process.text.trim() == widget.initialProcess.trim();
+      _process.text.trim() == widget.initialProcess.trim() &&
+      _sourceIP.text.trim() == widget.initialSourceIP.trim() &&
+      _sourcePort.text.trim() == (widget.initialSourcePort?.toString() ?? '') &&
+      _processPath.text == widget.initialProcessPath;
 
   void _invalidate() {
     _revision++;
@@ -90,6 +121,29 @@ class _RulePreviewViewState extends ConsumerState<RulePreviewView> {
     }
     final ip = InternetAddress.tryParse(host) == null ? _ip.text.trim() : '';
     final process = _process.text.trim();
+    final sourceIP = rulePreviewSourceAddress(_sourceIP.text);
+    final sourcePortText = _sourcePort.text.trim();
+    final sourcePort = int.tryParse(sourcePortText, radix: 10);
+    final path = _processPath.text;
+    final processPath = path.trim().isEmpty ? null : path;
+    String? inputError;
+    if (_sourceIP.text.trim().isNotEmpty && sourceIP == null) {
+      inputError = l.rulePreviewInvalidSourceIp;
+    } else if (sourcePortText.isNotEmpty &&
+        (sourcePort == null || sourcePort < 1 || sourcePort > 65535)) {
+      inputError = l.rulePreviewInvalidSourcePort;
+    } else if (path.length > 4096 ||
+        _controlCharacters.hasMatch(path) ||
+        utf8.encode(path).length > 4096) {
+      inputError = l.rulePreviewInvalidProcessPath;
+    }
+    if (inputError != null) {
+      setState(() {
+        _showAdvanced = true;
+        _error = inputError;
+      });
+      return;
+    }
     FocusScope.of(context).unfocus();
     final revision = ++_revision;
     setState(() {
@@ -106,18 +160,34 @@ class _RulePreviewViewState extends ConsumerState<RulePreviewView> {
             network: _network,
             destinationIP: ip.isEmpty ? null : ip,
             process: process.isEmpty ? null : process,
+            sourceIP: sourceIP,
+            sourcePort: sourcePort,
+            processPath: processPath,
           );
       if (!mounted || revision != _revision) return;
       setState(() {
         _result = result;
         _busy = false;
+        if (result.status == RulePreviewStatus.incomplete &&
+            (result.reason == RulePreviewReason.sourceIP ||
+                result.reason == RulePreviewReason.sourcePort ||
+                result.reason == RulePreviewReason.processPath)) {
+          _showAdvanced = true;
+        }
       });
     } catch (error) {
       if (!mounted || revision != _revision) return;
       setState(() {
+        if (error case CoreMethodException(
+          code: 'unsupported_preview_inputs',
+        )) {
+          _showAdvanced = true;
+        }
         _error = switch (error) {
           CoreMethodException(code: 'not_implemented') =>
             l.rulePreviewUnsupportedCore,
+          CoreMethodException(code: 'unsupported_preview_inputs') =>
+            l.rulePreviewUnsupportedInputs,
           _ => userFacingErrorMessage(error, l),
         };
         _busy = false;
@@ -203,6 +273,46 @@ class _RulePreviewViewState extends ConsumerState<RulePreviewView> {
                 _network = value;
               }),
             ),
+            Semantics(
+              expanded: _showAdvanced,
+              child: TextButton.icon(
+                key: const ValueKey('rule-preview-advanced'),
+                onPressed: () => setState(() => _showAdvanced = !_showAdvanced),
+                icon: GlyphIcon(
+                  _showAdvanced ? AppGlyphs.chevronUp : AppGlyphs.chevronDown,
+                  size: 18,
+                ),
+                label: Text(l.rulePreviewAdvancedInputs),
+              ),
+            ),
+            if (_showAdvanced) ...[
+              Text(l.rulePreviewSourceIp, style: context.listSubtitleStyle),
+              TextField(
+                key: const ValueKey('rule-preview-source-ip'),
+                controller: _sourceIP,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                onChanged: edited,
+              ),
+              Text(l.rulePreviewSourcePort, style: context.listSubtitleStyle),
+              TextField(
+                key: const ValueKey('rule-preview-source-port'),
+                controller: _sourcePort,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                onChanged: edited,
+              ),
+              Text(l.rulePreviewProcessPath, style: context.listSubtitleStyle),
+              TextField(
+                key: const ValueKey('rule-preview-process-path'),
+                controller: _processPath,
+                autocorrect: false,
+                textInputAction: TextInputAction.done,
+                onChanged: edited,
+                onSubmitted: (_) => unawaited(_run()),
+              ),
+            ],
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: FilledButton.icon(
