@@ -1759,7 +1759,7 @@ as String,
 /// @nodoc
 mixin _$TrackerInfo {
 
- String get id; int get upload; int get download; DateTime get start; Metadata get metadata; List<String> get chains; String get rule; String get rulePayload; int? get downloadSpeed; int? get uploadSpeed; DateTime? get closedAt; ConnectionFailure? get failure; ConnectionTiming? get timing; int? get ruleIndex;@JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch) ConnectionRuleMatch? get ruleMatch;/// [DnsQuery.id]s of the queries that gave its address.
+ String get id; int get upload; int get download; DateTime get start; Metadata get metadata; List<String> get chains; String get rule; String get rulePayload; int? get downloadSpeed; int? get uploadSpeed; DateTime? get closedAt; ConnectionFailure? get failure; ConnectionTiming? get timing; int? get ruleIndex;@JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch) ConnectionRuleMatch? get ruleMatch;/// [DnsQuery.id]s of the queries that gave its address.
  List<int> get dnsQueries; ConnectionEnd? get end;
 /// Create a copy of TrackerInfo
 /// with the given fields replaced by the non-null parameter values.
@@ -1798,7 +1798,7 @@ abstract mixin class $TrackerInfoCopyWith<$Res>  {
   factory $TrackerInfoCopyWith(TrackerInfo value, $Res Function(TrackerInfo) _then) = _$TrackerInfoCopyWithImpl;
 @useResult
 $Res call({
- String id, int upload, int download, DateTime start, Metadata metadata, List<String> chains, String rule, String rulePayload, int? downloadSpeed, int? uploadSpeed, DateTime? closedAt, ConnectionFailure? failure, ConnectionTiming? timing, int? ruleIndex,@JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch) ConnectionRuleMatch? ruleMatch, List<int> dnsQueries, ConnectionEnd? end
+ String id, int upload, int download, DateTime start, Metadata metadata, List<String> chains, String rule, String rulePayload, int? downloadSpeed, int? uploadSpeed, DateTime? closedAt, ConnectionFailure? failure, ConnectionTiming? timing, int? ruleIndex,@JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch) ConnectionRuleMatch? ruleMatch, List<int> dnsQueries, ConnectionEnd? end
 });
 
 
@@ -1964,7 +1964,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int upload,  int download,  DateTime start,  Metadata metadata,  List<String> chains,  String rule,  String rulePayload,  int? downloadSpeed,  int? uploadSpeed,  DateTime? closedAt,  ConnectionFailure? failure,  ConnectionTiming? timing,  int? ruleIndex, @JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch)  ConnectionRuleMatch? ruleMatch,  List<int> dnsQueries,  ConnectionEnd? end)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int upload,  int download,  DateTime start,  Metadata metadata,  List<String> chains,  String rule,  String rulePayload,  int? downloadSpeed,  int? uploadSpeed,  DateTime? closedAt,  ConnectionFailure? failure,  ConnectionTiming? timing,  int? ruleIndex, @JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch)  ConnectionRuleMatch? ruleMatch,  List<int> dnsQueries,  ConnectionEnd? end)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TrackerInfo() when $default != null:
 return $default(_that.id,_that.upload,_that.download,_that.start,_that.metadata,_that.chains,_that.rule,_that.rulePayload,_that.downloadSpeed,_that.uploadSpeed,_that.closedAt,_that.failure,_that.timing,_that.ruleIndex,_that.ruleMatch,_that.dnsQueries,_that.end);case _:
@@ -1985,7 +1985,7 @@ return $default(_that.id,_that.upload,_that.download,_that.start,_that.metadata,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int upload,  int download,  DateTime start,  Metadata metadata,  List<String> chains,  String rule,  String rulePayload,  int? downloadSpeed,  int? uploadSpeed,  DateTime? closedAt,  ConnectionFailure? failure,  ConnectionTiming? timing,  int? ruleIndex, @JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch)  ConnectionRuleMatch? ruleMatch,  List<int> dnsQueries,  ConnectionEnd? end)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int upload,  int download,  DateTime start,  Metadata metadata,  List<String> chains,  String rule,  String rulePayload,  int? downloadSpeed,  int? uploadSpeed,  DateTime? closedAt,  ConnectionFailure? failure,  ConnectionTiming? timing,  int? ruleIndex, @JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch)  ConnectionRuleMatch? ruleMatch,  List<int> dnsQueries,  ConnectionEnd? end)  $default,) {final _that = this;
 switch (_that) {
 case _TrackerInfo():
 return $default(_that.id,_that.upload,_that.download,_that.start,_that.metadata,_that.chains,_that.rule,_that.rulePayload,_that.downloadSpeed,_that.uploadSpeed,_that.closedAt,_that.failure,_that.timing,_that.ruleIndex,_that.ruleMatch,_that.dnsQueries,_that.end);case _:
@@ -2005,7 +2005,7 @@ return $default(_that.id,_that.upload,_that.download,_that.start,_that.metadata,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int upload,  int download,  DateTime start,  Metadata metadata,  List<String> chains,  String rule,  String rulePayload,  int? downloadSpeed,  int? uploadSpeed,  DateTime? closedAt,  ConnectionFailure? failure,  ConnectionTiming? timing,  int? ruleIndex, @JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch)  ConnectionRuleMatch? ruleMatch,  List<int> dnsQueries,  ConnectionEnd? end)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int upload,  int download,  DateTime start,  Metadata metadata,  List<String> chains,  String rule,  String rulePayload,  int? downloadSpeed,  int? uploadSpeed,  DateTime? closedAt,  ConnectionFailure? failure,  ConnectionTiming? timing,  int? ruleIndex, @JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch)  ConnectionRuleMatch? ruleMatch,  List<int> dnsQueries,  ConnectionEnd? end)?  $default,) {final _that = this;
 switch (_that) {
 case _TrackerInfo() when $default != null:
 return $default(_that.id,_that.upload,_that.download,_that.start,_that.metadata,_that.chains,_that.rule,_that.rulePayload,_that.downloadSpeed,_that.uploadSpeed,_that.closedAt,_that.failure,_that.timing,_that.ruleIndex,_that.ruleMatch,_that.dnsQueries,_that.end);case _:
@@ -2020,7 +2020,7 @@ return $default(_that.id,_that.upload,_that.download,_that.start,_that.metadata,
 @JsonSerializable()
 
 class _TrackerInfo implements TrackerInfo {
-  const _TrackerInfo({required this.id, this.upload = 0, this.download = 0, required this.start, required this.metadata, required  List<String> chains, required this.rule, required this.rulePayload, this.downloadSpeed, this.uploadSpeed, this.closedAt, this.failure, this.timing, this.ruleIndex, @JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch) this.ruleMatch,  List<int> dnsQueries = const [], this.end}): _chains = chains,_dnsQueries = dnsQueries;
+  const _TrackerInfo({required this.id, this.upload = 0, this.download = 0, required this.start, required this.metadata, required  List<String> chains, required this.rule, required this.rulePayload, this.downloadSpeed, this.uploadSpeed, this.closedAt, this.failure, this.timing, this.ruleIndex, @JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch) this.ruleMatch,  List<int> dnsQueries = const [], this.end}): _chains = chains,_dnsQueries = dnsQueries;
   factory _TrackerInfo.fromJson(Map<String, dynamic> json) => _$TrackerInfoFromJson(json);
 
 @override final  String id;
@@ -2043,7 +2043,7 @@ class _TrackerInfo implements TrackerInfo {
 @override final  ConnectionFailure? failure;
 @override final  ConnectionTiming? timing;
 @override final  int? ruleIndex;
-@override@JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch) final  ConnectionRuleMatch? ruleMatch;
+@override@JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch) final  ConnectionRuleMatch? ruleMatch;
 /// [DnsQuery.id]s of the queries that gave its address.
  final  List<int> _dnsQueries;
 /// [DnsQuery.id]s of the queries that gave its address.
@@ -2090,7 +2090,7 @@ abstract mixin class _$TrackerInfoCopyWith<$Res> implements $TrackerInfoCopyWith
   factory _$TrackerInfoCopyWith(_TrackerInfo value, $Res Function(_TrackerInfo) _then) = __$TrackerInfoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int upload, int download, DateTime start, Metadata metadata, List<String> chains, String rule, String rulePayload, int? downloadSpeed, int? uploadSpeed, DateTime? closedAt, ConnectionFailure? failure, ConnectionTiming? timing, int? ruleIndex,@JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch) ConnectionRuleMatch? ruleMatch, List<int> dnsQueries, ConnectionEnd? end
+ String id, int upload, int download, DateTime start, Metadata metadata, List<String> chains, String rule, String rulePayload, int? downloadSpeed, int? uploadSpeed, DateTime? closedAt, ConnectionFailure? failure, ConnectionTiming? timing, int? ruleIndex,@JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch) ConnectionRuleMatch? ruleMatch, List<int> dnsQueries, ConnectionEnd? end
 });
 
 

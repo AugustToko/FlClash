@@ -48,6 +48,7 @@ const (
 	providerUpdateMethod   CoreMethod = "provider.update"
 	providerSideLoadMethod CoreMethod = "provider.sideLoad"
 	ruleListMethod         CoreMethod = "rule.list"
+	rulePreviewMethod      CoreMethod = "rule.preview"
 	ruleSetDumpMethod      CoreMethod = "ruleSet.dump"
 	ruleSetCompileMethod   CoreMethod = "ruleSet.compile"
 	geoUpdateMethod        CoreMethod = "geo.update"

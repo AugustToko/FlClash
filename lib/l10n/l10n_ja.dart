@@ -4111,6 +4111,68 @@ class AppLocalizationsJa extends AppLocalizations {
   String get diagnostics => '診断';
 
   @override
+  String get rulePreview => 'ルールのプレビュー';
+
+  @override
+  String get rulePreviewDesc => '現在の設定でドメインまたは IP アドレスの経路を確認します。';
+
+  @override
+  String get rulePreviewDestinationIp => '宛先 IP（任意）';
+
+  @override
+  String get rulePreviewNeedsIp => 'このルールを評価するには宛先 IP を入力してください。';
+
+  @override
+  String get rulePreviewIncomplete => 'この入力から経路を特定できません。';
+
+  @override
+  String get rulePreviewInvalidPort => '1〜65535 のポートを入力してください。';
+
+  @override
+  String get rulePreviewNeedsMetadata => 'このルールには追加の接続情報が必要です。';
+
+  @override
+  String get rulePreviewUnsupportedRule => 'このルールはオフラインで評価できません。';
+
+  @override
+  String get rulePreviewDynamicPolicy => '次のポリシーは実行時の選択によって決まります。';
+
+  @override
+  String get rulePreviewRematch => 'このポリシーはリクエストを変更してルールを再評価します。';
+
+  @override
+  String get rulePreviewLimit => 'プレビューの評価上限に達しました。';
+
+  @override
+  String get rulePreviewUnsupportedCore => '実行中のコアはルールのプレビューに対応していません。';
+
+  @override
+  String get rulePreviewFallback => '一致するルールがないため、既定の経路を使います。';
+
+  @override
+  String rulePreviewStoppedAt(int number, String type) {
+    return 'メインルールの $number 番目で停止 · $type';
+  }
+
+  @override
+  String get rulePreviewOriginalRequest => '元のリクエスト';
+
+  @override
+  String get rulePreviewProcess => 'プロセス名またはパッケージ名（任意）';
+
+  @override
+  String get rulePreviewInputHint => '入力したアドレスとプロセスで評価します。DNS 照会や接続は行いません。';
+
+  @override
+  String get rulePreviewPolicyPath => 'ポリシーの選択経路';
+
+  @override
+  String get rulePreviewCandidate => '候補ポリシー';
+
+  @override
+  String get rulePreviewCurrentConfig => '現在の設定でプレビュー';
+
+  @override
   String get dnsDiagnostics => 'DNS 診断';
 
   @override

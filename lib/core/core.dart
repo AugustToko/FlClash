@@ -4,6 +4,7 @@ export 'desktop/model.dart';
 export 'event.dart';
 export 'lib.dart';
 export 'method.dart';
+export 'rule_preview.dart';
 export 'service.dart';
 export 'dns_diagnostic.dart';
 export 'domain_analysis.dart';

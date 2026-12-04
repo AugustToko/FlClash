@@ -4364,6 +4364,79 @@ class AppLocalizationsEs extends AppLocalizations {
   String get diagnostics => 'Diagnóstico';
 
   @override
+  String get rulePreview => 'Vista previa de reglas';
+
+  @override
+  String get rulePreviewDesc =>
+      'Consulta cómo se enruta un dominio o una dirección IP con la configuración actual.';
+
+  @override
+  String get rulePreviewDestinationIp => 'IP de destino (opcional)';
+
+  @override
+  String get rulePreviewNeedsIp =>
+      'Introduce una IP de destino para evaluar esta regla.';
+
+  @override
+  String get rulePreviewIncomplete =>
+      'Los datos introducidos no permiten determinar la ruta.';
+
+  @override
+  String get rulePreviewInvalidPort => 'Introduce un puerto entre 1 y 65535.';
+
+  @override
+  String get rulePreviewNeedsMetadata =>
+      'Esta regla requiere más datos de la conexión.';
+
+  @override
+  String get rulePreviewUnsupportedRule =>
+      'Esta regla no se puede evaluar sin conexión.';
+
+  @override
+  String get rulePreviewDynamicPolicy =>
+      'La siguiente política depende de la selección en tiempo real.';
+
+  @override
+  String get rulePreviewRematch =>
+      'Esta política modifica la solicitud y vuelve a evaluar las reglas.';
+
+  @override
+  String get rulePreviewLimit => 'Se alcanzó el límite de evaluación.';
+
+  @override
+  String get rulePreviewUnsupportedCore =>
+      'El núcleo en ejecución no admite la vista previa de reglas.';
+
+  @override
+  String get rulePreviewFallback =>
+      'Ninguna regla coincide. Se aplica la ruta predeterminada.';
+
+  @override
+  String rulePreviewStoppedAt(int number, String type) {
+    return 'Se detuvo en la regla principal n.º $number · $type';
+  }
+
+  @override
+  String get rulePreviewOriginalRequest => 'Solicitud original';
+
+  @override
+  String get rulePreviewProcess => 'Nombre del proceso o paquete (opcional)';
+
+  @override
+  String get rulePreviewInputHint =>
+      'Se usan las direcciones y el proceso indicados. No se consulta el DNS ni se abre una conexión.';
+
+  @override
+  String get rulePreviewPolicyPath => 'Ruta de políticas';
+
+  @override
+  String get rulePreviewCandidate => 'Política candidata';
+
+  @override
+  String get rulePreviewCurrentConfig =>
+      'Previsualizar con la configuración actual';
+
+  @override
   String get dnsDiagnostics => 'Diagnóstico DNS';
 
   @override

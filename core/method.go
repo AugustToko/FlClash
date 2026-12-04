@@ -213,6 +213,7 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	providerUpdateMethod:   command(handleUpdateExternalProvider),
 	providerSideLoadMethod: command(handleSideLoadExternalProvider),
 	ruleListMethod:         withoutArguments(handleGetRules),
+	rulePreviewMethod:      withFallible(handleRulePreview),
 	ruleSetDumpMethod:      withFallible(handleDumpRuleSet),
 	ruleSetCompileMethod:   withFallible(handleCompileRuleSet),
 	geoUpdateMethod:        command(handleUpdateGeoData),

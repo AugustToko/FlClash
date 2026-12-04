@@ -19,6 +19,7 @@ import 'disclaimer.dart';
 import 'dns_diagnostics.dart';
 import 'http_transactions.dart';
 import 'network_logbook.dart';
+import 'rule_preview.dart';
 import 'theme.dart';
 import 'tls_inspection.dart';
 
@@ -69,6 +70,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       title: context.appLocalizations.diagnostics,
       items: const [
         _NetworkLogbookItem(),
+        _RulePreviewItem(),
         _DnsDiagnosticsItem(),
         _HttpTransactionsItem(),
         _TlsInspectionItem(),
@@ -141,6 +143,21 @@ class _NetworkLogbookItem extends StatelessWidget {
       title: Text(l.timeline),
       subtitle: Text(l.networkLogbookDescription),
       builder: (_) => const NetworkLogbookView(),
+    );
+  }
+}
+
+class _RulePreviewItem extends StatelessWidget {
+  const _RulePreviewItem();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    return ListItem.open(
+      leading: const GlyphIcon(AppGlyphs.rules),
+      title: Text(l.rulePreview),
+      subtitle: Text(l.rulePreviewDesc),
+      builder: (_) => const RulePreviewView(),
     );
   }
 }

@@ -174,7 +174,7 @@ typedef ConnectionRuleMatch = ({
   ({String type, String payload})? entry,
 });
 
-ConnectionRuleMatch? _readRuleMatch(Object? value) {
+ConnectionRuleMatch? connectionRuleMatchFromJson(Object? value) {
   if (value case {
     'index': final int index,
     'table': final String table,
@@ -245,7 +245,7 @@ abstract class TrackerInfo with _$TrackerInfo {
     ConnectionTiming? timing,
 
     int? ruleIndex,
-    @JsonKey(fromJson: _readRuleMatch, toJson: _writeRuleMatch)
+    @JsonKey(fromJson: connectionRuleMatchFromJson, toJson: _writeRuleMatch)
     ConnectionRuleMatch? ruleMatch,
 
     /// [DnsQuery.id]s of the queries that gave its address.

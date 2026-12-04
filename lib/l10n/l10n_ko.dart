@@ -4189,6 +4189,69 @@ class AppLocalizationsKo extends AppLocalizations {
   String get diagnostics => '진단';
 
   @override
+  String get rulePreview => '규칙 미리보기';
+
+  @override
+  String get rulePreviewDesc => '현재 설정에서 도메인이나 IP 주소의 경로를 확인합니다.';
+
+  @override
+  String get rulePreviewDestinationIp => '대상 IP (선택 사항)';
+
+  @override
+  String get rulePreviewNeedsIp => '이 규칙을 평가하려면 대상 IP를 입력하세요.';
+
+  @override
+  String get rulePreviewIncomplete => '입력한 정보로는 경로를 확인할 수 없습니다.';
+
+  @override
+  String get rulePreviewInvalidPort => '1에서 65535 사이의 포트를 입력하세요.';
+
+  @override
+  String get rulePreviewNeedsMetadata => '이 규칙을 평가하려면 연결 정보가 더 필요합니다.';
+
+  @override
+  String get rulePreviewUnsupportedRule => '이 규칙은 오프라인에서 평가할 수 없습니다.';
+
+  @override
+  String get rulePreviewDynamicPolicy => '다음 정책은 실행 시점의 선택에 따라 결정됩니다.';
+
+  @override
+  String get rulePreviewRematch => '이 정책은 요청을 변경한 뒤 규칙을 다시 평가합니다.';
+
+  @override
+  String get rulePreviewLimit => '미리보기 평가 한도에 도달했습니다.';
+
+  @override
+  String get rulePreviewUnsupportedCore => '실행 중인 코어가 규칙 미리보기를 지원하지 않습니다.';
+
+  @override
+  String get rulePreviewFallback => '일치하는 규칙이 없어 기본 경로가 적용됩니다.';
+
+  @override
+  String rulePreviewStoppedAt(int number, String type) {
+    return '기본 규칙표의 $number번째 규칙에서 중지 · $type';
+  }
+
+  @override
+  String get rulePreviewOriginalRequest => '원래 요청';
+
+  @override
+  String get rulePreviewProcess => '프로세스 또는 패키지 이름 (선택 사항)';
+
+  @override
+  String get rulePreviewInputHint =>
+      '입력한 주소와 프로세스로 평가합니다. DNS 조회나 연결은 수행하지 않습니다.';
+
+  @override
+  String get rulePreviewPolicyPath => '정책 선택 경로';
+
+  @override
+  String get rulePreviewCandidate => '후보 정책';
+
+  @override
+  String get rulePreviewCurrentConfig => '현재 설정으로 미리보기';
+
+  @override
   String get dnsDiagnostics => 'DNS 진단';
 
   @override
