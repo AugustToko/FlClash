@@ -145,15 +145,16 @@ func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxi
 		previous, p.trace = p.trace, previous[:0]
 		previousIndex, previousTruncated = index, p.truncated
 	}
-	for index, rule := range rules {
+	for i, rule := range rules {
 		if rule == nil {
+			index := i
 			return &rulePreviewResult{Status: "incomplete", Reason: "ruleType", RuleIndex: &index}
 		}
 		p.tracing = previewCompound(rule.RuleType()) || rule.RuleType() == C.RuleSet
 		p.trace, p.truncated = p.trace[:0], false
 		r := p.visit(rule, true, 0, "", 0)
 		if !r.matched && r.reason == "" {
-			remember(index, false)
+			remember(i, false)
 			continue
 		}
 		name := r.target
@@ -163,7 +164,7 @@ func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxi
 			r.reason = "limit"
 		}
 		if proxies[name] == nil && r.reason == "" {
-			remember(index, true)
+			remember(i, true)
 			continue
 		}
 		if name != "" {
@@ -175,11 +176,12 @@ func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxi
 				if leaf.Type() == C.Rematch {
 					r.reason = "rematch"
 				} else if leaf.Type() == C.Pass || (p.metadata.NetWork == C.UDP && (!path.udp || !leaf.SupportUDP())) {
-					remember(index, true)
+					remember(i, true)
 					continue
 				}
 			}
 		}
+		index := i
 		result := &rulePreviewResult{Status: "matched", Policy: name, Hops: path.hops, Trace: p.trace, TraceTruncated: p.truncated}
 		if len(result.Trace) > 0 {
 			result.TraceRuleIndex = &index
@@ -191,7 +193,10 @@ func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxi
 			result.Reason = r.reason
 			result.RuleIndex = &index
 			result.RuleType = rule.RuleType().String()
-		} else if previewEvidenceFits(rule) && (r.entry == nil || previewEvidenceFits(r.entry)) {
+		} else if previewEvidenceFits(rule) {
+			if rule.RuleType() == C.RuleSet && r.entry != nil && !previewEvidenceFits(r.entry) {
+				r.entry = nil
+			}
 			result.Match = tunnel.PreviewMatch(index, rule, name, r.entry)
 		}
 		return result

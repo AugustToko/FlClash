@@ -63,7 +63,12 @@ func (p *offlineRulePreview) visit(rule C.Rule, resolve bool, depth int, table s
 				}
 			}
 			if source, ok := rule.(interface{ ProfileSource() (int, int64) }); ok {
-				step.ProfileLine, step.ProfileID = source.ProfileSource()
+				if line, id := source.ProfileSource(); line > 0 {
+					step.ProfileLine = line
+					if id > 0 {
+						step.ProfileID = id
+					}
+				}
 			}
 			p.trace = append(p.trace, step)
 		}
@@ -139,6 +144,7 @@ func (p *offlineRulePreview) logical(rule C.Rule, resolve bool, depth int) previ
 	return previewDecision{matched: kind == C.AND, target: rule.Adapter()}
 }
 
+// Read-only predicates can reuse a nested table's decision when the live matcher checks it again.
 func (p *offlineRulePreview) namedTable(name string, rules []C.Rule, resolve bool, depth int) previewDecision {
 	if name == "" || len(name) > 1024 {
 		return previewDecision{reason: "limit"}
@@ -153,6 +159,9 @@ func (p *offlineRulePreview) namedTable(name string, rules []C.Rule, resolve boo
 			continue
 		}
 		if len(r.target) > 1024 {
+			if slot < len(p.trace) {
+				p.trace[slot].Outcome = "incomplete"
+			}
 			return previewDecision{reason: "limit"}
 		}
 		pass := r.target == "PASS-RULE"
@@ -184,7 +193,7 @@ func previewEvidenceFits(rule C.Rule) bool {
 	remaining := 4096
 	var fits func(C.Rule, int) bool
 	fits = func(r C.Rule, depth int) bool {
-		if depth > maxPreviewDepth || remaining <= 0 {
+		if r == nil || depth > maxPreviewDepth || remaining <= 0 {
 			return false
 		}
 		if located, ok := r.(*profileSubRule); ok {
@@ -194,7 +203,11 @@ func previewEvidenceFits(rule C.Rule) bool {
 			r = wrapper.Unwrap()
 		}
 		remaining -= len(r.RuleType().String()) + 8
-		if node, ok := r.(previewLogic); ok && r.RuleType() != C.SubRules {
+		if previewCompound(r.RuleType()) && r.RuleType() != C.SubRules {
+			node, ok := r.(previewLogic)
+			if !ok {
+				return false
+			}
 			for _, child := range node.PreviewChildren() {
 				if !fits(child, depth+1) {
 					return false
