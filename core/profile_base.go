@@ -76,7 +76,7 @@ func outboundsOf(mappings []map[string]any) []ProfileOutbound {
 // and never decodes it.
 func handleBuildProfile(base *SetupBase) (string, error) {
 	defer scheduleLoadMemoryRelease()
-	document, err := mergeProfileBase(base)
+	document, err := mergeProfileBase(base, nil)
 	if err != nil {
 		return "", err
 	}
@@ -99,7 +99,8 @@ func isMatchRule(rule string) bool {
 }
 
 func loadConfigWithBase(base *SetupBase, configPath string) (*config.Config, error) {
-	document, err := mergeProfileBase(base)
+	sources := profileRuleSources{profileID: sourceProfileID(base.Path)}
+	document, err := mergeProfileBase(base, &sources)
 	if err != nil {
 		return nil, err
 	}
@@ -114,10 +115,11 @@ func loadConfigWithBase(base *SetupBase, configPath string) (*config.Config, err
 	if err != nil {
 		return nil, err
 	}
+	sources.attach(cfg)
 	return withPlatformLimits(cfg), nil
 }
 
-func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {
+func mergeProfileBase(base *SetupBase, sources *profileRuleSources) (*yaml.Node, error) {
 	buf, err := os.ReadFile(base.Path)
 	if err != nil {
 		return nil, err
@@ -146,12 +148,16 @@ func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {
 			setMappingValue(root, key, value)
 		}
 	}
-	rules, err := appendRules(mappingValue(root, "rules"), mappingValue(profile, "rules"))
+	profileRules := mappingValue(profile, "rules")
+	rules, err := appendRules(mappingValue(root, "rules"), profileRules)
 	if err != nil {
 		return nil, err
 	}
 	if rules != nil {
 		setMappingValue(root, "rules", rules)
+	}
+	if sources != nil {
+		sources.collect(profileRules, rules, mappingValue(profile, "sub-rules"))
 	}
 	if retag {
 		retagShortIDs(root)

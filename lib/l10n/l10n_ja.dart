@@ -627,6 +627,29 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String connectionMatchedMainRule(int number) {
+    return '一致時のメインルール表の $number 番目';
+  }
+
+  @override
+  String connectionMatchedNamedRule(String table, int number) {
+    return '一致時のルール表 $table の $number 番目';
+  }
+
+  @override
+  String get connectionMatchedRuleSetEntry => '一致したルールセットの項目';
+
+  @override
+  String connectionMatchedProfileLine(int line) {
+    return '一致時の元プロファイルの $line 行目';
+  }
+
+  @override
+  String connectionMatchedProfileFileLine(String file, int line) {
+    return '$file · 一致時の $line 行目';
+  }
+
+  @override
   String get handshake => 'ハンドシェイク';
 
   @override

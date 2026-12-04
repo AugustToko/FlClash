@@ -38,6 +38,7 @@ type FailedRequest struct {
 	Rule        string         `json:"rule"`
 	RulePayload string         `json:"rulePayload"`
 	RuleIndex   *int           `json:"ruleIndex,omitempty"`
+	RuleMatch   *C.MatchedRule `json:"ruleMatch,omitempty"`
 	DnsQueries  []uint64       `json:"dnsQueries,omitempty"`
 	ClosedAt    time.Time      `json:"closedAt"`
 	Failure     RequestFailure `json:"failure"`
@@ -58,6 +59,7 @@ func newFailedRequest(metadata *C.Metadata, rule C.Rule, proxy C.Proxy, err erro
 		request.Rule = rule.RuleType().String()
 		request.RulePayload = rule.Payload()
 		request.RuleIndex = currentRuleTable.indexOfRule(rule, metadata)
+		request.RuleMatch = metadata.RuleMatch
 	}
 	return request
 }

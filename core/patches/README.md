@@ -19,8 +19,19 @@ The observer never stores query strings, header values, cookies, request or
 response bodies, certificates, TLS secrets, or decrypted TLS application data.
 It remains disabled until the FlClash Core enables a fresh capture session.
 
-After editing the pinned Mihomo tree, regenerate the patch from the submodule
-root with `git diff --binary --full-index`, reset the submodule, then run:
+For request diagnostics, `0002-capture-rule-match.patch` records the effective
+table, position and policy in the matcher that actually selected the route.
+FlClash attaches original YAML line numbers to rules while loading a profile
+with its overlay. Requests retain those positions across reloads. Standard
+numeric profile filenames can be identified without exposing directory paths.
+Direct classical rule sets can also report the winning entry's parsed type
+and payload from that evaluation. Compiled domain and IP sets expose only
+membership, so those requests retain the provider name.
+
+When updating a patch, use an isolated checkout at the pinned Mihomo commit.
+Stage the preceding patches in filename order, apply the patch being edited
+to the worktree, and generate its replacement with `git diff --binary
+--full-index` against that index. From a clean submodule, apply the series with:
 
 ```sh
 bash tool/apply_core_patches.sh

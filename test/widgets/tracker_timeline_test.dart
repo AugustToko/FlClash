@@ -311,6 +311,44 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('a captured named rule and its entry remain visible without '
+      'reading the current configuration', (tester) async {
+    var reads = 0;
+    final tracker = _tracker(ruleIndex: 1).copyWith(
+      ruleMatch: (
+        index: 0,
+        table: 'work',
+        type: 'RuleSet',
+        payload: 'offices',
+        target: 'Office',
+        profileLine: 17,
+        profileId: null,
+        entry: (type: 'DomainSuffix', payload: 'example.com'),
+      ),
+    );
+    await pumpTimeline(
+      tester,
+      tracker,
+      overrides: [
+        activeRulesProvider.overrideWith((_) async {
+          reads++;
+          return RuleTable.of(const []);
+        }),
+      ],
+    );
+    expect(reads, 0);
+    expect(find.text('RuleSet,offices'), findsOneWidget);
+    expect(find.text('work · rule #1 at match time'), findsOneWidget);
+    expect(find.text('→ Office'), findsOneWidget);
+    expect(
+      find.text('Original profile at match time · line 17'),
+      findsOneWidget,
+    );
+    expect(find.text('Matched rule-set entry'), findsOneWidget);
+    expect(find.text('DomainSuffix,example.com'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('a rule place past the end of the rules in force, or with no '
       'rules listed, is not shown', (tester) async {
     await pumpTimeline(

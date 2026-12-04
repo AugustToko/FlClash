@@ -190,7 +190,7 @@ class ConnectionLog {
     var late = false;
     for (final trackerInfo in trackerInfos) {
       if (byId[trackerInfo.id] case final entry?) {
-        changed = _takeQueries(entry, trackerInfo.dnsQueries) || changed;
+        changed = _takeOpeningDetails(entry, trackerInfo) || changed;
         continue;
       }
       late = _appendWasLate(trackerInfo) || late;
@@ -206,13 +206,22 @@ class ConnectionLog {
     return _next();
   }
 
-  /// Only the opening event names a connection's DNS queries, and a snapshot
-  /// can reach the log first.
-  bool _takeQueries(_Entry entry, List<int> queries) {
-    if (queries.isEmpty || entry.info.dnsQueries.isNotEmpty) {
+  /// A snapshot can reach the log before the opening event.
+  bool _takeOpeningDetails(_Entry entry, TrackerInfo opening) {
+    final known = entry.info;
+    final takeQueries =
+        known.dnsQueries.isEmpty && opening.dnsQueries.isNotEmpty;
+    final takeMatch = known.ruleMatch == null && opening.ruleMatch != null;
+    if (!takeQueries && !takeMatch) {
       return false;
     }
-    _replace(entry, _infoOf(entry).copyWith(dnsQueries: queries));
+    _replace(
+      entry,
+      _infoOf(entry).copyWith(
+        dnsQueries: takeQueries ? opening.dnsQueries : known.dnsQueries,
+        ruleMatch: known.ruleMatch ?? opening.ruleMatch,
+      ),
+    );
     _record(ConnectionChangeKind.changed, entry.info.id);
     return true;
   }
@@ -417,13 +426,15 @@ class ConnectionLog {
   static TrackerInfo _keepingKnown(TrackerInfo next, TrackerInfo known) {
     final ranked = next.uploadSpeed != null || next.downloadSpeed != null;
     final keepsQueries = next.dnsQueries.isEmpty && known.dnsQueries.isNotEmpty;
-    if (ranked && !keepsQueries) {
+    final match = known.ruleMatch ?? next.ruleMatch;
+    if (ranked && !keepsQueries && match == next.ruleMatch) {
       return next;
     }
     return next.copyWith(
       uploadSpeed: ranked ? next.uploadSpeed : known.uploadSpeed,
       downloadSpeed: ranked ? next.downloadSpeed : known.downloadSpeed,
       dnsQueries: keepsQueries ? known.dnsQueries : next.dnsQueries,
+      ruleMatch: match,
     );
   }
 

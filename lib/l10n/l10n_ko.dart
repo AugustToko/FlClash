@@ -627,6 +627,29 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String connectionMatchedMainRule(int number) {
+    return '일치 당시 기본 규칙표의 $number번째 규칙';
+  }
+
+  @override
+  String connectionMatchedNamedRule(String table, int number) {
+    return '일치 당시 $table 규칙표의 $number번째 규칙';
+  }
+
+  @override
+  String get connectionMatchedRuleSetEntry => '일치한 규칙 집합 항목';
+
+  @override
+  String connectionMatchedProfileLine(int line) {
+    return '일치 당시 원본 프로필의 $line번째 줄';
+  }
+
+  @override
+  String connectionMatchedProfileFileLine(String file, int line) {
+    return '$file · 일치 당시 $line번째 줄';
+  }
+
+  @override
   String get handshake => '핸드셰이크';
 
   @override

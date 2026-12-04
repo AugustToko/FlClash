@@ -1,0 +1,207 @@
+diff --git a/constant/metadata.go b/constant/metadata.go
+index 76d1e0e5c598311dca962e67db9d28e2425e0b43..afb93866969a94740427b518564dee472fb9324d 100644
+--- a/constant/metadata.go
++++ b/constant/metadata.go
+@@ -213,6 +213,8 @@ type Metadata struct {
+ 	RemoteDst    string     `json:"remoteDestination"`
+ 	DSCP         uint8      `json:"dscp"`
+ 
++	RuleMatch *MatchedRule `json:"-"`
++
+ 	RawSrcAddr net.Addr `json:"-"`
+ 	RawDstAddr net.Addr `json:"-"`
+ 	// Only domain rule
+diff --git a/constant/rule.go b/constant/rule.go
+index 05ea8ebd32f444ca49f94f7e794aedc93e114bfd..24486114ea8eaca4f7b557b5f2335c59082d3f9c 100644
+--- a/constant/rule.go
++++ b/constant/rule.go
+@@ -152,7 +152,27 @@ type RuleWrapper interface {
+ 	Unwrap() Rule
+ }
+ 
++// MatchedRule describes the winning outer entry in the effective table at match time.
++// Index is zero-based. Table is empty for the default rule list.
++type MatchedRule struct {
++	Index       int               `json:"index"`
++	Table       string            `json:"table"`
++	Type        string            `json:"type"`
++	Payload     string            `json:"payload"`
++	Target      string            `json:"target"`
++	ProfileLine int               `json:"profileLine,omitempty"`
++	ProfileID   int64             `json:"profileId,omitempty"`
++	Entry       *MatchedRuleEntry `json:"entry,omitempty"`
++}
++
++type MatchedRuleEntry struct {
++	Type    string `json:"type"`
++	Payload string `json:"payload"`
++}
++
+ type RuleMatchHelper struct {
++	// A direct classical RULE-SET can identify its winning entry in the same evaluation.
++	RuleSetHit    *Rule
+ 	ResolveIP     func()
+ 	FindProcess   func()
+ 	CheckPassRule func(adapterName string) bool
+diff --git a/rules/provider/classical_strategy.go b/rules/provider/classical_strategy.go
+index 497f9168137800e1c598a6d2c358d97e9c1afb7f..3a8de4b5e1d6cdffd10f12e5e28e7d11db57a915 100644
+--- a/rules/provider/classical_strategy.go
++++ b/rules/provider/classical_strategy.go
+@@ -22,6 +22,9 @@ func (c *classicalStrategy) Behavior() P.RuleBehavior {
+ func (c *classicalStrategy) Match(metadata *C.Metadata, helper C.RuleMatchHelper) bool {
+ 	for _, rule := range c.rules {
+ 		if m, _ := rule.Match(metadata, helper); m {
++			if helper.RuleSetHit != nil {
++				*helper.RuleSetHit = rule
++			}
+ 			return true
+ 		}
+ 	}
+diff --git a/rules/wrapper/wrapper.go b/rules/wrapper/wrapper.go
+index f7388d2ad65c8e3ddb1b48ab941db4827412985a..f50ef2915a19bd1b2a5a015d50a185bb726a5f0a 100644
+--- a/rules/wrapper/wrapper.go
++++ b/rules/wrapper/wrapper.go
+@@ -9,11 +9,22 @@ import (
+ 
+ type RuleWrapper struct {
+ 	C.Rule
+-	disabled  atomic.Bool
+-	hitCount  atomic.Uint64
+-	hitAt     atomicTime
+-	missCount atomic.Uint64
+-	missAt    atomicTime
++	profileSourceLine int
++	profileSourceID   int64
++	disabled          atomic.Bool
++	hitCount          atomic.Uint64
++	hitAt             atomicTime
++	missCount         atomic.Uint64
++	missAt            atomicTime
++}
++
++// SetProfileSource is used before publishing the parsed profile.
++func (r *RuleWrapper) SetProfileSource(line int, profileID int64) {
++	r.profileSourceLine, r.profileSourceID = line, profileID
++}
++
++func (r *RuleWrapper) ProfileSource() (line int, profileID int64) {
++	return r.profileSourceLine, r.profileSourceID
+ }
+ 
+ func (r *RuleWrapper) IsDisabled() bool {
+diff --git a/tunnel/patch.go b/tunnel/patch.go
+index 84657124cac267c648168f4e2970de6327bce493..f6848ac5b991e79fe195a400138b3b6c21854172 100644
+--- a/tunnel/patch.go
++++ b/tunnel/patch.go
+@@ -104,6 +104,13 @@ func ProvidersSnapshot() map[string]P.ProxyProvider {
+ 	return providers
+ }
+ 
++// RulesSnapshot returns the main list under its publication lock. Updates replace the slice.
++func RulesSnapshot() []C.Rule {
++	configMux.RLock()
++	defer configMux.RUnlock()
++	return rules
++}
++
+ // RuleProvidersSnapshot is ProvidersSnapshot for rule providers.
+ func RuleProvidersSnapshot() map[string]P.RuleProvider {
+ 	configMux.RLock()
+diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
+index 746cfec5ef0d148d10bee4e2742f11e5135482cb..1da43ba66e23a892ef04c851f16e38aa6e0ada8b 100644
+--- a/tunnel/tunnel.go
++++ b/tunnel/tunnel.go
+@@ -317,6 +317,7 @@ func preHandleMetadata(metadata *C.Metadata) error {
+ }
+ 
+ func resolveMetadata(metadata *C.Metadata) (proxy C.Proxy, rule C.Rule, err error) {
++	metadata.RuleMatch = nil
+ 	if metadata.SpecialProxy != "" {
+ 		var exist bool
+ 		proxy, exist = proxies[metadata.SpecialProxy]
+@@ -688,11 +689,15 @@ func match(metadata *C.Metadata, helper C.RuleMatchHelper) (C.Proxy, C.Rule, err
+ 	defer configMux.RUnlock()
+ 
+ 	var rematchChain []string
++	var entry C.Rule
++	helper.RuleSetHit = &entry
+ 	for {
+ 		var rematchProxy C.Proxy
+ 		var rematchRule C.Rule
++		ruleTable, tableName := getRules(metadata)
+ 	GetRules:
+-		for _, rule := range getRules(metadata) {
++		for index, rule := range ruleTable {
++			entry = nil
+ 			if matched, ada := rule.Match(metadata, helper); matched {
+ 				adapter, ok := proxies[ada]
+ 				if !ok {
+@@ -709,6 +714,7 @@ func match(metadata *C.Metadata, helper C.RuleMatchHelper) (C.Proxy, C.Rule, err
+ 						log.Debugln("%s match Rematch rule", adapter.Name())
+ 						rematchProxy = adapter
+ 						rematchRule = rule
++						metadata.RuleMatch = matchedRule(index, tableName, rule, ada, entry)
+ 						break GetRules
+ 					}
+ 				}
+@@ -718,6 +724,7 @@ func match(metadata *C.Metadata, helper C.RuleMatchHelper) (C.Proxy, C.Rule, err
+ 					continue
+ 				}
+ 
++				metadata.RuleMatch = matchedRule(index, tableName, rule, ada, entry)
+ 				return adapter, rule, nil
+ 			}
+ 		}
+@@ -738,17 +745,49 @@ func match(metadata *C.Metadata, helper C.RuleMatchHelper) (C.Proxy, C.Rule, err
+ 			log.Debugln("[Rule] rematch proxy %s update metadata to rematch-name=%q sub-rule=%q", rematchProxy.Name(), metadata.InName, metadata.SpecialRules)
+ 			continue
+ 		}
++		metadata.RuleMatch = nil
+ 		return proxies["DIRECT"], nil, nil
+ 	}
+ }
+ 
+-func getRules(metadata *C.Metadata) []C.Rule {
++func matchedRule(index int, table string, rule C.Rule, target string, entry C.Rule) *C.MatchedRule {
++	// Omit oversized evidence instead of presenting a partial expression as the matched rule.
++	const maxName = 1024
++	const maxPayload = 4096
++	payload := rule.Payload()
++	if len(table) > maxName || target == "" || len(target) > maxName || len(payload) > maxPayload {
++		return nil
++	}
++	match := &C.MatchedRule{
++		Index:   index,
++		Table:   table,
++		Type:    rule.RuleType().String(),
++		Payload: payload,
++		Target:  target,
++	}
++	if located, ok := rule.(interface{ ProfileSource() (int, int64) }); ok {
++		if line, id := located.ProfileSource(); line > 0 {
++			match.ProfileLine = line
++			if id > 0 {
++				match.ProfileID = id
++			}
++		}
++	}
++	if rule.RuleType() == C.RuleSet && entry != nil {
++		if payload := entry.Payload(); len(payload) <= maxPayload {
++			match.Entry = &C.MatchedRuleEntry{Type: entry.RuleType().String(), Payload: payload}
++		}
++	}
++	return match
++}
++
++func getRules(metadata *C.Metadata) ([]C.Rule, string) {
+ 	if sr, ok := subRules[metadata.SpecialRules]; ok {
+ 		log.Debugln("[Rule] use %s rules", metadata.SpecialRules)
+-		return sr
++		return sr, metadata.SpecialRules
+ 	} else {
+ 		log.Debugln("[Rule] use default rules")
+-		return rules
++		return rules, ""
+ 	}
+ }
+ 

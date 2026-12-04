@@ -33,6 +33,7 @@ class TrackerPathSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final metadata = trackerInfo.metadata;
+    final match = trackerInfo.ruleMatch;
     final groups = ref.watch(groupsProvider);
     final types = _proxyTypes[groups] ??= {
       for (final group in groups)
@@ -60,7 +61,10 @@ class TrackerPathSection extends ConsumerWidget {
           last: hops.isEmpty,
           mark: hops.isEmpty ? RailMark.end : RailMark.step,
           title: trackerRuleLine(appLocalizations, trackerInfo),
-          subtitle: appLocalizations.rule,
+          subtitle: match == null
+              ? appLocalizations.rule
+              : matchedRulePosition(appLocalizations, match),
+          labels: [if (match != null) RecordLabel(label: '→ ${match.target}')],
         ),
         for (final (step, (index, name)) in hops.indexed)
           if (groups.getGroup(name) case final group?)
@@ -95,6 +99,19 @@ class TrackerPathSection extends ConsumerWidget {
                       ),
               ),
             ),
+        if (matchedProfileLocation(appLocalizations, match)
+            case final location?)
+          DetailRow.stacked(
+            title: location,
+            value: trackerRuleLine(appLocalizations, trackerInfo),
+            copyable: true,
+          ),
+        if (match?.entry case final entry?)
+          DetailRow.stacked(
+            title: appLocalizations.connectionMatchedRuleSetEntry,
+            value: ruleConditionText(entry.type, entry.payload),
+            copyable: true,
+          ),
       ],
     );
   }

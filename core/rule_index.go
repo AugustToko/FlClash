@@ -15,7 +15,7 @@ type ruleKey struct {
 	adapter string
 }
 
-// A tracker names its rule only by type and payload, so it is matched to the first rule with those and its policy.
+// Trackers without a captured match can still resolve a legacy index from their route.
 type ruleTable struct {
 	mu     sync.Mutex
 	rules  []C.Rule
@@ -30,7 +30,7 @@ var currentRuleTable ruleTable
 // A config apply observes the list it swaps in. One swapped in elsewhere, as by the external
 // controller, is found only when next asked for, and counts from when the last was still seen.
 func (t *ruleTable) refresh() bool {
-	rules := tunnel.Rules()
+	rules := tunnel.RulesSnapshot()
 	last := t.seen
 	t.seen = time.Now()
 	if t.byRule != nil && len(rules) == len(t.rules) && (len(rules) == 0 || &rules[0] == &t.rules[0]) {
@@ -73,7 +73,11 @@ func (t *ruleTable) indexOfRule(rule C.Rule, metadata *C.Metadata) *int {
 
 // A listed connection opened before the current list was routed by one since replaced.
 func (t *ruleTable) indexOf(info *statistic.TrackerInfo, listed bool) *int {
-	if info.Rule == "" || info.Metadata == nil || info.Metadata.SpecialRules != "" || len(info.Chain) == 0 {
+	if info.Rule == "" || info.Metadata == nil || len(info.Chain) == 0 {
+		return nil
+	}
+	match := info.Metadata.RuleMatch
+	if (match != nil && match.Table != "") || (match == nil && info.Metadata.SpecialRules != "") {
 		return nil
 	}
 	t.mu.Lock()
@@ -81,6 +85,16 @@ func (t *ruleTable) indexOf(info *statistic.TrackerInfo, listed bool) *int {
 	t.refresh()
 	if listed && info.Start.Before(t.since) {
 		return nil
+	}
+	if match != nil {
+		if match.Index < 0 || match.Index >= len(t.rules) {
+			return nil
+		}
+		rule := t.rules[match.Index]
+		if rule.RuleType().String() != match.Type || rule.Payload() != match.Payload || rule.Adapter() != match.Target {
+			return nil
+		}
+		return &match.Index
 	}
 	// Chain.Last names the leaf; the rule's policy ends the chain.
 	index, ok := t.byKey[ruleKey{info.Rule, info.RulePayload, info.Chain[len(info.Chain)-1]}]
@@ -96,8 +110,9 @@ func found(index int, ok bool) *int {
 
 type requestInfo struct {
 	*statistic.TrackerInfo
-	RuleIndex  *int     `json:"ruleIndex,omitempty"`
-	DnsQueries []uint64 `json:"dnsQueries,omitempty"`
+	RuleIndex  *int           `json:"ruleIndex,omitempty"`
+	RuleMatch  *C.MatchedRule `json:"ruleMatch,omitempty"`
+	DnsQueries []uint64       `json:"dnsQueries,omitempty"`
 }
 
 type connectionSnapshot struct {
@@ -107,13 +122,19 @@ type connectionSnapshot struct {
 	Memory        uint64        `json:"memory"`
 }
 
+func requestFromTrackerInfo(info *statistic.TrackerInfo, listed bool) requestInfo {
+	request := requestInfo{TrackerInfo: info, RuleIndex: currentRuleTable.indexOf(info, listed)}
+	if info.Rule != "" && info.Metadata != nil {
+		request.RuleMatch = info.Metadata.RuleMatch
+	}
+	return request
+}
+
 func newRequestInfo(tracker statistic.Tracker) requestInfo {
 	info := tracker.Info()
-	return requestInfo{
-		TrackerInfo: info,
-		RuleIndex:   currentRuleTable.indexOf(info, false),
-		DnsQueries:  currentDnsTrail.linkedQueries(info.Metadata, info.Start, dialedAddr(info)),
-	}
+	request := requestFromTrackerInfo(info, false)
+	request.DnsQueries = currentDnsTrail.linkedQueries(info.Metadata, info.Start, dialedAddr(info))
+	return request
 }
 
 func newConnectionSnapshot(snapshot *statistic.Snapshot) *connectionSnapshot {
@@ -123,10 +144,7 @@ func newConnectionSnapshot(snapshot *statistic.Snapshot) *connectionSnapshot {
 		Memory:        snapshot.Memory,
 	}
 	for _, info := range snapshot.Connections {
-		result.Connections = append(result.Connections, requestInfo{
-			TrackerInfo: info,
-			RuleIndex:   currentRuleTable.indexOf(info, true),
-		})
+		result.Connections = append(result.Connections, requestFromTrackerInfo(info, true))
 	}
 	return result
 }

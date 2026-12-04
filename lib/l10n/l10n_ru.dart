@@ -650,6 +650,29 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String connectionMatchedMainRule(int number) {
+    return 'Правило № $number в основной таблице на момент совпадения';
+  }
+
+  @override
+  String connectionMatchedNamedRule(String table, int number) {
+    return '$table · правило № $number на момент совпадения';
+  }
+
+  @override
+  String get connectionMatchedRuleSetEntry => 'Совпавшая запись набора правил';
+
+  @override
+  String connectionMatchedProfileLine(int line) {
+    return 'Исходный профиль на момент совпадения · строка $line';
+  }
+
+  @override
+  String connectionMatchedProfileFileLine(String file, int line) {
+    return '$file · строка $line на момент совпадения';
+  }
+
+  @override
   String get handshake => 'Рукопожатие';
 
   @override

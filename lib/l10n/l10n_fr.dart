@@ -660,6 +660,30 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String connectionMatchedMainRule(int number) {
+    return 'Règle principale nº $number lors de la correspondance';
+  }
+
+  @override
+  String connectionMatchedNamedRule(String table, int number) {
+    return '$table · règle nº $number lors de la correspondance';
+  }
+
+  @override
+  String get connectionMatchedRuleSetEntry =>
+      'Entrée correspondante du jeu de règles';
+
+  @override
+  String connectionMatchedProfileLine(int line) {
+    return 'Profil d’origine lors de la correspondance · ligne $line';
+  }
+
+  @override
+  String connectionMatchedProfileFileLine(String file, int line) {
+    return '$file · ligne $line lors de la correspondance';
+  }
+
+  @override
   String get handshake => 'Négociation';
 
   @override
