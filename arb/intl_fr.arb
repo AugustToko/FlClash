@@ -1367,5 +1367,22 @@
   "httpTransactionActionFailed": "Échec de l’inspecteur de transactions HTTP",
   "httpTransactionMethod": "Méthode",
   "httpTransactionPath": "Chemin",
-  "httpTransactionVersion": "Version"
+  "httpTransactionVersion": "Version",
+  "networkLogbookDescription": "Changements de réseau, connexions au cœur et mises à jour de profils",
+  "networkLogbookNeedsAttention": "À vérifier",
+  "networkLogbookEmpty": "Aucun événement de diagnostic pour le moment",
+  "networkLogbookNoIssues": "Aucun événement à vérifier",
+  "networkLogbookReadFailed": "Impossible de lire l’historique de diagnostic",
+  "networkLogbookClearPrompt": "Supprimer tous les événements de diagnostic enregistrés ?",
+  "networkLogbookClearFailed": "Impossible d’effacer l’historique de diagnostic",
+  "networkLogbookConfigApplied": "Configuration appliquée",
+  "networkLogbookConfigApplyFailed": "Échec de l’application de la configuration",
+  "networkLogbookConfigApplyUnconfirmed": "Impossible de confirmer si la configuration a été appliquée",
+  "networkLogbookCoreDisconnected": "Connexion au cœur perdue",
+  "networkLogbookCoreReconnected": "Connexion au cœur rétablie",
+  "networkLogbookNetworkChanged": "Le réseau a changé",
+  "networkLogbookProfileUpdated": "Profil mis à jour",
+  "networkLogbookProfileUpdateFailed": "Échec de la mise à jour du profil",
+  "networkLogbookStartupSkippedAutoSetup": "La récupération au démarrage a ignoré la configuration automatique",
+  "networkLogbookStartupDeselectedProfile": "La récupération au démarrage a désélectionné le profil et conservé son fichier"
 }

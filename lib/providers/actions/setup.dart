@@ -407,13 +407,46 @@ class SetupAction extends _$SetupAction {
         return;
       }
       final networkSetting = ref.read(networkSettingProvider);
-      await _core.updateConfig(
-        _effectivePatchConfig(patchConfig).toUpdateParams(
-          authentication: networkSetting.authentication.credentials,
-          options: ref.read(coreOptionsProvider),
-        ),
+      final params = _effectivePatchConfig(patchConfig).toUpdateParams(
+        authentication: networkSetting.authentication.credentials,
+        options: ref.read(coreOptionsProvider),
+      );
+      await _recordConfigCall(
+        ref.read(currentProfileIdProvider),
+        () => _core.updateConfig(params),
       );
     });
+  }
+
+  Future<void> _recordConfigCall(
+    int? profileId,
+    Future<void> Function() apply,
+  ) async {
+    Object? configError;
+    try {
+      await apply();
+    } catch (error) {
+      // setupConfig waits for (Core, preload). The first slot is the config reply.
+      configError = switch (error) {
+        ParallelWaitError<Object?, (AsyncError?, AsyncError?)>(:final errors) =>
+          errors.$1?.error,
+        _ => error,
+      };
+      rethrow;
+    } finally {
+      final event = switch (configError) {
+        null => NetworkLogEvent.configApplied,
+        CoreMethodException(
+          code: 'config_rejected' ||
+              'invalid_arguments' ||
+              'not_implemented' ||
+              'core_error',
+        ) =>
+          NetworkLogEvent.configApplyFailed,
+        _ => NetworkLogEvent.configApplyUnconfirmed,
+      };
+      networkLogbook.record(event, profileId: profileId);
+    }
   }
 
   @protected
@@ -857,6 +890,17 @@ class SetupAction extends _$SetupAction {
       return getProfile(setupState: state, patchConfig: realPatchConfig);
     }, title: 'build profile');
     final profileFailed = realProfile == null;
+    final profileId = profile?.id;
+    void recordPreparationFailure() {
+      networkLogbook.record(
+        NetworkLogEvent.configApplyFailed,
+        profileId: profileId,
+      );
+    }
+
+    if (profileFailed) {
+      recordPreparationFailure();
+    }
     final setupParams = _setupParams.copyWith(base: realProfile?.base);
     final inputs = switch (setupState) {
       final state? when !profileFailed => (
@@ -881,21 +925,26 @@ class SetupAction extends _$SetupAction {
     globalState.lastConfigMd5 = null;
     globalState.lastConfigCounts = null;
     if (system.isAndroid) {
-      await ref.read(vpnOptionsProvider.future);
-      await preferences.saveShareState(ref.read(sharedStateProvider));
-      await preferences.saveAppliedConfigMd5(null);
+      try {
+        await ref.read(vpnOptionsProvider.future);
+        await preferences.saveShareState(ref.read(sharedStateProvider));
+        await preferences.saveAppliedConfigMd5(null);
+      } catch (_) {
+        if (!profileFailed) recordPreparationFailure();
+        rethrow;
+      }
     }
     // Recaptured so _start's catch can roll back after safeRun swallows it.
     (Object, StackTrace)? handoffFailure;
     var setupFailed = false;
     await globalState.loadingRun(
       () async {
+        var submitting = false;
         try {
           if (setupParams.base == null) {
             final configFilePath = await appPath.configFilePath;
             await File(configFilePath).writeAsStringAtomically(yamlString);
           }
-          final profileId = profile?.id;
           if (profileId != null) {
             // A Core that ran elevated may have left these root-owned; it
             // reclaims them once it runs elevated again, so the config goes on.
@@ -909,10 +958,16 @@ class SetupAction extends _$SetupAction {
             }
           }
           try {
-            await _core.setupConfig(
+            Future<void> apply() => _core.setupConfig(
               params: setupParams,
               preloadInvoke: preloadInvoke,
             );
+            submitting = true;
+            if (profileFailed) {
+              await apply();
+            } else {
+              await _recordConfigCall(profileId, apply);
+            }
           } on CoreMethodException catch (error) {
             if (error.code != 'config_rejected') {
               rethrow;
@@ -922,6 +977,7 @@ class SetupAction extends _$SetupAction {
             throw MessageException(error.message);
           }
         } catch (e, s) {
+          if (!submitting && !profileFailed) recordPreparationFailure();
           setupFailed = true;
           if (preloadInvoke != null) {
             handoffFailure = (e, s);

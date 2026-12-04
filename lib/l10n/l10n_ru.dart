@@ -4715,4 +4715,64 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get httpTransactionVersion => 'Версия';
+
+  @override
+  String get networkLogbookDescription =>
+      'Изменения сети, подключения к ядру и обновления профилей';
+
+  @override
+  String get networkLogbookNeedsAttention => 'Требуют внимания';
+
+  @override
+  String get networkLogbookEmpty => 'Диагностических событий пока нет';
+
+  @override
+  String get networkLogbookNoIssues => 'Нет событий, требующих внимания';
+
+  @override
+  String get networkLogbookReadFailed =>
+      'Не удалось прочитать историю диагностики';
+
+  @override
+  String get networkLogbookClearPrompt =>
+      'Удалить все сохранённые диагностические события?';
+
+  @override
+  String get networkLogbookClearFailed =>
+      'Не удалось очистить историю диагностики';
+
+  @override
+  String get networkLogbookConfigApplied => 'Конфигурация применена';
+
+  @override
+  String get networkLogbookConfigApplyFailed =>
+      'Не удалось применить конфигурацию';
+
+  @override
+  String get networkLogbookConfigApplyUnconfirmed =>
+      'Не удалось подтвердить, применена ли конфигурация';
+
+  @override
+  String get networkLogbookCoreDisconnected => 'Соединение с ядром потеряно';
+
+  @override
+  String get networkLogbookCoreReconnected =>
+      'Соединение с ядром восстановлено';
+
+  @override
+  String get networkLogbookNetworkChanged => 'Сеть изменилась';
+
+  @override
+  String get networkLogbookProfileUpdated => 'Профиль обновлён';
+
+  @override
+  String get networkLogbookProfileUpdateFailed => 'Не удалось обновить профиль';
+
+  @override
+  String get networkLogbookStartupSkippedAutoSetup =>
+      'При восстановлении запуска автоматическая настройка пропущена';
+
+  @override
+  String get networkLogbookStartupDeselectedProfile =>
+      'При восстановлении запуска выбор профиля сброшен, его файл сохранён';
 }

@@ -17,6 +17,9 @@ class AppPath {
   static Future<Directory> Function() supportDirectory =
       getApplicationSupportDirectory;
 
+  static Future<String> get networkLogbookPath async =>
+      join((await supportDirectory()).path, 'network-logbook.sqlite');
+
   @visibleForTesting
   static Future<Directory> Function() temporaryDirectory =
       getTemporaryDirectory;

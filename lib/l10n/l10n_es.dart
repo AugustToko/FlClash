@@ -4771,4 +4771,66 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get httpTransactionVersion => 'Versión';
+
+  @override
+  String get networkLogbookDescription =>
+      'Cambios de red, conexiones al núcleo y actualizaciones de perfiles';
+
+  @override
+  String get networkLogbookNeedsAttention => 'Requieren atención';
+
+  @override
+  String get networkLogbookEmpty => 'Aún no hay eventos de diagnóstico';
+
+  @override
+  String get networkLogbookNoIssues => 'Ningún evento requiere atención';
+
+  @override
+  String get networkLogbookReadFailed =>
+      'No se pudo leer el historial de diagnóstico';
+
+  @override
+  String get networkLogbookClearPrompt =>
+      '¿Eliminar todos los eventos de diagnóstico guardados?';
+
+  @override
+  String get networkLogbookClearFailed =>
+      'No se pudo borrar el historial de diagnóstico';
+
+  @override
+  String get networkLogbookConfigApplied => 'Configuración aplicada';
+
+  @override
+  String get networkLogbookConfigApplyFailed =>
+      'No se pudo aplicar la configuración';
+
+  @override
+  String get networkLogbookConfigApplyUnconfirmed =>
+      'No se pudo confirmar si se aplicó la configuración';
+
+  @override
+  String get networkLogbookCoreDisconnected =>
+      'Se perdió la conexión con el núcleo';
+
+  @override
+  String get networkLogbookCoreReconnected =>
+      'Se restableció la conexión con el núcleo';
+
+  @override
+  String get networkLogbookNetworkChanged => 'La red ha cambiado';
+
+  @override
+  String get networkLogbookProfileUpdated => 'Perfil actualizado';
+
+  @override
+  String get networkLogbookProfileUpdateFailed =>
+      'No se pudo actualizar el perfil';
+
+  @override
+  String get networkLogbookStartupSkippedAutoSetup =>
+      'La recuperación de inicio omitió la configuración automática';
+
+  @override
+  String get networkLogbookStartupDeselectedProfile =>
+      'La recuperación de inicio anuló la selección del perfil y conservó su archivo';
 }

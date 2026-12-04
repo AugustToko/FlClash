@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/network_logbook.dart';
 import 'package:fl_clash/enum/enum.dart';
 
 import 'launcher.dart';
@@ -90,6 +91,7 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
   int _revision = 0;
   bool _working = false;
   bool _crashCleanupDue = false;
+  bool _awaitingReconnection = false;
 
   DesktopCoreLifecycle({
     required this.transport,
@@ -135,6 +137,9 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
       );
     }
     final command = _Command(_Intent(++_revision, goal, fresh: fresh));
+    if (goal != _Goal.running) {
+      _awaitingReconnection = false;
+    }
     _commands.add(command);
     _desired = command.intent;
     final changed = _desiredChanged;
@@ -286,8 +291,13 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
         connectionGeneration: connection.generation,
       );
       lease = null;
-      _core = _Live(session, launchEpoch);
+      final live = _Live(session, launchEpoch);
+      _core = live;
       _publish(DesktopCoreRunning(session));
+      if (_awaitingReconnection && _desired.keeps(live)) {
+        _awaitingReconnection = false;
+        networkLogbook.record(NetworkLogEvent.coreReconnected);
+      }
     } on DesktopCoreFailure {
       rethrow;
     } catch (error, stackTrace) {
@@ -443,6 +453,10 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
     Object? cause,
     StackTrace? stackTrace,
   }) {
+    if (_core case final _Live live when _desired.keeps(live)) {
+      _awaitingReconnection = true;
+      networkLogbook.record(NetworkLogEvent.coreDisconnected);
+    }
     _core = _Leftover(session.lease);
     final failure = _failure(
       code: code,

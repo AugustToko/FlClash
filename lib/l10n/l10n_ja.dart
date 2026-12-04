@@ -4498,4 +4498,56 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get httpTransactionVersion => 'バージョン';
+
+  @override
+  String get networkLogbookDescription => 'ネットワークの変更、コアとの接続、プロファイルの更新履歴';
+
+  @override
+  String get networkLogbookNeedsAttention => '要確認';
+
+  @override
+  String get networkLogbookEmpty => '診断イベントはまだありません';
+
+  @override
+  String get networkLogbookNoIssues => '確認が必要なイベントはありません';
+
+  @override
+  String get networkLogbookReadFailed => '診断履歴を読み込めませんでした';
+
+  @override
+  String get networkLogbookClearPrompt => '保存された診断イベントをすべて削除しますか？';
+
+  @override
+  String get networkLogbookClearFailed => '診断履歴を消去できませんでした';
+
+  @override
+  String get networkLogbookConfigApplied => '設定を適用しました';
+
+  @override
+  String get networkLogbookConfigApplyFailed => '設定の適用に失敗しました';
+
+  @override
+  String get networkLogbookConfigApplyUnconfirmed => '設定が適用されたか確認できませんでした';
+
+  @override
+  String get networkLogbookCoreDisconnected => 'コアとの接続が切れました';
+
+  @override
+  String get networkLogbookCoreReconnected => 'コアに再接続しました';
+
+  @override
+  String get networkLogbookNetworkChanged => 'ネットワークが変わりました';
+
+  @override
+  String get networkLogbookProfileUpdated => 'プロファイルを更新しました';
+
+  @override
+  String get networkLogbookProfileUpdateFailed => 'プロファイルの更新に失敗しました';
+
+  @override
+  String get networkLogbookStartupSkippedAutoSetup => '起動時の復旧処理で自動設定をスキップしました';
+
+  @override
+  String get networkLogbookStartupDeselectedProfile =>
+      '起動時の復旧処理でプロファイルの選択を解除しました。ファイルは保持されています';
 }

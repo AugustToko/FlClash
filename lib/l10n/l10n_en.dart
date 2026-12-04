@@ -4718,4 +4718,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get httpTransactionVersion => 'Version';
+
+  @override
+  String get networkLogbookDescription =>
+      'Network changes, core connections, and profile updates';
+
+  @override
+  String get networkLogbookNeedsAttention => 'Needs attention';
+
+  @override
+  String get networkLogbookEmpty => 'No diagnostic events yet';
+
+  @override
+  String get networkLogbookNoIssues => 'No events need attention';
+
+  @override
+  String get networkLogbookReadFailed => 'Couldn’t read the diagnostic history';
+
+  @override
+  String get networkLogbookClearPrompt => 'Delete all saved diagnostic events?';
+
+  @override
+  String get networkLogbookClearFailed =>
+      'Couldn’t clear the diagnostic history';
+
+  @override
+  String get networkLogbookConfigApplied => 'Configuration applied';
+
+  @override
+  String get networkLogbookConfigApplyFailed =>
+      'Failed to apply the configuration';
+
+  @override
+  String get networkLogbookConfigApplyUnconfirmed =>
+      'Couldn’t confirm whether the configuration was applied';
+
+  @override
+  String get networkLogbookCoreDisconnected => 'Connection to the core lost';
+
+  @override
+  String get networkLogbookCoreReconnected => 'Connection to the core restored';
+
+  @override
+  String get networkLogbookNetworkChanged => 'Network changed';
+
+  @override
+  String get networkLogbookProfileUpdated => 'Profile updated';
+
+  @override
+  String get networkLogbookProfileUpdateFailed =>
+      'Failed to update the profile';
+
+  @override
+  String get networkLogbookStartupSkippedAutoSetup =>
+      'Startup recovery skipped automatic configuration';
+
+  @override
+  String get networkLogbookStartupDeselectedProfile =>
+      'Startup recovery deselected the profile and kept its file';
 }
