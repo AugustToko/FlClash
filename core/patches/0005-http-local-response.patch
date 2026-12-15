@@ -5,7 +5,7 @@ index 4cc03f49c6a2f5e168e62cb5457a343ba40fad84..f4e0cdeb5b912b37a3e1353fdcfaa38d
 @@ -17,6 +17,9 @@ import (
  	"github.com/metacubex/http"
  )
-
+ 
 +// LocalResponseHook is installed at startup. A nil response continues normal forwarding.
 +var LocalResponseHook func(*http.Request) *http.Response
 +
@@ -15,18 +15,18 @@ index 4cc03f49c6a2f5e168e62cb5457a343ba40fad84..f4e0cdeb5b912b37a3e1353fdcfaa38d
 @@ -96,11 +99,17 @@ func HandleConn(c net.Conn, tunnel C.Tunnel, store auth.AuthStore, additions ...
  				lastUser = user
  			}
-
+ 
 +			var local *http.Response
 +			if resp == nil && LocalResponseHook != nil {
 +				local = LocalResponseHook(request)
 +			}
  			removeHopByHopHeaders(request.Header)
  			removeExtraHTTPHostPort(request)
-
+ 
  			if request.URL.Scheme == "" || request.URL.Host == "" {
  				resp = responseWith(request, http.StatusBadRequest)
 +			} else if local != nil {
 +				resp = local
  			} else {
  				request = request.WithContext(ctx)
-
+ 
