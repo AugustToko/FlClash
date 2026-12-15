@@ -179,6 +179,10 @@ extension RecordToneExt on RecordTone {
 
 enum TrafficUnit { B, KB, MB, GB, TB }
 
+enum TrafficDimension { host, policy, process }
+
+enum TrafficMetric { total, download, upload, connections }
+
 enum NavigationItemMode { mobile, desktop, more, moreFull }
 
 enum ProxiesSortType { none, delay, name }

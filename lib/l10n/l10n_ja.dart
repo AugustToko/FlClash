@@ -536,6 +536,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentRequests => '最近のリクエスト';
 
   @override
+  String get trafficRanking => '通信量ランキング';
+
+  @override
+  String get trafficRankingPolicy => 'ポリシー';
+
+  @override
+  String get trafficRankingRefresh => '集計を更新';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return 'ログに残っている接続のうち、現在のフィルタに一致する直近の最大 $limit 件を集計します。グループを選ぶと接続を確認できます。';
+  }
+
+  @override
   String get alwaysFindProcess => '常にプロセスを検出';
 
   @override

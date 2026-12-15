@@ -561,6 +561,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recentRequests => 'Requêtes récentes';
 
   @override
+  String get trafficRanking => 'Classement du trafic';
+
+  @override
+  String get trafficRankingPolicy => 'Politique';
+
+  @override
+  String get trafficRankingRefresh => 'Actualiser les totaux';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return 'Aperçu des $limit dernières connexions du journal correspondant aux filtres. Sélectionnez un groupe pour voir ses connexions.';
+  }
+
+  @override
   String get alwaysFindProcess => 'Toujours rechercher le processus';
 
   @override

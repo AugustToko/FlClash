@@ -31,8 +31,13 @@ import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
-// checkAndUpdateAndCopy checks the file system before it refreshes, so its
-// failure tests need appPath to resolve to a real, writable directory.
+class _RemovingProfilesAction extends ProfilesAction {
+  @override
+  Future<void> ensureProfileFile(int id) {
+    return ref.read(profilesProvider.notifier).del(id);
+  }
+}
+
 class _ListenerHandoffFailureSetupAction extends SetupAction {
   final List<bool> coreRunningCalls = [];
 
@@ -1306,6 +1311,46 @@ void main() {
       addedRules: [],
       script: null,
       overrides: ProfileOverrides(),
+    );
+
+    test(
+      'setup reselects after a missing profile is deleted during refresh',
+      () async {
+        final removed = Profile.normal(
+          label: 'removed',
+          url: 'https://example.com/sub',
+        );
+        final fallback = Profile.normal(label: 'fallback');
+        final core = _MockCoreHandlerInterface();
+        when(() => core.setupConfig(any())).thenAnswer((_) async {});
+        final built = <int?>[];
+        final scoped = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWith(
+              () => TestProfiles([removed, fallback]),
+            ),
+            profilesActionProvider.overrideWith(_RemovingProfilesAction.new),
+            currentProfileIdProvider.overrideWithBuild((_, _) => removed.id),
+            setupStateProvider.overrideWith((_, profileId) {
+              built.add(profileId);
+              return nullProfileSetupState;
+            }),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          ],
+        );
+        addTearDown(scoped.dispose);
+        scoped.listen(currentProfileProvider, (_, _) {});
+
+        final applied = await scoped
+            .read(setupActionProvider.notifier)
+            .applyProfile(force: true);
+
+        expect(applied, isTrue);
+        expect(built, [fallback.id]);
+        expect(scoped.read(currentProfileIdProvider), fallback.id);
+        expect(scoped.read(profilesProvider), [fallback]);
+        verify(() => core.setupConfig(any())).called(1);
+      },
     );
 
     test(

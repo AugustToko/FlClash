@@ -28,40 +28,43 @@ type trailedQuery struct {
 	answers []netip.Addr
 }
 
-// Each oldest first by start.
 type hostLookups struct {
-	rule, direct []trailedQuery
+	rule, direct lookupHistory
 }
 
-func (l *hostLookups) of(initiator string) *[]trailedQuery {
+type lookupHistory struct {
+	queries        []trailedQuery
+	omittedThrough time.Time
+}
+
+func (l *hostLookups) of(initiator string) *lookupHistory {
 	if initiator == resolver.InitiatorRule {
 		return &l.rule
 	}
 	return &l.direct
 }
 
-// Lookups end out of order, but mostly in order, so one arriving late moves back only a little.
-func addLookup(queries []trailedQuery, query trailedQuery) []trailedQuery {
-	cutoff := query.start.Add(-dnsLinkWindow())
-	expired := 0
-	for expired < len(queries) && queries[expired].start.Before(cutoff) {
-		expired++
-	}
-	queries = queries[expired:]
-	if cap(queries) > 64 && len(queries) < cap(queries)/4 {
-		queries = slices.Clone(queries)
-	}
-	queries = append(queries, query)
+func (h *lookupHistory) add(query trailedQuery) {
+	queries := append(h.queries, query)
 	for at := len(queries) - 1; at > 0 && queries[at-1].start.After(query.start); at-- {
 		queries[at-1], queries[at] = queries[at], queries[at-1]
 	}
-	return queries
+	cutoff := queries[len(queries)-1].start.Add(-dnsLinkWindow())
+	first := max(0, len(queries)-dnsTrailLookups)
+	for first < len(queries) && queries[first].start.Before(cutoff) {
+		first++
+	}
+	if first > 0 && queries[first-1].start.After(h.omittedThrough) {
+		h.omittedThrough = queries[first-1].start
+	}
+	h.queries = slices.Delete(queries, 0, first)
 }
 
 type appQuery struct {
-	id    uint64
-	host  string
-	start time.Time
+	id      uint64
+	host    string
+	start   time.Time
+	expires time.Time
 }
 
 type dnsTrail struct {
@@ -72,8 +75,10 @@ type dnsTrail struct {
 }
 
 const (
-	dnsTrailHosts = 1024
-	dnsTrailIPs   = 4096
+	dnsTrailHosts   = 1024
+	dnsTrailIPs     = 4096
+	dnsTrailLookups = 8
+	dnsTrailAnswers = 32
 )
 
 var currentDnsTrail = newDnsTrail()
@@ -86,16 +91,13 @@ func newDnsTrail() *dnsTrail {
 }
 
 func (t *dnsTrail) note(record dns.QueryRecord) uint64 {
-	var answers []netip.Addr
-	if record.Msg != nil {
-		for _, rr := range record.Msg.Answer {
-			switch answer := rr.(type) {
-			case *D.A:
-				answers = appendAddr(answers, answer.A)
-			case *D.AAAA:
-				answers = appendAddr(answers, answer.AAAA)
-			}
-		}
+	return t.noteAt(record, time.Now())
+}
+
+func (t *dnsTrail) noteAt(record dns.QueryRecord, received time.Time) uint64 {
+	var records []D.RR
+	if record.Msg != nil && record.Err == nil {
+		records = record.Msg.Answer
 	}
 	host := dnsName(record.Question.Name)
 	t.mu.Lock()
@@ -104,8 +106,13 @@ func (t *dnsTrail) note(record dns.QueryRecord) uint64 {
 	id := t.nextID
 	switch record.Initiator {
 	case resolver.InitiatorApp:
-		for _, ip := range answers {
-			t.byIP.Set(ip, appQuery{id: id, host: host, start: record.Start})
+		for _, rr := range records {
+			ip := dnsAnswerIP(rr)
+			if !ip.IsGlobalUnicast() {
+				continue
+			}
+			ttl := time.Duration(max(1, rr.Header().Ttl)) * time.Second
+			t.byIP.Set(ip, appQuery{id: id, host: host, start: record.Start, expires: received.Add(ttl)})
 		}
 	case resolver.InitiatorRule, resolver.InitiatorDirect:
 		lookups, ok := t.byHost.Get(host)
@@ -113,8 +120,16 @@ func (t *dnsTrail) note(record dns.QueryRecord) uint64 {
 			lookups = &hostLookups{}
 			t.byHost.Set(host, lookups)
 		}
-		queries := lookups.of(record.Initiator)
-		*queries = addLookup(*queries, trailedQuery{
+		answers := make([]netip.Addr, 0, min(len(records), dnsTrailAnswers))
+		for _, rr := range records {
+			if ip := dnsAnswerIP(rr); ip.IsValid() {
+				answers = append(answers, ip)
+				if len(answers) == dnsTrailAnswers {
+					break
+				}
+			}
+		}
+		lookups.of(record.Initiator).add(trailedQuery{
 			id:      id,
 			start:   record.Start,
 			qtype:   record.Question.Qtype,
@@ -128,11 +143,18 @@ func dnsName(name string) string {
 	return strings.ToLower(strings.TrimSuffix(name, "."))
 }
 
-func appendAddr(answers []netip.Addr, ip []byte) []netip.Addr {
-	if addr, ok := netip.AddrFromSlice(ip); ok {
-		return append(answers, addr.Unmap())
+func dnsAnswerIP(rr D.RR) netip.Addr {
+	var ip []byte
+	switch answer := rr.(type) {
+	case *D.A:
+		ip = answer.A
+	case *D.AAAA:
+		ip = answer.AAAA
+	default:
+		return netip.Addr{}
 	}
-	return answers
+	addr, _ := netip.AddrFromSlice(ip)
+	return addr.Unmap()
 }
 
 // The fork ties no lookup to its connection, so a host's lookups are linked only when one answered
@@ -149,7 +171,8 @@ func (t *dnsTrail) linkedQueries(metadata *C.Metadata, opened time.Time, dialed 
 	case C.DNSMapping:
 		// The fork names the connection after the host last answered with its address, which a
 		// lookup of another host can replace while it dials.
-		if query, ok := t.byIP.Get(metadata.DstIP.Unmap()); ok && query.host == dnsName(metadata.Host) && !query.start.After(opened) {
+		if query, ok := t.byIP.Get(metadata.DstIP.Unmap()); ok && query.host == dnsName(metadata.Host) &&
+			!query.start.After(opened) && opened.Before(query.expires) {
 			return []uint64{query.id}
 		}
 		return nil
@@ -170,13 +193,18 @@ func (t *dnsTrail) linkedQueries(metadata *C.Metadata, opened time.Time, dialed 
 		{resolver.InitiatorDirect, dialed},
 	} {
 		if lookup.address.IsValid() {
-			linked = appendUnambiguous(linked, *lookups.of(lookup.initiator), opened, lookup.address)
+			linked = lookups.of(lookup.initiator).appendUnambiguous(linked, opened, lookup.address)
 		}
 	}
 	return linked
 }
 
-func appendUnambiguous(linked []uint64, queries []trailedQuery, opened time.Time, address netip.Addr) []uint64 {
+func (h *lookupHistory) appendUnambiguous(linked []uint64, opened time.Time, address netip.Addr) []uint64 {
+	// A discarded query could be a second lookup of a surviving type.
+	if !h.omittedThrough.IsZero() && opened.Sub(h.omittedThrough) <= dnsLinkWindow() {
+		return linked
+	}
+	queries := h.queries
 	end, _ := slices.BinarySearchFunc(queries, opened, func(query trailedQuery, opened time.Time) int {
 		if query.start.After(opened) {
 			return 1

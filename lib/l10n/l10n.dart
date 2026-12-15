@@ -1140,6 +1140,30 @@ abstract class AppLocalizations {
   /// **'Recent requests'**
   String get recentRequests;
 
+  /// No description provided for @trafficRanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic ranking'**
+  String get trafficRanking;
+
+  /// No description provided for @trafficRankingPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy'**
+  String get trafficRankingPolicy;
+
+  /// No description provided for @trafficRankingRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh totals'**
+  String get trafficRankingRefresh;
+
+  /// No description provided for @trafficRankingScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Snapshot of up to {limit} recent connections still in the log that match your filters. Select a group to see its connections.'**
+  String trafficRankingScope(Object limit);
+
   /// No description provided for @alwaysFindProcess.
   ///
   /// In en, this message translates to:

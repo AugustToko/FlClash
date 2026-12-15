@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -7,7 +8,6 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/action.dart';
-import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -56,12 +56,15 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   }
 
   Future<void> _updateFileInfo() async {
-    final file = await widget.profile.file;
-    final fileInfo = await file.getFileInfo();
-    if (!mounted) {
-      return;
-    }
-    _fileInfoNotifier.value = fileInfo;
+    final path = await appPath.getProfilePath(widget.profile.id.toString());
+    final stat = await File(path).stat();
+    if (!mounted || _fileData != null) return;
+    _fileInfoNotifier.value = stat.type == FileSystemEntityType.file
+        ? FileInfo(
+            size: stat.size,
+            lastModified: stat.modified.year > 1970 ? stat.modified : null,
+          )
+        : const FileInfo(size: 0);
   }
 
   ({_ProfileField field, String message})? _issue(
@@ -123,9 +126,11 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       });
       return;
     }
-    final current =
-        ref.read(profilesProvider).getProfile(widget.profile.id) ??
-        widget.profile;
+    final current = ref.read(profilesProvider).getProfile(widget.profile.id);
+    if (current == null) {
+      Navigator.of(context).pop();
+      return;
+    }
     final interval = int.tryParse(_autoUpdateDurationController.text);
     var profile = current.copyWith(
       url: _urlController.text,
@@ -141,38 +146,30 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     final hasUpdate =
         current.url != profile.url ||
         current.ageSecretKey != profile.ageSecretKey;
-    if (_fileData != null) {
+    if (_fileData case final data?) {
       if (profile.type == ProfileType.url && _autoUpdate) {
         final res = await dialogs.showMessage(
           title: appLocalizations.tip,
           message: TextSpan(text: appLocalizations.profileHasUpdate),
         );
+        if (!mounted) return;
         if (res == true) {
           profile = profile.copyWith(autoUpdate: false);
         }
       }
-      final savedProfile = await globalState.safeRun(
-        () => profile.saveFile(
-          _fileData!,
-          validate: (path, key) =>
-              ref.read(coreHandlerProvider).validateProfile(path, key),
-        ),
+      final saved = await globalState.safeRun(
+        () => profilesAction.saveProfileFile(profile, data),
       );
-      if (savedProfile == null) {
-        return;
-      }
-      profilesAction.putProfile(savedProfile);
-    } else if (!hasUpdate) {
-      profilesAction.putProfile(profile);
+      if (saved != true) return;
     } else {
-      unawaited(
-        globalState.safeRun(() async {
-          await Future.delayed(commonDuration);
-          if (hasUpdate) {
-            await profilesAction.updateProfile(profile);
-          }
-        }),
-      );
+      profilesAction.putProfile(profile);
+      if (profile.type == ProfileType.url && hasUpdate) {
+        unawaited(
+          globalState.safeRun(
+            () => profilesAction.refreshEditedProfile(profile),
+          ),
+        );
+      }
     }
     if (mounted) {
       Navigator.of(context).pop();
@@ -248,8 +245,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     setState(() {
       _fileData = data;
     });
-    _fileInfoNotifier.value = _fileInfoNotifier.value?.copyWith(
-      size: _fileData?.length ?? 0,
+    _fileInfoNotifier.value = FileInfo(
+      size: data.length,
       lastModified: DateTime.now(),
     );
   }
@@ -264,8 +261,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     setState(() {
       _fileData = fileData;
     });
-    _fileInfoNotifier.value = _fileInfoNotifier.value?.copyWith(
-      size: _fileData?.length ?? 0,
+    _fileInfoNotifier.value = FileInfo(
+      size: fileData.length,
       lastModified: DateTime.now(),
     );
   }
@@ -394,7 +391,6 @@ Future<void> renameProfile(
   bool selectAll = false,
 }) async {
   final appLocalizations = context.appLocalizations;
-  final profilesAction = ref.read(profilesActionProvider.notifier);
   final label = await dialogs.showCommonDialog<String>(
     child: InputDialog(
       title: appLocalizations.rename,
@@ -405,10 +401,14 @@ Future<void> renameProfile(
       validator: (value) => validateProfileName(appLocalizations, value),
     ),
   );
-  if (label == null || label == profile.label) {
+  if (label == null || label == profile.label || !context.mounted) {
     return;
   }
-  profilesAction.putProfile(profile.copyWith(label: label));
+  final latest = ref.read(profilesProvider).getProfile(profile.id);
+  if (latest == null) return;
+  ref
+      .read(profilesActionProvider.notifier)
+      .putProfile(latest.copyWith(label: label));
 }
 
 class _ProfileNameField extends StatelessWidget {

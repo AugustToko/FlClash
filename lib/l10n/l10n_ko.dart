@@ -536,6 +536,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentRequests => '최근 요청';
 
   @override
+  String get trafficRanking => '트래픽 순위';
+
+  @override
+  String get trafficRankingPolicy => '정책';
+
+  @override
+  String get trafficRankingRefresh => '통계 새로 고침';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return '로그에 남아 있는 연결 중 필터와 일치하는 최근 $limit건까지 집계합니다. 그룹을 선택하면 해당 연결을 볼 수 있습니다.';
+  }
+
+  @override
   String get alwaysFindProcess => '항상 프로세스 찾기';
 
   @override

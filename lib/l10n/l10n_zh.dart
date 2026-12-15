@@ -532,6 +532,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentRequests => '最近请求';
 
   @override
+  String get trafficRanking => '流量排行';
+
+  @override
+  String get trafficRankingPolicy => '策略';
+
+  @override
+  String get trafficRankingRefresh => '刷新统计';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return '仅统计日志中符合当前筛选条件的最近 $limit 条连接。点按分组可查看对应连接。';
+  }
+
+  @override
   String get alwaysFindProcess => '始终查找进程';
 
   @override

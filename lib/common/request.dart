@@ -21,6 +21,9 @@ class Request {
   late final Dio dio;
   late final Dio _clashDio;
 
+  @visibleForTesting
+  Dio get downloadDio => _clashDio;
+
   /// Refuses an untrusted certificate even with the certificate check turned
   /// off, because what it fetches is installed, on Windows as administrator.
   @visibleForTesting

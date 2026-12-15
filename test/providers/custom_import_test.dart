@@ -61,6 +61,92 @@ Matcher _issue(CustomImportIssue issue, {String? item}) =>
         .having((error) => error.item, 'item', item ?? anything);
 
 void main() {
+  group('Surge profile import', () {
+    test('maps collisions across policies, dialers and rule providers', () {
+      final config = _read(
+        '''
+[Proxy]
+Edge = https, edge.test, 443, name, secret, underlying-proxy=Relay
+Relay = socks5, relay.test, 1080
+[Proxy Group]
+Auto = url-test, Edge, Relay
+[Rule]
+RULE-SET,Local,Auto
+AND,((RULE-SET,Local),(PROTOCOL,TCP)),Edge
+RULE-SET,https://rules.test/list,Edge,no-resolve
+FINAL,Auto
+[Ruleset Local]
+DOMAIN-SUFFIX,example.test
+''',
+        _app(
+          proxies: [
+            {
+              'name': 'Edge',
+              'type': 'http',
+              'server': 'edge.test',
+              'port': 443,
+              'username': 'name',
+              'password': 'secret',
+            },
+            {'name': 'Auto', 'type': 'http', 'server': 'other.test'},
+          ],
+          groupNames: {'Relay'},
+          ruleProviderLabels: {'Local'},
+          ruleProviders: {'https://rules.test/list': 'Existing'},
+        ),
+      );
+
+      expect(config.proxies.first['tls'], isTrue);
+      expect(config.proxies.map((proxy) => proxy['name']), [
+        'Edge-01',
+        'Relay-01',
+      ]);
+      expect(config.proxyGroups.single.name, 'Auto-01');
+      expect(config.proxyGroups.single.proxies, ['Edge-01', 'Relay-01']);
+      expect(config.dialers, {'Edge-01': 'Relay-01'});
+      final added = config.ruleProviders.single;
+      expect(added.label, 'Local-01');
+      expect(config.rules[1].ruleSets, [added.label]);
+      expect(loadYaml(added.content), {
+        'payload': ['DOMAIN-SUFFIX,example.test'],
+      });
+      expect(config.rules.map((rule) => rule.rawValue), [
+        'RULE-SET,${added.label},Auto-01',
+        'AND,((RULE-SET,${added.label}),(NETWORK,TCP)),Edge-01',
+        'RULE-SET,Existing,Edge-01,no-resolve',
+        'MATCH,Auto-01',
+      ]);
+    });
+
+    test(
+      'reuses only the exact named proxy when multiple names share a server',
+      () {
+        final config = _read(
+          '''
+[Proxy]
+A = http, shared.test, 80
+B = http, shared.test, 80, underlying-proxy=A
+[Rule]
+FINAL,B
+''',
+          _app(
+            proxies: [
+              {
+                'name': 'A',
+                'type': 'http',
+                'server': 'shared.test',
+                'port': '80',
+              },
+            ],
+          ),
+        );
+        expect(config.proxies.single['name'], 'B');
+        expect(config.dialers, {'B': 'A'});
+        expect(config.proxyGroups.single.proxies, ['A', 'B']);
+      },
+    );
+  });
+
   group('proxy providers', () {
     test('uses a provider the app already has under its label', () {
       final config = _read('''
@@ -831,6 +917,107 @@ tun:
       home.deleteSync(recursive: true);
     });
 
+    test('a rule-only Surge proxy reaches the assembled profile', () async {
+      final action = container.read(profilesActionProvider.notifier);
+      final config = await action.readCustomImport(
+        profileId,
+        utf8.encode('''
+[General]
+dns-server = system, 192.0.2.53
+[Proxy]
+Surge = http, edge.test, 8080, user, "password,with,commas"
+[Rule]
+DOMAIN-SUFFIX,corp.test,Surge
+FINAL,DIRECT
+'''),
+      );
+      await action.importCustomProfile(profileId, config);
+      await pumpEventQueue();
+
+      final groups = await testDatabase.proxyGroupsDao.query(profileId).get();
+      final proxies = await testDatabase.customProxiesDao.query().get();
+      final rules = await testDatabase.rulesDao
+          .queryProfileRules(profileId)
+          .get();
+      final profile = container.read(profileProvider(profileId))!;
+      final result = await makeRealProfileTask(
+        MakeRealProfileState(
+          profileId: profileId,
+          profilesPath: home.path,
+          rawConfig: {
+            'proxies': appProxiesPayload(
+              proxies,
+              dialers: const {},
+              groups: groups,
+            ),
+          },
+          realPatchConfig: const PatchClashConfig(),
+          overrides: profile.overrides,
+          appendSystemDns: false,
+          proxyGroups: groups,
+          rules: rules,
+          addedRules: const [],
+          defaultUA: 'FlClash-Test',
+        ),
+      );
+
+      final generated = loadYaml(result.yaml) as YamlMap;
+      expect(generated['rules'], [
+        'DOMAIN-SUFFIX,corp.test,Surge',
+        'MATCH,DIRECT',
+      ]);
+      expect(generated['proxies'].single['name'], 'Surge');
+      expect(generated['proxies'].single['password'], 'password,with,commas');
+      expect(generated['proxy-groups'].single['name'], isNot('Surge'));
+      expect(generated['proxy-groups'].single['hidden'], isTrue);
+      expect(generated['proxy-groups'].single['proxies'], ['Surge']);
+      expect(generated['dns']['nameserver'], ['system://', '192.0.2.53']);
+    });
+
+    test(
+      'fails before replacing the profile and redacts malformed credentials',
+      () async {
+        final action = container.read(profilesActionProvider.notifier);
+        final strings = currentAppLocalizations;
+        await expectLater(
+          action.readCustomImport(
+            profileId,
+            utf8.encode('''
+[Proxy]
+Ok = http, example.test, 8080
+Bad = https, example.test, 70000, user, sensitive-value
+[Rule]
+FINAL,Ok
+'''),
+          ),
+          throwsA(
+            isA<MessageException>().having(
+              (error) => error.message,
+              'message',
+              strings.lineIssueTip(
+                3,
+                strings.failedItem(
+                  'Surge [Proxy]',
+                  strings.rulePreviewInvalidPort,
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          (await testDatabase.proxyGroupsDao.query(profileId).get())
+              .single
+              .name,
+          'Old',
+        );
+        expect(
+          (await testDatabase.customProxiesDao.query().get()).single.name,
+          'HK',
+        );
+        expect(compiledUrls, isEmpty);
+      },
+    );
+
     test('replaces the profile and adds what it brings to the app', () async {
       final action = container.read(profilesActionProvider.notifier);
       final config = await action.readCustomImport(
@@ -895,6 +1082,36 @@ dns:
         container.read(profileProvider(profileId))?.overrides.dnsOverrideKeys,
         {DnsOverrideKey.enable},
       );
+    });
+
+    test('queued provider loads respect edits and deletions', () async {
+      final action = container.read(profilesActionProvider.notifier);
+      final config = _read(
+        [
+          'proxy-providers:',
+          for (var i = 0; i < maxConcurrentImports; i++)
+            '  active$i: {type: file, path: ./active$i.yaml}',
+          '  removed: {type: file, path: ./removed.yaml}',
+          '  renamed: {type: file, path: ./renamed.yaml}',
+        ].join('\n'),
+      );
+
+      final pending = action.importCustomProfile(profileId, config);
+      final profiles = container.read(profilesProvider);
+      final removed = profiles.singleWhere((item) => item.label == 'removed');
+      final renamed = profiles.singleWhere((item) => item.label == 'renamed');
+      final notifier = container.read(profilesProvider.notifier);
+      notifier.put(renamed.copyWith(label: 'New name'));
+      await notifier.del(removed.id);
+      await pending;
+      await pumpEventQueue();
+
+      final saved = container.read(profilesProvider);
+      expect(saved.getProfile(removed.id), isNull);
+      final path = await appPath.getProfilePath(removed.id.toString());
+      expect(await File(path).exists(), isFalse);
+      expect(saved.getProfile(renamed.id)?.label, 'New name');
+      expect(saved.getProfile(renamed.id)?.lastUpdateDate, isNotNull);
     });
 
     test('takes an app proxy carrying a dialer for the same proxy and gives '

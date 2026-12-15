@@ -129,6 +129,86 @@ func TestARedirHostAddressIsLinkedOnlyToALookupOfItsOwnHostBeforeItOpened(t *tes
 	}
 }
 
+func TestRedirHostLinksExpirePerAddressFromResponseTime(t *testing.T) {
+	received := time.Unix(1_800_000_000, 0)
+	trail := newDnsTrail()
+	record := answeredQuery("mapped.test", D.TypeA, resolver.InitiatorApp, received.Add(-3*time.Second),
+		"192.0.2.1", "192.0.2.2", "127.0.0.1")
+	record.Msg.Answer[0].Header().Ttl = 0
+	id := trail.noteAt(record, received)
+	for _, tc := range []struct {
+		ip    string
+		after time.Duration
+		want  []uint64
+	}{
+		{"192.0.2.1", time.Second - time.Nanosecond, []uint64{id}},
+		{"192.0.2.1", time.Second, nil},
+		{"192.0.2.2", 59 * time.Second, []uint64{id}},
+		{"192.0.2.2", time.Minute, nil},
+		{"127.0.0.1", time.Millisecond, nil},
+	} {
+		m := C.Metadata{DNSMode: C.DNSMapping, Host: "mapped.test", DstIP: netip.MustParseAddr(tc.ip)}
+		if got := trail.linkedQueries(&m, received.Add(tc.after), netip.Addr{}); !slices.Equal(got, tc.want) {
+			t.Errorf("%s after %s: linked %v, want %v", tc.ip, tc.after, got, tc.want)
+		}
+	}
+}
+
+func TestDNSOverflowCannotHideAnAmbiguousLookup(t *testing.T) {
+	opened := time.Unix(1_800_000_000, 0)
+	trail := newDnsTrail()
+	m := C.Metadata{Host: "burst.test", DstIP: netip.MustParseAddr("192.0.2.1")}
+	note := func(at time.Time, initiator string) uint64 {
+		return trail.note(answeredQuery(m.Host, D.TypeA, initiator, at, m.DstIP.String()))
+	}
+	for range dnsTrailLookups - 1 {
+		note(opened.Add(time.Second), resolver.InitiatorRule)
+	}
+	note(opened.Add(-time.Second), resolver.InitiatorRule)
+	note(opened.Add(-2*time.Second), resolver.InitiatorRule)
+	note(opened.Add(-dnsLinkWindow()-time.Second), resolver.InitiatorRule)
+	direct := note(opened.Add(-time.Second), resolver.InitiatorDirect)
+	lookups, _ := trail.byHost.Get(m.Host)
+	if got := len(lookups.rule.queries); got != dnsTrailLookups {
+		t.Fatalf("retained %d rule queries, want %d", got, dnsTrailLookups)
+	}
+	if got := trail.linkedQueries(&m, opened, m.DstIP); !slices.Equal(got, []uint64{direct}) {
+		t.Fatalf("lost independent direct lookup or trusted incomplete rule history: %v", got)
+	}
+	next := opened.Add(dnsLinkWindow() + 2*time.Second)
+	fresh := note(next, resolver.InitiatorRule)
+	if got := trail.linkedQueries(&m, next, m.DstIP); !slices.Equal(got, []uint64{fresh}) {
+		t.Fatalf("fresh lookup after the burst: linked %v, want %d", got, fresh)
+	}
+}
+
+func TestDNSLookupAnswerLimitDoesNotTruncateAppMappings(t *testing.T) {
+	opened := time.Unix(1_800_000_000, 0)
+	trail := newDnsTrail()
+	addresses := make([]string, dnsTrailAnswers+1)
+	ip := netip.MustParseAddr("192.0.2.1")
+	for i := range addresses {
+		addresses[i] = ip.String()
+		ip = ip.Next()
+	}
+	record := answeredQuery("many.test", D.TypeA, resolver.InitiatorRule, opened, addresses...)
+	rule := trail.note(record)
+	m := C.Metadata{Host: "many.test", DstIP: netip.MustParseAddr(addresses[0])}
+	if got := trail.linkedQueries(&m, opened, netip.Addr{}); !slices.Equal(got, []uint64{rule}) {
+		t.Fatalf("first address lost: %v", got)
+	}
+	m.DstIP = netip.MustParseAddr(addresses[dnsTrailAnswers])
+	if got := trail.linkedQueries(&m, opened, netip.Addr{}); len(got) != 0 {
+		t.Fatalf("linked an address beyond the limit: %v", got)
+	}
+	record.Initiator = resolver.InitiatorApp
+	app := trail.noteAt(record, opened)
+	m.DNSMode = C.DNSMapping
+	if got := trail.linkedQueries(&m, opened, netip.Addr{}); !slices.Equal(got, []uint64{app}) {
+		t.Fatalf("last app mapping lost: %v", got)
+	}
+}
+
 func TestABurstOfLookupsOfOneHostCostsEachLookupAndConnectionLittle(t *testing.T) {
 	opened := time.Now()
 	trail := newDnsTrail()

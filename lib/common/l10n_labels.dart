@@ -150,6 +150,23 @@ extension LocaleL10n on Locale {
   }
 }
 
+extension TrafficDimensionL10n on TrafficDimension {
+  String get label => switch (this) {
+    TrafficDimension.host => currentAppLocalizations.host,
+    TrafficDimension.policy => currentAppLocalizations.trafficRankingPolicy,
+    TrafficDimension.process => currentAppLocalizations.process,
+  };
+}
+
+extension TrafficMetricL10n on TrafficMetric {
+  String get label => switch (this) {
+    TrafficMetric.total => currentAppLocalizations.totalTraffic,
+    TrafficMetric.download => currentAppLocalizations.download,
+    TrafficMetric.upload => currentAppLocalizations.upload,
+    TrafficMetric.connections => currentAppLocalizations.connections,
+  };
+}
+
 extension ConnectionFailureKindL10n on ConnectionFailureKind {
   String get label {
     final appLocalizations = currentAppLocalizations;

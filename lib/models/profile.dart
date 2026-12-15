@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -13,6 +14,34 @@ part 'generated/profile.g.dart';
 /// Why the config at the path cannot be used, or null.
 typedef ValidateConfig =
     Future<String?> Function(String path, String ageSecretKey);
+
+final class ProfileUpdateSuperseded implements Exception {
+  const ProfileUpdateSuperseded();
+}
+
+final _profileFileOperations = <int, Completer<void>>{};
+
+Future<T> _withProfileFile<T>(int id, Future<T> Function() action) async {
+  final previous = _profileFileOperations[id];
+  final completed = Completer<void>();
+  _profileFileOperations[id] = completed;
+  try {
+    await previous?.future;
+    return await action();
+  } finally {
+    completed.complete();
+    if (identical(_profileFileOperations[id], completed)) {
+      _profileFileOperations.remove(id);
+    }
+  }
+}
+
+Future<void> deleteProfileFile(int id) {
+  return _withProfileFile(id, () async {
+    final path = await appPath.getProfilePath(id.toString());
+    await File(path).safeDelete(recursive: true);
+  });
+}
 
 @freezed
 abstract class SubscriptionInfo with _$SubscriptionInfo {
@@ -155,34 +184,20 @@ extension ProfileExtension on Profile {
 
   String get updatingKey => 'profile_$id';
 
-  Future<Profile?> checkAndUpdateAndCopy({
-    required ValidateConfig validate,
-  }) async {
-    if (type != ProfileType.url) {
-      return null;
-    }
-    final mFile = await _getFile(false);
-    if (await mFile.exists()) {
-      return null;
-    }
-    return update(validate: validate);
-  }
-
-  Future<File> _getFile([bool autoCreate = true]) async {
+  Future<File> get file async {
     final path = await appPath.getProfilePath(id.toString());
     final file = File(path);
     final isExists = await file.exists();
-    if (!isExists && autoCreate) {
+    if (!isExists) {
       return file.create(recursive: true);
     }
     return file;
   }
 
-  Future<File> get file async {
-    return _getFile();
-  }
-
-  Future<Profile> update({required ValidateConfig validate}) async {
+  Future<Profile> update({
+    required ValidateConfig validate,
+    bool Function()? canCommit,
+  }) async {
     final response = await request.getFileResponseForUrl(url);
     final disposition = response.headers.value('content-disposition');
     final userinfo = response.headers.value('subscription-userinfo');
@@ -195,22 +210,34 @@ extension ProfileExtension on Profile {
     ).saveFile(
       decompressUnlabeled(response.data ?? Uint8List(0)),
       validate: validate,
+      canCommit: canCommit,
     );
   }
 
   Future<Profile> saveFile(
     Uint8List bytes, {
     required ValidateConfig validate,
+    bool Function()? canCommit,
   }) async {
-    final path = await appPath.tempFilePath;
-    final tempFile = File(path);
-    await tempFile.safeWriteAsBytes(bytes);
-    if (await validate(path, ageSecretKey) case final issue?) {
-      throw MessageException(issue);
+    final path = await appPath.getProfilePath(id.toString());
+    final tempFile = File('$path.$uniqueId.tmp');
+    try {
+      if (canCommit?.call() == false) {
+        throw const ProfileUpdateSuperseded();
+      }
+      await tempFile.parent.create(recursive: true);
+      await tempFile.writeAsBytes(bytes, flush: true);
+      if (await validate(tempFile.path, ageSecretKey) case final issue?) {
+        throw MessageException(issue);
+      }
+      return await _withProfileFile(id, () async {
+        if (!await tempFile.renameReplacing(path, canCommit: canCommit)) {
+          throw const ProfileUpdateSuperseded();
+        }
+        return copyWith(lastUpdateDate: DateTime.now());
+      });
+    } finally {
+      await tempFile.safeDelete();
     }
-    final mFile = await file;
-    await tempFile.copy(mFile.path);
-    await tempFile.safeDelete();
-    return copyWith(lastUpdateDate: DateTime.now());
   }
 }

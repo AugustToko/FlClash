@@ -864,15 +864,13 @@ class SetupAction extends _$SetupAction {
     FutureOr Function()? onUpdated,
   }) async {
     var profile = ref.read(currentProfileProvider) ?? recoverMissingProfile();
-    // A refresh failure is surfaced by safeRun; setup keeps the old profile.
-    final nextProfile = await globalState.safeRun(
-      () => profile?.checkAndUpdateAndCopy(
-        validate: (path, key) => _core.validateProfile(path, key),
-      ),
-    );
-    if (nextProfile != null) {
-      profile = nextProfile;
-      ref.read(profilesProvider.notifier).put(nextProfile);
+    if (profile != null && profile.type == ProfileType.url) {
+      final id = profile.id;
+      await globalState.safeRun(
+        () => ref.read(profilesActionProvider.notifier).ensureProfileFile(id),
+      );
+      if (!ref.mounted) return _SetupTaskResult.failed;
+      profile = ref.read(currentProfileProvider) ?? recoverMissingProfile();
     }
     commonPrint.log('setup ===> ${profile?.realLabel}');
     final patchConfig = ref.read(patchClashConfigProvider);

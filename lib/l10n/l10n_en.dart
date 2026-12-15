@@ -553,6 +553,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentRequests => 'Recent requests';
 
   @override
+  String get trafficRanking => 'Traffic ranking';
+
+  @override
+  String get trafficRankingPolicy => 'Policy';
+
+  @override
+  String get trafficRankingRefresh => 'Refresh totals';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return 'Snapshot of up to $limit recent connections still in the log that match your filters. Select a group to see its connections.';
+  }
+
+  @override
   String get alwaysFindProcess => 'Always find process';
 
   @override

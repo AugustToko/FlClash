@@ -551,6 +551,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get recentRequests => 'Последние запросы';
 
   @override
+  String get trafficRanking => 'Рейтинг трафика';
+
+  @override
+  String get trafficRankingPolicy => 'Политика';
+
+  @override
+  String get trafficRankingRefresh => 'Обновить данные';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return 'Снимок последних соединений в журнале с учётом фильтров, до $limit записей. Выберите группу для просмотра соединений.';
+  }
+
+  @override
   String get alwaysFindProcess => 'Всегда искать процесс';
 
   @override
