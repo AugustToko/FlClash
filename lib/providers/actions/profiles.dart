@@ -3,9 +3,129 @@ part of '../action.dart';
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
+  final _profileUpdates = <int, Completer<void>>{};
+  final _editingManagedSources = <int>{};
 
   @override
-  void build() {}
+  void build() {
+    ref.onDispose(() {
+      for (final revision in _profileUpdates.values) {
+        revision.complete();
+      }
+      _profileUpdates.clear();
+      _editingManagedSources.clear();
+    });
+  }
+
+  Completer<void> _beginProfileUpdate(int id) {
+    _profileUpdates.remove(id)?.complete();
+    return _profileUpdates[id] = Completer<void>();
+  }
+
+  bool _canCommitProfile(Profile profile, Object revision) {
+    if (!ref.mounted || !identical(_profileUpdates[profile.id], revision)) {
+      return false;
+    }
+    final current = ref.read(profilesProvider).getProfile(profile.id);
+    return current != null &&
+        current.type == profile.type &&
+        current.surgeSource == profile.surgeSource &&
+        current.url == profile.url &&
+        current.ageSecretKey == profile.ageSecretKey &&
+        current.lastUpdateDate == profile.lastUpdateDate;
+  }
+
+  void _finishProfileUpdate(int id, Completer<void> revision) {
+    if (!revision.isCompleted) revision.complete();
+    if (identical(_profileUpdates[id], revision)) {
+      _profileUpdates.remove(id);
+      _editingManagedSources.remove(id);
+    }
+  }
+
+  Future<void> refreshEditedProfile(Profile profile) async {
+    final revision = _beginProfileUpdate(profile.id);
+    try {
+      await Future<void>.delayed(commonDuration);
+      if (!_canCommitProfile(profile, revision)) return;
+      final latest = ref.read(profilesProvider).getProfile(profile.id)!;
+      await updateProfile(latest);
+    } finally {
+      _finishProfileUpdate(profile.id, revision);
+    }
+  }
+
+  Future<void> ensureProfileFile(int id) async {
+    while (ref.mounted) {
+      final profile = ref.read(profilesProvider).getProfile(id);
+      if (profile?.type != ProfileType.url) return;
+      final path = await appPath.getProfilePath('$id');
+      final exists = await File(path).exists();
+      if (!ref.mounted) return;
+      if (exists) return;
+      final pending = _profileUpdates[id];
+      if (pending != null) {
+        await pending.future;
+        continue;
+      }
+      final latest = ref.read(profilesProvider).getProfile(id);
+      if (latest?.type != ProfileType.url) return;
+      if (latest!.lastUpdateDate != profile!.lastUpdateDate) continue;
+      await updateProfile(latest, applyChanges: false);
+      if (_profileUpdates.containsKey(id)) continue;
+      return;
+    }
+  }
+
+  Future<bool> saveProfileFile(Profile profile, Uint8List bytes) async {
+    final original = ref.read(profilesProvider).getProfile(profile.id);
+    if (original == null || original.surgeSource || profile.surgeSource) {
+      return false;
+    }
+    final revision = _beginProfileUpdate(profile.id);
+    bool canCommit() => _canCommitProfile(original, revision);
+    try {
+      final saved = await profile.saveFile(
+        bytes,
+        validate: (path, key) => _core.validateProfile(path, key),
+        canCommit: canCommit,
+      );
+      if (!canCommit()) return false;
+      final latest = ref.read(profilesProvider).getProfile(profile.id)!;
+      ref
+          .read(profilesProvider.notifier)
+          .put(
+            _mergeEdits(
+              original,
+              profile,
+              latest,
+            ).copyWith(lastUpdateDate: saved.lastUpdateDate),
+          );
+      return true;
+    } on ProfileUpdateSuperseded {
+      return false;
+    } catch (_) {
+      if (!canCommit()) return false;
+      rethrow;
+    } finally {
+      _finishProfileUpdate(profile.id, revision);
+    }
+  }
+
+  Profile _mergeEdits(Profile original, Profile edited, Profile latest) {
+    return latest.copyWith(
+      label: original.label == edited.label ? latest.label : edited.label,
+      url: edited.url,
+      ageSecretKey: edited.ageSecretKey,
+      autoUpdate: original.autoUpdate == edited.autoUpdate
+          ? latest.autoUpdate
+          : edited.autoUpdate,
+      autoUpdateDuration:
+          original.autoUpdateDuration == edited.autoUpdateDuration
+          ? latest.autoUpdateDuration
+          : edited.autoUpdateDuration,
+    );
+  }
 
   void updateCurrentSelectedMap(String groupName, String proxyName) {
     final currentProfile = ref.read(currentProfileProvider);
@@ -38,6 +158,8 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   Future<void> deleteProfile(int id) async {
+    _profileUpdates.remove(id)?.complete();
+    _editingManagedSources.remove(id);
     await ref.read(profilesProvider.notifier).del(id);
     await clearEffect(id);
     final currentProfileId = ref.read(currentProfileIdProvider);
@@ -70,7 +192,13 @@ class ProfilesAction extends _$ProfilesAction {
         continue;
       }
       try {
-        await updateProfile(profile);
+        if (profile.surgeSource) {
+          if (!_profileUpdates.containsKey(id)) {
+            await _refreshProfile(profile, automatic: true);
+          }
+        } else {
+          await updateProfile(profile);
+        }
       } catch (e) {
         commonPrint.log(compactError(e), logLevel: LogLevel.warning);
       }
@@ -156,16 +284,69 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> updateProfile(
     Profile profile, {
     bool showLoading = false,
+    bool applyChanges = true,
   }) async {
+    await _refreshProfile(
+      profile,
+      showLoading: showLoading,
+      applyChanges: applyChanges,
+    );
+  }
+
+  Future<bool> saveManagedSource(Profile original, Profile edited) {
+    if (!original.surgeSource ||
+        !edited.surgeSource ||
+        original.id != edited.id ||
+        edited.type != ProfileType.url) {
+      return Future.value(false);
+    }
+    return _refreshProfile(original, managedEdit: edited, showLoading: true);
+  }
+
+  Future<bool> _refreshProfile(
+    Profile profile, {
+    bool showLoading = false,
+    bool applyChanges = true,
+    bool automatic = false,
+    Profile? managedEdit,
+  }) async {
+    final before = ref.read(profilesProvider).getProfile(profile.id);
+    if (before == null || before.surgeSource != profile.surgeSource) {
+      return false;
+    }
+    if (profile.surgeSource &&
+        (before.url != profile.url ||
+            before.type != ProfileType.url ||
+            before.lastUpdateDate != profile.lastUpdateDate ||
+            managedEdit == null &&
+                _editingManagedSources.contains(profile.id))) {
+      return false;
+    }
+    final revision = _beginProfileUpdate(profile.id);
+    if (managedEdit != null) _editingManagedSources.add(profile.id);
+    bool canCommit() => _canCommitProfile(profile, revision);
+
     final operation = showLoading
         ? ref.read(updatingKeysProvider.notifier).start(profile.updatingKey)
         : null;
     try {
-      ref.read(profilesProvider.notifier).put(profile);
+      if (!profile.surgeSource) {
+        ref.read(profilesProvider.notifier).put(profile);
+      }
       final Profile updated;
       try {
-        updated = await _download(profile);
+        updated = profile.surgeSource
+            ? await _downloadManagedSurge(
+                managedEdit ?? before,
+                core: _core,
+                canCommit: canCommit,
+                automatic: automatic,
+              )
+            : await _download(profile, canCommit: canCommit);
+      } on ProfileUpdateSuperseded {
+        return false;
       } catch (_) {
+        if (!canCommit()) return false;
         if (profile.type == ProfileType.url) {
           networkLogbook.record(
             NetworkLogEvent.profileUpdateFailed,
@@ -174,14 +355,13 @@ class ProfilesAction extends _$ProfilesAction {
         }
         rethrow;
       }
-      // The download can take minutes; edits and deletes made meanwhile win.
-      final latest = ref.read(profilesProvider).getProfile(profile.id);
-      if (latest == null) {
-        await clearEffect(profile.id);
-        return;
-      }
-      final newProfile = latest.copyWith(
-        label: latest.label.takeFirstValid([updated.label]),
+      if (!canCommit()) return false;
+      final latest = ref.read(profilesProvider).getProfile(profile.id)!;
+      final merged = managedEdit == null
+          ? latest
+          : _mergeEdits(before, managedEdit, latest);
+      final newProfile = merged.copyWith(
+        label: merged.label.takeFirstValid([updated.label]),
         subscriptionInfo: updated.subscriptionInfo,
         lastUpdateDate: updated.lastUpdateDate,
       );
@@ -192,6 +372,7 @@ class ProfilesAction extends _$ProfilesAction {
           profileId: profile.id,
         );
       }
+      if (!applyChanges) return true;
       if (profile.id == ref.read(currentProfileIdProvider)) {
         ref
             .read(setupActionProvider.notifier)
@@ -209,13 +390,30 @@ class ProfilesAction extends _$ProfilesAction {
           ),
         );
       }
+      return true;
     } finally {
-      if (operation != null) {
+      _finishProfileUpdate(profile.id, revision);
+      if (operation != null && ref.mounted) {
         ref
             .read(updatingKeysProvider.notifier)
             .stop(profile.updatingKey, operation);
       }
     }
+  }
+
+  Future<void> addManagedSurge(String url, {String? label}) async {
+    _showProfiles();
+    final profile = await globalState.loadingRun(
+      () => _downloadManagedSurge(
+        Profile.normal(url: url, label: label).copyWith(surgeSource: true),
+        core: _core,
+        canCommit: () => ref.mounted,
+        installing: true,
+      ),
+      tag: LoadingTag.profiles,
+      title: currentAppLocalizations.surgeSubscription,
+    );
+    if (profile != null && ref.mounted) putProfile(profile);
   }
 
   Future<void> addProfileFormFile() async {
@@ -270,7 +468,7 @@ class ProfilesAction extends _$ProfilesAction {
       },
       profileSources: {
         for (final profile in profiles)
-          if (profile.type == ProfileType.url)
+          if (profile.type == ProfileType.url && !profile.surgeSource)
             (url: profile.url, ageSecretKey: profile.ageSecretKey):
                 profile.realLabel,
       },
@@ -279,14 +477,20 @@ class ProfilesAction extends _$ProfilesAction {
       },
       ruleProviderSources: {
         for (final provider in ruleProviders)
-          if (provider.isRemote)
-            (url: provider.url, ageSecretKey: ''): provider.label,
+          if (provider.isRemote && !provider.surgeSource)
+            provider.url: provider.label,
+      },
+      surgeRuleProviderSources: {
+        for (final provider in ruleProviders)
+          ?provider._surgeSource: provider.label,
       },
       proxies: [for (final proxy in proxies) proxy.definition],
       groupNames: groupNames.toSet(),
     );
     try {
       return await compute(readCustomProfileImport, (bytes: bytes, app: app));
+    } on SurgeProfileException catch (error) {
+      throw _surgeError(error);
     } on CustomImportException catch (error) {
       final appLocalizations = currentAppLocalizations;
       throw MessageException(switch (error.issue) {
@@ -303,10 +507,25 @@ class ProfilesAction extends _$ProfilesAction {
     }
   }
 
-  /// [config] replaces what [profileId] holds. The providers it adds are saved
-  /// before the groups and rules naming them, and loaded afterwards; the
-  /// future completes once they have loaded.
-  Future<void> importCustomProfile(int profileId, CustomProfileImport config) {
+  Future<void> importCustomProfile(
+    int profileId,
+    CustomProfileImport config,
+  ) async {
+    _profileUpdates.remove(profileId)?.complete();
+    if (config.isSurge &&
+        (config.surgeRuleSets.isNotEmpty || config.ruleProviders.isNotEmpty)) {
+      final profile = ref.read(profilesProvider).getProfile(profileId);
+      if (profile == null) return;
+      final revision = _beginProfileUpdate(profileId);
+      bool canCommit() => _canCommitProfile(profile, revision);
+      final providers = ref.read(clashProvidersActionProvider.notifier);
+      try {
+        await providers._importSurgeProviders(config, canCommit);
+        if (!canCommit()) return;
+      } finally {
+        _finishProfileUpdate(profileId, revision);
+      }
+    }
     final profiles = ref.read(profilesProvider.notifier);
     final clashProviders = ref.read(clashProvidersProvider.notifier);
     final loads = <({String label, Future<void> Function() load})>[];
@@ -319,18 +538,25 @@ class ProfilesAction extends _$ProfilesAction {
       profiles.put(profile);
       loads.add((
         label: label,
-        load: url.isNotEmpty
-            ? () => updateProfile(profile, showLoading: true)
-            : () async => profiles.put(
-                await profile.saveFile(
-                  utf8.encode(content),
-                  validate: (path, key) => _core.validateProfile(path, key),
-                ),
-              ),
+        load: () async {
+          if (!ref.mounted || _profileUpdates.containsKey(profile.id)) return;
+          final latest = ref.read(profilesProvider).getProfile(profile.id);
+          if (latest == null ||
+              latest.type != profile.type ||
+              latest.lastUpdateDate != profile.lastUpdateDate) {
+            return;
+          }
+          if (latest.type == ProfileType.url) {
+            await updateProfile(latest, showLoading: true);
+          } else {
+            await saveProfileFile(latest, utf8.encode(content));
+          }
+        },
       ));
     }
     for (final (:label, :url, ageSecretKey: _, :content)
         in config.ruleProviders) {
+      if (config.isSurge) continue;
       final provider = ClashProvider.create(label: label, url: url);
       clashProviders.put(provider);
       loads.add((
@@ -433,9 +659,10 @@ class ProfilesAction extends _$ProfilesAction {
     );
   }
 
-  Future<Profile> _download(Profile profile) {
+  Future<Profile> _download(Profile profile, {bool Function()? canCommit}) {
     return profile.update(
       validate: (path, key) => _core.validateProfile(path, key),
+      canCommit: canCommit,
     );
   }
 
@@ -492,12 +719,7 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   Future<void> clearEffect(int profileId) async {
-    final profilePath = await appPath.getProfilePath(profileId.toString());
-    final profileFile = File(profilePath);
-    final isExists = await profileFile.exists();
-    if (isExists) {
-      await profileFile.safeDelete(recursive: true);
-    }
+    await deleteProfileFile(profileId);
     try {
       await _core.clearEffect(profileId);
     } catch (error) {
@@ -507,4 +729,37 @@ class ProfilesAction extends _$ProfilesAction {
       );
     }
   }
+}
+
+MessageException _surgeError(SurgeProfileException error) {
+  final strings = currentAppLocalizations;
+  final location = error.section == 'Surge'
+      ? 'Surge'
+      : 'Surge [${error.section}]';
+  final detail = switch (error.issue) {
+    SurgeProfileIssue.unsupported => strings.mitmSkipSetting,
+    SurgeProfileIssue.unsupportedRule => strings.mitmSkipRule,
+    SurgeProfileIssue.strictManaged => strings.surgeStrictUnsupported,
+    SurgeProfileIssue.sourceMismatch => strings.surgeSourceMismatch,
+    SurgeProfileIssue.invalidUrl => strings.profileUrlInvalidValidationDesc,
+    SurgeProfileIssue.invalidHost => strings.invalidHostContent,
+    SurgeProfileIssue.invalidPort => strings.rulePreviewInvalidPort,
+    SurgeProfileIssue.invalidCidr => strings.invalidCidrContent,
+    SurgeProfileIssue.emptyRuleSet => strings.ruleSetEmptyTip,
+    SurgeProfileIssue.emptyGroup => strings.customIssueNoProxySource,
+    SurgeProfileIssue.missingPolicy => strings.invalidPolicy(strings.unknown),
+    SurgeProfileIssue.loop => strings.customIssueGroupLoop(
+      [
+        for (final line in error.cycle.take(8)) '#$line',
+        if (error.cycle.length > 8) '…',
+        '#${error.line}',
+      ].join(' → '),
+    ),
+    SurgeProfileIssue.duplicate => strings.existsTip(strings.name),
+    SurgeProfileIssue.limit => strings.importConfigInvalid,
+    SurgeProfileIssue.invalid => strings.mitmSkipUnreadable,
+  };
+  return MessageException(
+    strings.lineIssueTip(error.line, strings.failedItem(location, detail)),
+  );
 }

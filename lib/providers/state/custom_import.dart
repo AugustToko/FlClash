@@ -10,11 +10,18 @@ typedef ImportedProvider = ({
 
 typedef ProviderSource = ({String url, String ageSecretKey});
 
+typedef SurgeRuleSetSource = ({
+  String url,
+  SurgeRuleSetType type,
+  int updateInterval,
+});
+
 typedef CustomImportApp = ({
   Set<String> profileLabels,
   Map<ProviderSource, String> profileSources,
   Set<String> ruleProviderLabels,
-  Map<ProviderSource, String> ruleProviderSources,
+  Map<String, String> ruleProviderSources,
+  Map<SurgeRuleSetSource, String> surgeRuleProviderSources,
   List<Map<String, dynamic>> proxies,
   Set<String> groupNames,
 });
@@ -49,6 +56,8 @@ class CustomProfileImport {
   final List<ProxyGroup> proxyGroups;
   final List<Rule> rules;
   final ProfileOverrides overrides;
+  final bool isSurge;
+  final Map<String, SurgeRuleSetSource> surgeRuleSets;
 
   final int droppedSubRules;
 
@@ -60,6 +69,8 @@ class CustomProfileImport {
     required this.proxyGroups,
     required this.rules,
     required this.overrides,
+    required this.isSurge,
+    required this.surgeRuleSets,
     this.droppedSubRules = 0,
   });
 }
@@ -79,8 +90,12 @@ CustomProfileImport readCustomProfileImport(
   ({Uint8List bytes, CustomImportApp app}) input,
 ) {
   final Object? document;
+  final bool surge;
   try {
-    document = loadPlainYaml(utf8.decode(input.bytes));
+    final content = utf8.decode(input.bytes);
+    final converted = tryParseSurgeProfile(content);
+    surge = converted != null;
+    document = converted ?? loadPlainYaml(content);
   } on FormatException {
     throw const CustomImportException(CustomImportIssue.unreadable);
   }
@@ -96,12 +111,37 @@ CustomProfileImport readCustomProfileImport(
     payloadKey: 'proxies',
     readsAgeSecretKey: true,
   );
+  final surgeSources = <String, SurgeRuleSetSource>{
+    if (surge)
+      for (final MapEntry(:key, :value)
+          in (_mapOf(document['rule-providers']) ?? const {}).entries)
+        if (value case {
+          'url': final String url,
+          'surge-type': final String type,
+          'update-interval': final int interval,
+        })
+          key: (
+            url: url,
+            type: SurgeRuleSetType.values.byName(type),
+            updateInterval: interval,
+          ),
+  };
+  final available = surge
+      ? {
+          for (final source in surgeSources.values)
+            source.url: ?app.surgeRuleProviderSources[source],
+        }
+      : app.ruleProviderSources;
   final ruleProviders = _importProviders(
     document['rule-providers'],
     labels: app.ruleProviderLabels,
-    sources: app.ruleProviderSources,
+    sources: {
+      for (final MapEntry(:key, :value) in available.entries)
+        (url: key, ageSecretKey: ''): value,
+    },
     payloadKey: 'payload',
     readsAgeSecretKey: false,
+    surge: surge,
   );
   final groups = [
     for (final item in _listOf(document['proxy-groups']))
@@ -115,6 +155,7 @@ CustomProfileImport readCustomProfileImport(
     groups: groups,
     existing: app.proxies,
     groupNames: app.groupNames,
+    exactProxies: surge,
   );
   final ruleSets = ruleProviders.names;
   final rules = [
@@ -126,6 +167,11 @@ CustomProfileImport readCustomProfileImport(
       if (rule.ruleAction != RuleAction.SUB_RULE) rule,
   ];
   return CustomProfileImport(
+    isSurge: surge,
+    surgeRuleSets: {
+      for (final MapEntry(:key, :value) in surgeSources.entries)
+        ruleSets[key]!: value,
+    },
     proxyProviders: proxyProviders.added,
     ruleProviders: ruleProviders.added,
     proxies: proxies.added,
@@ -166,11 +212,13 @@ String _nameOf(Map<String, Object?> item) => item['name']?.toString() ?? '';
   required Map<ProviderSource, String> sources,
   required String payloadKey,
   required bool readsAgeSecretKey,
+  bool surge = false,
 }) {
   final taken = {...labels};
   final bySource = {...sources};
   final byUrl = <String, String>{};
   for (final MapEntry(:key, :value) in sources.entries) {
+    if (surge && value.contains(RegExp(r'[(),\r\n]'))) continue;
     byUrl.putIfAbsent(key.url, () => value);
   }
   final names = <String, String>{};
@@ -194,8 +242,12 @@ String _nameOf(Map<String, Object?> item) => item['name']?.toString() ?? '';
         ? byUrl[url]
         : bySource[source];
     if (label == null) {
-      label = uniqueLabelFor(key, fallback: key, taken: taken.contains);
-      taken.add(label);
+      if (surge) {
+        label = freeProxyName(key, taken);
+      } else {
+        label = uniqueLabelFor(key, fallback: key, taken: taken.contains);
+        taken.add(label);
+      }
       if (url.isNotEmpty) {
         bySource[source] = label;
         byUrl[url] ??= label;
@@ -205,9 +257,11 @@ String _nameOf(Map<String, Object?> item) => item['name']?.toString() ?? '';
         label: label,
         url: url,
         ageSecretKey: source.ageSecretKey,
-        content: type == 'inline' && payload is List
-            ? yaml.encode({payloadKey: payload})
-            : '',
+        content: type != 'inline' || payload is! List
+            ? ''
+            : surge
+            ? payload.join('\n')
+            : yaml.encode({payloadKey: payload}),
       ));
     }
     names[key] = label;
@@ -332,7 +386,13 @@ _importProxies(
   required List<Map<String, Object?>> groups,
   required List<Map<String, dynamic>> existing,
   required Set<String> groupNames,
+  bool exactProxies = false,
 }) {
+  // Matching by account alone can replace a TLS proxy with a plaintext one.
+  Object? keyFor(String name, Object? definition) =>
+      exactProxies ? [name, definition] : definition;
+  String nameOf(Map<String, dynamic> definition) =>
+      exactProxies ? _nameOf(definition) : linkProxyName(definition);
   const equality = DeepCollectionEquality();
   final held = LinkedHashMap<Object?, String>(
     equals: equality.equals,
@@ -345,16 +405,18 @@ _importProxies(
   for (final definition in existing) {
     final name = _nameOf(definition);
     if (name.isNotEmpty) {
-      held.putIfAbsent(_comparable(definition), () => name);
-      if (_identityOf(definition) case final identity?) {
-        identities.add(identity);
+      held.putIfAbsent(keyFor(name, _comparable(definition)), () => name);
+      if (!exactProxies) {
+        if (_identityOf(definition) case final identity?) {
+          identities.add(identity);
+        }
       }
     }
   }
   final existingNames = {for (final item in existing) _nameOf(item)};
   final kept = {
     for (final proxy in proxies)
-      if (linkProxyName(proxy) case final name
+      if (nameOf(proxy) case final name
           when !existingNames.contains(name) && !groupNames.contains(name))
         name,
     for (final group in groups)
@@ -379,13 +441,13 @@ _importProxies(
     hashCode: equality.hash,
   );
   for (final proxy in proxies) {
-    final name = linkProxyName(proxy);
+    final name = nameOf(proxy);
     final definition = {..._withoutDialer(proxy), 'name': name};
     final comparable = _comparable(definition);
     final String imported;
-    if (held[comparable] case final same?) {
+    if (held[keyFor(name, comparable)] case final same?) {
       imported = same;
-    } else if (identities.contains(_identityOf(definition))) {
+    } else if (!exactProxies && identities.contains(_identityOf(definition))) {
       imported = name;
     } else if (repeats[[name, comparable]] case final first?) {
       imported = first;

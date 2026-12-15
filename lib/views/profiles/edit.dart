@@ -1,13 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/surge_profile.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/action.dart';
-import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -35,6 +36,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   late bool _autoUpdate;
   Uint8List? _editedData;
   bool _attempted = false;
+  bool _saving = false;
   final _fileInfoNotifier = ValueNotifier<FileInfo?>(null);
   late SetupAction _setupAction;
   Uint8List? _fileData;
@@ -48,20 +50,26 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       text: widget.profile.ageSecretKey,
     );
     _autoUpdate = widget.profile.autoUpdate;
+    final duration = widget.profile.autoUpdateDuration;
     _autoUpdateDurationController = TextEditingController(
-      text: widget.profile.autoUpdateDuration.inMinutes.toString(),
+      text:
+          (widget.profile.surgeSource ? duration.inSeconds : duration.inMinutes)
+              .toString(),
     );
     _setupAction = ref.read(setupActionProvider.notifier);
-    _updateFileInfo();
+    if (!widget.profile.surgeSource) _updateFileInfo();
   }
 
   Future<void> _updateFileInfo() async {
-    final file = await widget.profile.file;
-    final fileInfo = await file.getFileInfo();
-    if (!mounted) {
-      return;
-    }
-    _fileInfoNotifier.value = fileInfo;
+    final path = await appPath.getProfilePath(widget.profile.id.toString());
+    final stat = await File(path).stat();
+    if (!mounted || _fileData != null) return;
+    _fileInfoNotifier.value = stat.type == FileSystemEntityType.file
+        ? FileInfo(
+            size: stat.size,
+            lastModified: stat.modified.year > 1970 ? stat.modified : null,
+          )
+        : const FileInfo(size: 0);
   }
 
   ({_ProfileField field, String message})? _issue(
@@ -84,7 +92,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         message: appLocalizations.profileUrlNullValidationDesc,
       );
     }
-    if (!url.isUrl) {
+    if (widget.profile.surgeSource ? !isSurgeProfileUrl(url) : !url.isUrl) {
       return (
         field: _ProfileField.url,
         message: appLocalizations.profileUrlInvalidValidationDesc,
@@ -100,7 +108,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         message: appLocalizations.profileAutoUpdateIntervalNullValidationDesc,
       );
     }
-    if ((int.tryParse(interval) ?? 0) <= 0) {
+    final value = int.tryParse(interval) ?? 0;
+    if (value <= 0 || widget.profile.surgeSource && value > 2147483647) {
       return (
         field: _ProfileField.autoUpdateInterval,
         message:
@@ -117,62 +126,71 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   }
 
   Future<void> _handleConfirm() async {
+    if (_saving) return;
     if (_issue(context.appLocalizations) != null) {
       setState(() {
         _attempted = true;
       });
       return;
     }
-    final current =
-        ref.read(profilesProvider).getProfile(widget.profile.id) ??
-        widget.profile;
+    final current = ref.read(profilesProvider).getProfile(widget.profile.id);
+    if (current == null ||
+        current.surgeSource != widget.profile.surgeSource ||
+        current.surgeSource && current.url != widget.profile.url) {
+      Navigator.of(context).pop();
+      return;
+    }
     final interval = int.tryParse(_autoUpdateDurationController.text);
     var profile = current.copyWith(
       url: _urlController.text,
       ageSecretKey: _ageSecretKeyController.text.trim(),
       label: _labelController.text,
       autoUpdate: _autoUpdate,
-      autoUpdateDuration: interval != null && interval > 0
-          ? Duration(minutes: interval)
-          : current.autoUpdateDuration,
+      autoUpdateDuration: interval == null || interval <= 0
+          ? current.autoUpdateDuration
+          : current.surgeSource
+          ? Duration(seconds: interval)
+          : Duration(minutes: interval),
     );
     final profilesAction = ref.read(profilesActionProvider.notifier);
     final appLocalizations = context.appLocalizations;
     final hasUpdate =
         current.url != profile.url ||
         current.ageSecretKey != profile.ageSecretKey;
-    if (_fileData != null) {
+    if (current.surgeSource && hasUpdate) {
+      setState(() => _saving = true);
+      try {
+        final saved = await globalState.safeRun(
+          () => profilesAction.saveManagedSource(current, profile),
+        );
+        if (saved != true) return;
+      } finally {
+        if (mounted) setState(() => _saving = false);
+      }
+    } else if (_fileData case final data?) {
       if (profile.type == ProfileType.url && _autoUpdate) {
         final res = await dialogs.showMessage(
           title: appLocalizations.tip,
           message: TextSpan(text: appLocalizations.profileHasUpdate),
         );
+        if (!mounted) return;
         if (res == true) {
           profile = profile.copyWith(autoUpdate: false);
         }
       }
-      final savedProfile = await globalState.safeRun(
-        () => profile.saveFile(
-          _fileData!,
-          validate: (path, key) =>
-              ref.read(coreHandlerProvider).validateProfile(path, key),
-        ),
+      final saved = await globalState.safeRun(
+        () => profilesAction.saveProfileFile(profile, data),
       );
-      if (savedProfile == null) {
-        return;
-      }
-      profilesAction.putProfile(savedProfile);
-    } else if (!hasUpdate) {
-      profilesAction.putProfile(profile);
+      if (saved != true) return;
     } else {
-      unawaited(
-        globalState.safeRun(() async {
-          await Future.delayed(commonDuration);
-          if (hasUpdate) {
-            await profilesAction.updateProfile(profile);
-          }
-        }),
-      );
+      profilesAction.putProfile(profile);
+      if (profile.type == ProfileType.url && hasUpdate) {
+        unawaited(
+          globalState.safeRun(
+            () => profilesAction.refreshEditedProfile(profile),
+          ),
+        );
+      }
     }
     if (mounted) {
       Navigator.of(context).pop();
@@ -248,8 +266,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     setState(() {
       _fileData = data;
     });
-    _fileInfoNotifier.value = _fileInfoNotifier.value?.copyWith(
-      size: _fileData?.length ?? 0,
+    _fileInfoNotifier.value = FileInfo(
+      size: data.length,
       lastModified: DateTime.now(),
     );
   }
@@ -264,8 +282,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     setState(() {
       _fileData = fileData;
     });
-    _fileInfoNotifier.value = _fileInfoNotifier.value?.copyWith(
-      size: _fileData?.length ?? 0,
+    _fileInfoNotifier.value = FileInfo(
+      size: fileData.length,
       lastModified: DateTime.now(),
     );
   }
@@ -300,22 +318,35 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final isUrl = widget.profile.type == ProfileType.url;
+    final managed = widget.profile.surgeSource;
     final issue = _attempted ? _issue(appLocalizations) : null;
     final sections = [
       generateSection(
+        footer: managed ? appLocalizations.surgeSubscriptionTip : null,
         items: [
           _ProfileNameField(
             controller: _labelController,
             invalid: issue?.field == _ProfileField.label,
             onChanged: _handleChanged,
           ),
-          if (isUrl)
+          if (managed)
+            FormRow(
+              title: appLocalizations.url,
+              invalid: issue?.field == _ProfileField.url,
+              trailing: FormRowSecretTextField(
+                controller: _urlController,
+                hintText: appLocalizations.required,
+                inputFormatters: TextInputLimits.limit(TextInputLimits.url),
+                onChanged: _handleChanged,
+              ),
+            )
+          else if (isUrl)
             _ProfileUrlField(
               controller: _urlController,
               invalid: issue?.field == _ProfileField.url,
               onChanged: _handleChanged,
             ),
-          _AgeSecretKeyField(controller: _ageSecretKeyController),
+          if (!managed) _AgeSecretKeyField(controller: _ageSecretKeyController),
         ],
       ),
       if (isUrl)
@@ -328,21 +359,23 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
             ),
             if (_autoUpdate)
               _AutoUpdateIntervalField(
+                seconds: managed,
                 controller: _autoUpdateDurationController,
                 invalid: issue?.field == _ProfileField.autoUpdateInterval,
                 onChanged: _handleChanged,
               ),
           ],
         ),
-      generateSection(
-        items: [
-          _ProfileFileItem(
-            fileInfoNotifier: _fileInfoNotifier,
-            onEdit: _editProfileFile,
-            onUpload: _uploadProfileFile,
-          ),
-        ],
-      ),
+      if (!managed)
+        generateSection(
+          items: [
+            _ProfileFileItem(
+              fileInfoNotifier: _fileInfoNotifier,
+              onEdit: _editProfileFile,
+              onUpload: _uploadProfileFile,
+            ),
+          ],
+        ),
     ];
     return FocusTraversalGroup(
       policy: PageTraversalPolicy(),
@@ -355,10 +388,13 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                   return false;
                 },
           child: Scaffold(
-            title: appLocalizations.edit,
+            title: managed
+                ? appLocalizations.surgeSubscription
+                : appLocalizations.edit,
             confirmationAction: IconButtonData(
               glyph: AppGlyphs.check,
-              onPressed: _handleConfirm,
+              isLoading: _saving,
+              onPressed: _saving ? null : _handleConfirm,
               tooltip: appLocalizations.save,
             ),
             body: Builder(
@@ -394,7 +430,6 @@ Future<void> renameProfile(
   bool selectAll = false,
 }) async {
   final appLocalizations = context.appLocalizations;
-  final profilesAction = ref.read(profilesActionProvider.notifier);
   final label = await dialogs.showCommonDialog<String>(
     child: InputDialog(
       title: appLocalizations.rename,
@@ -405,10 +440,14 @@ Future<void> renameProfile(
       validator: (value) => validateProfileName(appLocalizations, value),
     ),
   );
-  if (label == null || label == profile.label) {
+  if (label == null || label == profile.label || !context.mounted) {
     return;
   }
-  profilesAction.putProfile(profile.copyWith(label: label));
+  final latest = ref.read(profilesProvider).getProfile(profile.id);
+  if (latest == null) return;
+  ref
+      .read(profilesActionProvider.notifier)
+      .putProfile(latest.copyWith(label: label));
 }
 
 class _ProfileNameField extends StatelessWidget {
@@ -490,11 +529,13 @@ class _AgeSecretKeyField extends StatelessWidget {
 
 class _AutoUpdateIntervalField extends StatelessWidget {
   const _AutoUpdateIntervalField({
+    required this.seconds,
     required this.controller,
     required this.invalid,
     required this.onChanged,
   });
 
+  final bool seconds;
   final TextEditingController controller;
   final bool invalid;
   final ValueChanged<String> onChanged;
@@ -522,7 +563,7 @@ class _AutoUpdateIntervalField extends StatelessWidget {
             ),
           ),
           Text(
-            appLocalizations.minutes,
+            seconds ? appLocalizations.seconds : appLocalizations.minutes,
             style: AppTextStyle.subheadline.of(context),
           ),
         ],

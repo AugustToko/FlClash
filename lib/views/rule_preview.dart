@@ -322,7 +322,7 @@ class _RulePreviewViewState extends ConsumerState<RulePreviewView> {
                     : () => unawaited(_run()),
                 icon: _busy
                     ? const ActivityIndicator(size: 18)
-                    : const GlyphIcon(AppGlyphs.rules, size: 18),
+                    : const GlyphIcon(AppGlyphs.rules, size: 18, fill: 1),
                 label: Text(l.preview),
               ),
             ),

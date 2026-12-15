@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/traffic_history.dart';
+import 'package:fl_clash/common/traffic_history_storage.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -94,6 +97,7 @@ Future<ProviderContainer> _pumpCoreManager(
   WidgetTester tester,
   CoreHandlerInterface coreInterface, {
   List<Override> overrides = const [],
+  TrafficHistory? history,
 }) async {
   final container = ProviderContainer(
     overrides: [
@@ -113,7 +117,7 @@ Future<ProviderContainer> _pumpCoreManager(
           globalState.measure = Measure.of(context, 1);
           return BannerHost(stacked: false, topInset: 0, child: child!);
         },
-        home: const CoreManager(child: SizedBox()),
+        home: CoreManager(history: history, child: const SizedBox()),
       ),
     ),
   );
@@ -276,6 +280,67 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'history consumes each Core report once, independently of polling',
+    (tester) async {
+      final history = TrafficHistory.withStorage(
+        TrafficHistoryStorage(NativeDatabase.memory()),
+        now: () => DateTime.utc(2026, 11, 21, 8),
+      );
+      final container = await _pumpCoreManager(
+        tester,
+        _coreInterface(),
+        history: history,
+      );
+      container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+      await history.setEnabled(true);
+      coreEventManager.sendEvent(
+        const CoreEvent(
+          type: CoreEventType.request,
+          data: {
+            'id': 'a',
+            'start': '2026-11-21T08:00:00Z',
+            'metadata': {
+              'network': 'tcp',
+              'host': 'observed.test',
+              'sourceIP': '2001:db8::7',
+              'sourcePort': '30303',
+            },
+            'chains': ['Proxy'],
+            'rule': 'Match',
+            'rulePayload': '',
+            'upload': 7,
+          },
+        ),
+      );
+      await tester.pump();
+      container.read(requestsProvider.notifier).updateTraffic({
+        'a': (upload: 22, download: 38),
+      });
+      expect((await history.read())!.totals.total, 7);
+      const closed = CoreEvent(
+        type: CoreEventType.requestTraffic,
+        data: [
+          {'id': 'a', 'upload': 22, 'download': 38, 'closed': true},
+        ],
+      );
+      coreEventManager
+        ..sendEvent(closed)
+        ..sendEvent(closed);
+      await tester.pump();
+      expect(container.read(requestsProvider)['a']!.isActive, isFalse);
+      expect((await history.read())!.totals.total, 60);
+      final sources = await history.read(dimension: TrafficDimension.sourceIP);
+      expect(sources!.groups.single.key, '2001:db8::7');
+      expect(sources.groups.single.totals.total, 60);
+      container.read(coreStatusProvider.notifier).value =
+          CoreStatus.disconnected;
+      expect(history.cursorCount, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await history.close();
+    },
+  );
 
   testWidgets('a connection whose dial failed is recorded closed when the '
       'Core says', (tester) async {

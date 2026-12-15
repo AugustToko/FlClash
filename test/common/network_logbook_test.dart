@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/network_logbook.dart';
@@ -155,6 +156,54 @@ void main() {
       raw.close();
     }
   });
+
+  test('reset drains writes and closes even with a paused listener', () async {
+    final done = Completer<void>();
+    var changes = 0;
+    final subscription = logbook.changes.listen(
+      (_) => changes++,
+      onDone: done.complete,
+    )..pause();
+    addTearDown(subscription.cancel);
+    logbook.start();
+    logbook.record(NetworkLogEvent.coreDisconnected);
+    await logbook.clear();
+    logbook.record(NetworkLogEvent.coreReconnected);
+    final resetting = logbook.reset();
+    expect(logbook.reset(), same(resetting));
+    await resetting.timeout(const Duration(seconds: 5));
+    expect(await logbook.read(), isEmpty);
+    expect(done.isCompleted, isFalse);
+    subscription.resume();
+    await done.future.timeout(const Duration(seconds: 5));
+    expect(changes, 4);
+
+    await file.writeAsString('replacement');
+    await logbook.clear();
+    await logbook.reset();
+    expect(await file.readAsString(), 'replacement');
+  });
+
+  test(
+    'a failed reset closes the stream but permits a deletion retry',
+    () async {
+      var unavailable = true;
+      final book = NetworkLogbook(
+        file: () async {
+          if (unavailable) throw const FileSystemException('unavailable');
+          return file;
+        },
+      );
+      await file.writeAsString('damaged');
+      final done = book.changes.drain<void>();
+      await expectLater(book.reset(), throwsA(isA<FileSystemException>()));
+      await done.timeout(const Duration(seconds: 5));
+      expect(await file.exists(), isTrue);
+      unavailable = false;
+      await book.reset();
+      expect(await file.exists(), isFalse);
+    },
+  );
 
   test('clear removes a corrupt store and reset rejects late writes', () async {
     logbook.record(NetworkLogEvent.configApplied);

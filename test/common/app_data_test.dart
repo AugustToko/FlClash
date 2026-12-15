@@ -29,6 +29,8 @@ void main() {
     await preferences.setVersion(7);
     final databaseFile = File(await appPath.databasePath)
       ..writeAsStringSync('not a database');
+    final historyFile = File(await AppPath.trafficHistoryPath)
+      ..writeAsStringSync('unreadable');
     final profilesDir = Directory(join(await appPath.profilesPath, '1'))
       ..createSync(recursive: true);
     final broken = db.Database(
@@ -39,6 +41,19 @@ void main() {
     addTearDown(() => db.database = previous);
     await expectLater(broken.profilesDao.query().get(), throwsA(anything));
 
+    final blockedLogbook = Directory(await AppPath.networkLogbookPath)
+      ..createSync();
+    try {
+      await expectLater(clearAppData(), throwsA(isA<FileSystemException>()));
+      expect(
+        historyFile.existsSync(),
+        isFalse,
+        reason: 'one store failing to reset must not skip the other',
+      );
+    } finally {
+      await blockedLogbook.delete();
+    }
+    historyFile.writeAsStringSync('unreadable');
     await clearAppData();
 
     expect(await preferences.getVersion(), 0);
@@ -50,5 +65,6 @@ void main() {
           'the file most likely to be why startup failed',
     );
     expect(profilesDir.parent.existsSync(), isFalse);
+    expect(historyFile.existsSync(), isFalse);
   });
 }

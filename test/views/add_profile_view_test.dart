@@ -19,6 +19,12 @@ class _RecordingProfilesAction extends ProfilesAction {
   final batches = <List<String>>[];
   final singles = <String>[];
   final ageSecretKeys = <String>[];
+  final managed = <(String, String?)>[];
+
+  @override
+  Future<void> addManagedSurge(String url, {String? label}) async {
+    managed.add((url, label));
+  }
 
   @override
   Future<void> addProfileFromLink(
@@ -96,8 +102,36 @@ void main() {
     expect(find.text(l10n.qrcode), findsOne);
     expect(find.text(l10n.file), findsOne);
     expect(find.text(l10n.link), findsOne);
+    expect(find.text(l10n.surgeSubscription), findsOne);
     expect(find.text(l10n.customProfile), findsOne);
     expect(tester.takeException(), null);
+  });
+
+  testWidgets('Surge subscription uses a dedicated URL-only import path', (
+    tester,
+  ) async {
+    final action = _RecordingProfilesAction();
+    final container = _containerFor(tester, profilesAction: action);
+    await _openMenu(tester, container);
+    final l10n = currentAppLocalizations;
+    await tester.tap(find.text(l10n.surgeSubscription));
+    await tester.pumpAndSettle();
+    expect(_field(l10n.ageSecretKey), findsNothing);
+    await tester.enterText(
+      _field(l10n.url),
+      'https://user:secret@example.com/a',
+    );
+    await tester.tap(find.text(l10n.submit));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.profileUrlInvalidValidationDesc), findsOne);
+    expect(action.managed, isEmpty);
+    await tester.enterText(_field(l10n.name), 'Work');
+    await tester.enterText(_field(l10n.url), ' https://example.com/sub ');
+    await tester.tap(find.text(l10n.submit));
+    await tester.pumpAndSettle();
+    expect(action.managed, [('https://example.com/sub', 'Work')]);
+    expect(action.singles, isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a batch link import skips existing profiles and adds the rest', (

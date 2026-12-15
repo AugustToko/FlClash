@@ -562,6 +562,60 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recentRequests => 'Solicitudes recientes';
 
   @override
+  String get trafficRanking => 'Clasificación de tráfico';
+
+  @override
+  String get trafficRankingPolicy => 'Política';
+
+  @override
+  String get trafficRankingRefresh => 'Actualizar totales';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return 'Se incluyen hasta $limit conexiones recientes del registro que cumplen los filtros. Selecciona un grupo para ver sus conexiones.';
+  }
+
+  @override
+  String get trafficHistory => 'Historial de tráfico';
+
+  @override
+  String get trafficHistoryToday => 'Hoy';
+
+  @override
+  String get trafficHistoryThisMonth => 'Este mes';
+
+  @override
+  String get trafficHistoryLastMonth => 'Mes pasado';
+
+  @override
+  String get trafficHistoryRecord => 'Registrar tráfico en este dispositivo';
+
+  @override
+  String get trafficHistoryScope =>
+      'Incluye todas las conexiones observadas sin aplicar filtros. Los incrementos se asignan a la fecha local de recepción del informe. No se estiman los períodos sin datos.';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return 'Los hosts, las políticas, los procesos, las IP de origen y los totales se guardan en este dispositivo durante el mes actual y el anterior. Los grupos que excedan de $limit por día o informe se reúnen en «Otros».';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt =>
+      '¿Borrar el historial de tráfico de ambos meses? Se conservará la configuración de registro.';
+
+  @override
+  String get trafficHistoryFailed =>
+      'No se pudo leer o guardar el historial de tráfico. Los totales podrían estar incompletos.';
+
+  @override
+  String get trafficHistoryEmpty =>
+      'No hay tráfico registrado en este período.';
+
+  @override
+  String get trafficHistoryOff =>
+      'Activa el registro para contar el tráfico nuevo. Al desactivarlo, se conservan los totales guardados.';
+
+  @override
   String get alwaysFindProcess => 'Buscar siempre el proceso';
 
   @override
@@ -5016,4 +5070,127 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get networkLogbookStartupDeselectedProfile =>
       'La recuperación de inicio anuló la selección del perfil y conservó su archivo';
+
+  @override
+  String get httpMapLocal => 'Mapeo HTTP local';
+
+  @override
+  String get httpMapLocalDescription =>
+      'Devolver una respuesta personalizada para una URL HTTP exacta.';
+
+  @override
+  String get httpMapLocalScope =>
+      'Para solicitudes GET y HEAD mediante el proxy HTTP de este dispositivo. Coincide exactamente con el host, el puerto y la ruta escapada; ignora los parámetros de consulta. No descifra HTTPS ni se aplica a clientes TUN, SOCKS o LAN.';
+
+  @override
+  String get httpMapLocalLimits =>
+      'Hasta 64 reglas, 64 KiB por respuesta y 256 KiB en total. Las respuestas HTML se ejecutan en un entorno aislado sin scripts.';
+
+  @override
+  String get httpMapLocalContentType => 'Tipo de contenido';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      'Introduce una URL HTTP sin credenciales, consulta ni fragmento. Usa hosts ASCII y rutas con codificación porcentual.';
+
+  @override
+  String get httpMapLocalInvalidStatus =>
+      'Usa un estado de 200–299 (excepto 204 y 205) o 400–599.';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      'Introduce un tipo de contenido válido, como application/json, sin comodines ni caracteres de control (hasta 256 bytes).';
+
+  @override
+  String get httpMapLocalBodyTooLarge =>
+      'El cuerpo de la respuesta supera 64 KiB en UTF-8.';
+
+  @override
+  String get httpMapLocalDuplicateUrl =>
+      'Otra regla ya coincide con este host, puerto y ruta escapada.';
+
+  @override
+  String get httpMapLocalTooManyRules =>
+      'Se pueden guardar hasta 64 reglas de mapeo local.';
+
+  @override
+  String get httpMapLocalTotalTooLarge =>
+      'Los cuerpos de respuesta superan 256 KiB en total en UTF-8.';
+
+  @override
+  String get httpMapLocalChanged =>
+      'Las reglas cambiaron durante la edición. Vuelve a abrir la regla e inténtalo de nuevo.';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      'Sigue el ajuste de actualización automática de recursos y las comprobaciones periódicas. El valor 0 actualiza en cada comprobación. La actualización manual sigue disponible si se desactiva.';
+
+  @override
+  String get trafficSourceScope =>
+      'Varios dispositivos pueden compartir una IP de origen. «Desconocido» incluye las conexiones sin dirección de origen registrada.';
+
+  @override
+  String get trafficReportExport => 'Exportar informe de tráfico (JSON)';
+
+  @override
+  String get surgeSubscription => 'Suscripción de Surge';
+
+  @override
+  String get surgeSubscriptionTip =>
+      'La sincronización reemplaza el perfil convertido y sus conjuntos de reglas. Haz los cambios locales en Extensión.';
+
+  @override
+  String get surgeSourceMismatch =>
+      'La URL de #!MANAGED-CONFIG debe coincidir con la de la suscripción.';
+
+  @override
+  String get surgeStrictUnsupported =>
+      'FlClash conserva el último perfil válido si falla una actualización, por lo que no admite strict=true.';
+
+  @override
+  String get surgeConfigRejected =>
+      'El núcleo rechazó el perfil de Surge convertido.';
+
+  @override
+  String get httpUrlRewrite => 'Reescritura de URL HTTP';
+
+  @override
+  String get httpUrlRewriteDescription =>
+      'Redirige o bloquea solicitudes según su URL HTTP.';
+
+  @override
+  String get httpUrlRewriteScope =>
+      'La primera regla coincidente tiene prioridad sobre la asignación local. Solo se procesan solicitudes GET y HEAD sin cuerpo a través del proxy HTTP de este dispositivo. Se ignoran los parámetros de consulta. HTTPS sigue cifrado.';
+
+  @override
+  String get httpUrlRewriteHint =>
+      'Termina la ruta con * para admitir cualquier sufijo. Añade \$1 al final de un destino de confianza para enviarle ese sufijo, incluidos los datos privados que contenga.';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      'Hasta 64 reglas y 4096 caracteres ASCII por URL. Usa la codificación porcentual para otros caracteres.';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return 'Redirigir ($code)';
+  }
+
+  @override
+  String get httpUrlRewriteReject => 'Bloquear (403)';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      'Introduce una URL HTTP sin credenciales, consulta ni fragmento. Solo se permite un * al final de la ruta.';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      'Introduce una URL HTTP o HTTPS sin credenciales, consulta ni fragmento. Solo puedes terminarla en \$1 si el origen termina en *.';
+
+  @override
+  String get httpUrlRewriteLoop =>
+      'El destino coincide con esta regla. Elige otro para evitar un bucle de redirección.';
+
+  @override
+  String get httpUrlRewriteTooManyRules =>
+      'Puedes guardar hasta 64 reglas de reescritura de URL.';
 }

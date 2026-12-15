@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/traffic_history.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -18,8 +19,9 @@ import 'package:prism_ui/banner.dart';
 
 class CoreManager extends ConsumerStatefulWidget {
   final Widget child;
+  final TrafficHistory? history;
 
-  const CoreManager({super.key, required this.child});
+  const CoreManager({super.key, this.history, required this.child});
 
   @override
   ConsumerState<CoreManager> createState() => _CoreContainerState();
@@ -28,6 +30,7 @@ class CoreManager extends ConsumerStatefulWidget {
 class _CoreContainerState extends ConsumerState<CoreManager>
     with CoreEventListener {
   CoreController get _core => ref.read(coreHandlerProvider);
+  TrafficHistory get _history => widget.history ?? trafficHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +95,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     });
     // Every Core process starts without a log stream.
     ref.listenManual(coreStatusProvider, (prev, next) {
+      _syncHistory();
       if (next == CoreStatus.connected && prev != CoreStatus.connected) {
         _syncLogStream();
       }
@@ -99,6 +103,17 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         ref.read(requestsProvider.notifier).closeAll();
       }
     }, fireImmediately: true);
+    ref.listenManual(appVisibleProvider, (prev, visible) {
+      _syncHistory();
+      if (!visible) unawaited(_history.flush());
+    });
+  }
+
+  void _syncHistory() {
+    _history.setAvailable(
+      ref.read(coreStatusProvider) == CoreStatus.connected &&
+          (!system.isAndroid || ref.read(appVisibleProvider)),
+    );
   }
 
   void _syncLogStream() {
@@ -115,6 +130,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   @override
   void dispose() {
     coreEventManager.removeListener(this);
+    _history.setAvailable(false);
     super.dispose();
   }
 
@@ -158,6 +174,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void onRequest(TrackerInfo trackerInfo) async {
+    _history.opened(trackerInfo);
     ref.read(requestsProvider.notifier).addRequest(trackerInfo);
     ref.read(requestCountProvider.notifier).update((count) => count + 1);
     super.onRequest(trackerInfo);
@@ -166,6 +183,10 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   @override
   void onRequestTraffic(Map<String, RequestTraffic> traffic) {
     ref.read(requestsProvider.notifier).updateTraffic(traffic);
+    if (_history.enabled) {
+      final log = ref.read(requestsProvider);
+      _history.changed(traffic, lookup: (id) => log[id]);
+    }
     super.onRequestTraffic(traffic);
   }
 
@@ -177,6 +198,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void onRequestsClosed(Set<String> ids) {
+    _history.closed(ids);
     ref.read(requestsProvider.notifier).close(ids);
     super.onRequestsClosed(ids);
   }

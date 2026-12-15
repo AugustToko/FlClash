@@ -24,6 +24,19 @@ class _NoopSetupAction extends SetupAction {
   void autoApplyProfile() {}
 }
 
+class _RecordingProfilesAction extends ProfilesAction {
+  final updates = <Profile>[];
+
+  @override
+  Future<void> updateProfile(
+    Profile profile, {
+    bool showLoading = false,
+    bool applyChanges = true,
+  }) async {
+    updates.add(profile);
+  }
+}
+
 Profile _urlProfile() =>
     Profile.normal(label: 'test', url: 'https://example.com/sub');
 
@@ -111,6 +124,21 @@ bool _isTextFieldFocused() {
   return context?.findAncestorWidgetOfExactType<EditableText>() != null;
 }
 
+Future<Finder> _waitForProfileFileRow(WidgetTester tester) async {
+  final row = find.widgetWithText(
+    DecorationListItem,
+    currentAppLocalizations.profile,
+  );
+  for (var i = 0; i < 20 && row.evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+  expect(row, findsOneWidget);
+  return row;
+}
+
 void main() {
   late Directory tempDir;
 
@@ -143,31 +171,75 @@ void main() {
   });
 
   testWidgets(
+    'managed subscriptions hide the URL and lock the generated file',
+    (tester) async {
+      final profile = _urlProfile().copyWith(
+        surgeSource: true,
+        autoUpdateDuration: const Duration(seconds: 125),
+      );
+      await pumpEditProfile(tester, profile: profile);
+      final strings = currentAppLocalizations;
+      expect(find.text(strings.surgeSubscription), findsOneWidget);
+      expect(find.text(strings.surgeSubscriptionTip), findsOneWidget);
+      expect(find.text(strings.ageSecretKey), findsNothing);
+      expect(find.text(strings.profile), findsNothing);
+      expect(find.text(strings.seconds), findsOneWidget);
+      final fields = tester.widgetList<EditableText>(find.byType(EditableText));
+      expect(
+        fields
+            .singleWhere((field) => field.controller.text == profile.url)
+            .obscureText,
+        isTrue,
+      );
+      expect(fields.any((field) => field.controller.text == '125'), isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'the profile file row shows its size and update time without chips',
     (tester) async {
-      await pumpEditProfile(tester);
-      final row = find.widgetWithText(
-        DecorationListItem,
-        currentAppLocalizations.profile,
-      );
-      for (var i = 0; i < 20 && row.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 400));
-      }
-      expect(row, findsOneWidget);
+      final profile = _urlProfile();
+      const content = 'mode: direct';
+      await tester.runAsync(() async {
+        await (await profile.file).writeAsString(content);
+      });
+      await pumpEditProfile(tester, profile: profile);
+      final row = await _waitForProfileFileRow(tester);
       expect(
         find.descendant(of: row, matching: find.byType(LastUpdateTimeText)),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: row, matching: find.text(0.traffic.show)),
+        find.descendant(
+          of: row,
+          matching: find.text(content.length.traffic.show),
+        ),
         findsOneWidget,
       );
       expect(find.byType(MetaChip), findsNothing);
     },
   );
+
+  testWidgets('opening a missing subscription leaves its file absent', (
+    tester,
+  ) async {
+    final profile = _urlProfile();
+    await pumpEditProfile(tester, profile: profile);
+    final row = await _waitForProfileFileRow(tester);
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.text(currentAppLocalizations.unknown),
+      ),
+      findsOneWidget,
+    );
+    final exists = await tester.runAsync(() async {
+      final path = await appPath.getProfilePath(profile.id.toString());
+      return File(path).exists();
+    });
+    expect(exists, isFalse);
+  });
 
   testWidgets('saving with auto update off ignores an emptied interval', (
     tester,
@@ -196,5 +268,57 @@ void main() {
     final saved = globalState.container.read(profilesProvider).single;
     expect(saved.autoUpdate, isFalse);
     expect(saved.autoUpdateDuration, profile.autoUpdateDuration);
+  });
+
+  testWidgets(
+    'a saved URL is visible before the refresh and later edits survive',
+    (tester) async {
+      final profile = _urlProfile();
+      final actions = _RecordingProfilesAction();
+      await pumpEditProfile(
+        tester,
+        profile: profile,
+        overrides: [
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          profilesActionProvider.overrideWith(() => actions),
+        ],
+      );
+      final field = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.controller?.text == profile.url,
+      );
+      const newUrl = 'https://example.com/updated';
+      await tester.enterText(field, newUrl);
+      await tester.tap(find.byTooltip('Save'));
+      await tester.pump();
+
+      final container = globalState.container;
+      final saved = container.read(profilesProvider).single;
+      expect(saved.url, newUrl);
+      expect(actions.updates, isEmpty);
+      final edited = saved.copyWith(label: 'Edited again');
+      container.read(profilesProvider.notifier).put(edited);
+      await tester.pump(commonDuration);
+      expect(actions.updates, [edited]);
+      expect(container.read(profilesProvider).single, edited);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('saving an editor left open cannot restore a deleted profile', (
+    tester,
+  ) async {
+    final profile = _urlProfile();
+    await pumpEditProfile(
+      tester,
+      profile: profile,
+      overrides: [profilesProvider.overrideWith(TestProfiles.new)],
+    );
+
+    await tester.tap(find.byTooltip('Save'));
+    await tester.pump();
+
+    expect(globalState.container.read(profilesProvider), isEmpty);
+    expect(tester.takeException(), isNull);
   });
 }

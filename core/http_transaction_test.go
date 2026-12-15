@@ -195,6 +195,47 @@ func TestHTTPTransactionStoreBoundsAndExpiresEntries(t *testing.T) {
 	}
 }
 
+func TestHTTPTransactionLateResponseCannotRestoreDiscardedRequest(t *testing.T) {
+	for _, reason := range []string{"cleared", "expired", "evicted"} {
+		t.Run(reason, func(t *testing.T) {
+			store := newHTTPTransactionStore()
+			configureTransactionStore(t, store, "capture", minimumHTTPTransactionMaxEntries, minimumHTTPTransactionRetentionSeconds)
+			start := time.Unix(1_800_000_000, 0).UTC()
+			id := uuid.Must(uuid.NewV4())
+			if store.ingest(transactionTrackerInfo(id, "capture", start, nil), start) == nil {
+				t.Fatal("initial request missing")
+			}
+
+			now := start.Add(time.Second)
+			switch reason {
+			case "cleared":
+				store.clear()
+			case "expired":
+				now = start.Add(store.retention)
+			case "evicted":
+				for range minimumHTTPTransactionMaxEntries {
+					other := transactionTrackerInfo(uuid.Must(uuid.NewV4()), "capture", start, nil)
+					store.ingest(other, start)
+				}
+			}
+			before := store.snapshot(now)
+			response := &C.HTTPResponseObservation{Version: "HTTP/1.1", StatusCode: 204, HeadersComplete: true}
+			if entry := store.ingest(transactionTrackerInfo(id, "capture", start, response), now); entry != nil {
+				t.Fatalf("late response restored %s transaction: %+v", reason, entry)
+			}
+			after := store.snapshot(now)
+			if after.Status != before.Status {
+				t.Fatalf("late response changed capture status: %+v -> %+v", before.Status, after.Status)
+			}
+			for _, entry := range after.Transactions {
+				if entry.ID == id.String() {
+					t.Fatal("discarded request still present")
+				}
+			}
+		})
+	}
+}
+
 func TestHTTPTransactionStoreRejectsStaleSessionsAndDisablesObserver(t *testing.T) {
 	store := newHTTPTransactionStore()
 	configureTransactionStore(

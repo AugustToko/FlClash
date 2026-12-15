@@ -56,6 +56,7 @@ class SystemAction extends _$SystemAction {
     }
     await Future.wait([
       ?saveOperation,
+      trafficHistory.flushForExit(),
       bootGuard.markClosed(),
       ?systemProxyQueue?.close(),
     ]);

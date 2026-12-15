@@ -15,6 +15,8 @@ class Profiles extends Table {
 
   TextColumn get url => text()();
 
+  BoolColumn get surgeSource => boolean().withDefault(const Constant(false))();
+
   TextColumn get ageSecretKey => text().nullable()();
 
   DateTimeColumn get lastUpdateDate => dateTime().nullable()();
@@ -173,6 +175,7 @@ extension RawProfilExt on RawProfile {
       label: label,
       currentGroupName: currentGroupName,
       url: url,
+      surgeSource: surgeSource,
       ageSecretKey: ageSecretKey ?? '',
       lastUpdateDate: lastUpdateDate,
       autoUpdateDuration: Duration(milliseconds: autoUpdateDurationMillis),
@@ -196,6 +199,7 @@ extension ProfilesCompanionExt on Profile {
       label: label,
       currentGroupName: Value(currentGroupName),
       url: url,
+      surgeSource: Value(surgeSource),
       ageSecretKey: Value(ageSecretKey.isEmpty ? null : ageSecretKey),
       lastUpdateDate: Value(lastUpdateDate),
       autoUpdateDurationMillis: autoUpdateDuration.inMilliseconds,

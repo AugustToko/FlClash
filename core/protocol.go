@@ -193,8 +193,10 @@ type CoreOptions struct {
 	SkipCertVerify bool   `json:"skip-cert-verify"`
 	// In milliseconds, for every delay test whose config names no timeout; zero
 	// keeps the timeout in force.
-	DelayTestTimeout int64 `json:"delay-test-timeout"`
-	MITMCapture      bool  `json:"mitm-capture"`
+	DelayTestTimeout int64                `json:"delay-test-timeout"`
+	MITMCapture      bool                 `json:"mitm-capture"`
+	HTTPMapLocal     []HTTPMapLocalRule   `json:"http-map-local,omitempty"`
+	HTTPURLRewrite   []HTTPURLRewriteRule `json:"http-url-rewrite,omitempty"`
 }
 
 type SetupBase struct {
@@ -298,13 +300,15 @@ type SideLoadParams struct {
 }
 
 type CompileRuleSetParams struct {
-	Name string `json:"name"`
-	URL  string `json:"url"`
+	Name              string `json:"name"`
+	URL               string `json:"url"`
+	ValidateClassical bool   `json:"validate-classical,omitempty"`
 }
 
 type RuleSetInfo struct {
-	Behavior string `json:"behavior"`
-	Format   string `json:"format"`
+	Behavior           string `json:"behavior"`
+	Format             string `json:"format"`
+	ValidatedClassical bool   `json:"validated-classical,omitempty"`
 }
 
 type ChangeProxyParams struct {

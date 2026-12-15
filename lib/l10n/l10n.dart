@@ -1140,6 +1140,96 @@ abstract class AppLocalizations {
   /// **'Recent requests'**
   String get recentRequests;
 
+  /// No description provided for @trafficRanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic ranking'**
+  String get trafficRanking;
+
+  /// No description provided for @trafficRankingPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy'**
+  String get trafficRankingPolicy;
+
+  /// No description provided for @trafficRankingRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh totals'**
+  String get trafficRankingRefresh;
+
+  /// No description provided for @trafficRankingScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Snapshot of up to {limit} recent connections still in the log that match your filters. Select a group to see its connections.'**
+  String trafficRankingScope(Object limit);
+
+  /// No description provided for @trafficHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic history'**
+  String get trafficHistory;
+
+  /// No description provided for @trafficHistoryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get trafficHistoryToday;
+
+  /// No description provided for @trafficHistoryThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get trafficHistoryThisMonth;
+
+  /// No description provided for @trafficHistoryLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get trafficHistoryLastMonth;
+
+  /// No description provided for @trafficHistoryRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record traffic locally'**
+  String get trafficHistoryRecord;
+
+  /// No description provided for @trafficHistoryScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes all observed connections, regardless of filters. Byte increases count on the local day each report arrives. Gaps are not estimated.'**
+  String get trafficHistoryScope;
+
+  /// No description provided for @trafficHistoryRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'This device keeps hosts, policies, processes, source IPs and byte totals for this month and last month. Groups beyond {limit} per day or report are combined under Other.'**
+  String trafficHistoryRetention(Object limit);
+
+  /// No description provided for @trafficHistoryClearPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear traffic history for both months? This leaves your recording setting unchanged.'**
+  String get trafficHistoryClearPrompt;
+
+  /// No description provided for @trafficHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic history could not be read or saved. Totals may be incomplete.'**
+  String get trafficHistoryFailed;
+
+  /// No description provided for @trafficHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No traffic recorded for this period.'**
+  String get trafficHistoryEmpty;
+
+  /// No description provided for @trafficHistoryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on recording to count new traffic. Turning it off keeps saved totals.'**
+  String get trafficHistoryOff;
+
   /// No description provided for @alwaysFindProcess.
   ///
   /// In en, this message translates to:
@@ -8711,6 +8801,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Startup recovery deselected the profile and kept its file'**
   String get networkLogbookStartupDeselectedProfile;
+
+  /// No description provided for @httpMapLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP Map Local'**
+  String get httpMapLocal;
+
+  /// No description provided for @httpMapLocalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Return a custom response for an exact HTTP URL.'**
+  String get httpMapLocalDescription;
+
+  /// No description provided for @httpMapLocalScope.
+  ///
+  /// In en, this message translates to:
+  /// **'For GET and HEAD requests through this device’s HTTP proxy. Matches the host, port and escaped path exactly; ignores request query parameters. Does not decrypt HTTPS or apply to TUN, SOCKS or LAN clients.'**
+  String get httpMapLocalScope;
+
+  /// No description provided for @httpMapLocalLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 64 rules, 64 KiB per response and 256 KiB in total. HTML responses run in a sandbox without scripts.'**
+  String get httpMapLocalLimits;
+
+  /// No description provided for @httpMapLocalContentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Content type'**
+  String get httpMapLocalContentType;
+
+  /// No description provided for @httpMapLocalInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTP URL without credentials, query or fragment. Use ASCII host names and percent-encoded paths.'**
+  String get httpMapLocalInvalidUrl;
+
+  /// No description provided for @httpMapLocalInvalidStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a status from 200–299 (except 204 and 205) or 400–599.'**
+  String get httpMapLocalInvalidStatus;
+
+  /// No description provided for @httpMapLocalInvalidContentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid content type, such as application/json, without wildcards or control characters (up to 256 bytes).'**
+  String get httpMapLocalInvalidContentType;
+
+  /// No description provided for @httpMapLocalBodyTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The response body exceeds 64 KiB in UTF-8.'**
+  String get httpMapLocalBodyTooLarge;
+
+  /// No description provided for @httpMapLocalDuplicateUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Another rule already matches this host, port and escaped path.'**
+  String get httpMapLocalDuplicateUrl;
+
+  /// No description provided for @httpMapLocalTooManyRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 64 Map Local rules can be saved.'**
+  String get httpMapLocalTooManyRules;
+
+  /// No description provided for @httpMapLocalTotalTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The combined response bodies exceed 256 KiB in UTF-8.'**
+  String get httpMapLocalTotalTooLarge;
+
+  /// No description provided for @httpMapLocalChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The rules changed while you were editing. Reopen the rule and try again.'**
+  String get httpMapLocalChanged;
+
+  /// No description provided for @surgeRuleSetIntervalTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the resource auto-update switch and scheduled checks. Set 0 to update at every check. Manual refresh remains available when this is off.'**
+  String get surgeRuleSetIntervalTip;
+
+  /// No description provided for @trafficSourceScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Several devices can share a source IP. Unknown includes connections with no recorded source address.'**
+  String get trafficSourceScope;
+
+  /// No description provided for @trafficReportExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export traffic report (JSON)'**
+  String get trafficReportExport;
+
+  /// No description provided for @surgeSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Surge subscription'**
+  String get surgeSubscription;
+
+  /// No description provided for @surgeSubscriptionTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync replaces the converted profile and its rule sets. Use Extend for local changes.'**
+  String get surgeSubscriptionTip;
+
+  /// No description provided for @surgeSourceMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The URL in #!MANAGED-CONFIG must match the subscription URL.'**
+  String get surgeSourceMismatch;
+
+  /// No description provided for @surgeStrictUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'FlClash keeps the last valid profile if an update fails, so it cannot enforce strict=true.'**
+  String get surgeStrictUnsupported;
+
+  /// No description provided for @surgeConfigRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The Core rejected the converted Surge profile.'**
+  String get surgeConfigRejected;
+
+  /// No description provided for @httpUrlRewrite.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP URL Rewrite'**
+  String get httpUrlRewrite;
+
+  /// No description provided for @httpUrlRewriteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect or block requests by HTTP URL.'**
+  String get httpUrlRewriteDescription;
+
+  /// No description provided for @httpUrlRewriteScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The first matching rule takes priority over Map Local. Only bodyless GET and HEAD requests through this device’s HTTP proxy qualify. Queries are ignored. HTTPS stays encrypted.'**
+  String get httpUrlRewriteScope;
+
+  /// No description provided for @httpUrlRewriteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'End the path with * to match any suffix. End a trusted destination with \$1 to forward that suffix, including any private data in the path.'**
+  String get httpUrlRewriteHint;
+
+  /// No description provided for @httpUrlRewriteLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 64 rules. Each URL can contain up to 4,096 ASCII characters. Use percent encoding for other characters.'**
+  String get httpUrlRewriteLimits;
+
+  /// No description provided for @httpUrlRewriteRedirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect ({code})'**
+  String httpUrlRewriteRedirect(Object code);
+
+  /// No description provided for @httpUrlRewriteReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Block (403)'**
+  String get httpUrlRewriteReject;
+
+  /// No description provided for @httpUrlRewriteInvalidPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTP URL without credentials, query or fragment. Only one * is allowed, at the end of the path.'**
+  String get httpUrlRewriteInvalidPattern;
+
+  /// No description provided for @httpUrlRewriteInvalidDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTP or HTTPS URL without credentials, query or fragment. A final \$1 requires a source ending in *.'**
+  String get httpUrlRewriteInvalidDestination;
+
+  /// No description provided for @httpUrlRewriteLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'The destination matches this rule. Choose another destination to avoid a redirect loop.'**
+  String get httpUrlRewriteLoop;
+
+  /// No description provided for @httpUrlRewriteTooManyRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 64 URL rewrite rules can be saved.'**
+  String get httpUrlRewriteTooManyRules;
 }
 
 class _AppLocalizationsDelegate

@@ -23,6 +23,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
@@ -31,8 +32,49 @@ import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
-// checkAndUpdateAndCopy checks the file system before it refreshes, so its
-// failure tests need appPath to resolve to a real, writable directory.
+class _RunningServiceSetupAction extends SetupAction {
+  @override
+  Future<DateTime?> serviceStartTime() async =>
+      DateTime.now().subtract(const Duration(minutes: 1));
+}
+
+class _DelayedAuthorizationSetupAction extends SetupAction {
+  final requested = Completer<void>();
+  final answer = Completer<AuthorizeCode>();
+
+  @override
+  Future<AuthorizeCode> authorizeCore() {
+    requested.complete();
+    return answer.future;
+  }
+}
+
+class _DelayedProfileSetupAction extends SetupAction {
+  final building = Completer<void>();
+  final finish = Completer<void>();
+
+  @override
+  Future<BuiltProfile> getProfile({
+    required SetupState setupState,
+    required PatchClashConfig patchConfig,
+  }) async {
+    final profile = await super.getProfile(
+      setupState: setupState,
+      patchConfig: patchConfig,
+    );
+    building.complete();
+    await finish.future;
+    return profile;
+  }
+}
+
+class _RemovingProfilesAction extends ProfilesAction {
+  @override
+  Future<void> ensureProfileFile(int id) {
+    return ref.read(profilesProvider.notifier).del(id);
+  }
+}
+
 class _ListenerHandoffFailureSetupAction extends SetupAction {
   final List<bool> coreRunningCalls = [];
 
@@ -62,6 +104,23 @@ class _UnflooredDebounceSetupAction extends SetupAction {
 class _CappedDebounceSetupAction extends _UnflooredDebounceSetupAction {
   @override
   Duration get maxApplyDebounce => const Duration(milliseconds: 300);
+}
+
+class _TrackedSetupAction extends SetupAction {
+  late Future<bool> lastApply;
+
+  @override
+  Future<bool> applyProfile({
+    bool silence = false,
+    bool force = false,
+    Future<void> Function()? preloadInvoke,
+  }) {
+    return lastApply = super.applyProfile(
+      silence: silence,
+      force: force,
+      preloadInvoke: preloadInvoke,
+    );
+  }
 }
 
 class TestCommonAction extends CommonAction {
@@ -1309,6 +1368,46 @@ void main() {
     );
 
     test(
+      'setup reselects after a missing profile is deleted during refresh',
+      () async {
+        final removed = Profile.normal(
+          label: 'removed',
+          url: 'https://example.com/sub',
+        );
+        final fallback = Profile.normal(label: 'fallback');
+        final core = _MockCoreHandlerInterface();
+        when(() => core.setupConfig(any())).thenAnswer((_) async {});
+        final built = <int?>[];
+        final scoped = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWith(
+              () => TestProfiles([removed, fallback]),
+            ),
+            profilesActionProvider.overrideWith(_RemovingProfilesAction.new),
+            currentProfileIdProvider.overrideWithBuild((_, _) => removed.id),
+            setupStateProvider.overrideWith((_, profileId) {
+              built.add(profileId);
+              return nullProfileSetupState;
+            }),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          ],
+        );
+        addTearDown(scoped.dispose);
+        scoped.listen(currentProfileProvider, (_, _) {});
+
+        final applied = await scoped
+            .read(setupActionProvider.notifier)
+            .applyProfile(force: true);
+
+        expect(applied, isTrue);
+        expect(built, [fallback.id]);
+        expect(scoped.read(currentProfileIdProvider), fallback.id);
+        expect(scoped.read(profilesProvider), [fallback]);
+        verify(() => core.setupConfig(any())).called(1);
+      },
+    );
+
+    test(
       'a refresh failure still runs core.setupConfig and preloadInvoke',
       () async {
         final profile = Profile.normal(label: 'p', url: 'http://127.0.0.1:9/');
@@ -1644,7 +1743,347 @@ void main() {
       expect(listenersOpened, isTrue);
       expect(globalState.lastConfigCounts, counts);
       verify(() => core.setupConfig(any())).called(1);
+      verifyNever(() => core.updateConfig(any()));
     });
+
+    test('settings changed during authorization reach both the YAML and '
+        'the applied snapshot', () async {
+      final core = _MockCoreHandlerInterface();
+      when(() => core.setupConfig(any())).thenAnswer((_) async {});
+      final setup = _DelayedAuthorizationSetupAction();
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          setupActionProvider.overrideWith(() => setup),
+          safeModeProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      scoped.listen(updateParamsProvider, (_, _) {});
+      scoped.listen(setupPatchProvider, (_, _) {});
+      final patch = scoped.read(patchClashConfigProvider.notifier);
+      patch.update((state) => state.copyWith.tun(enable: true));
+      final applying = scoped
+          .read(setupActionProvider.notifier)
+          .applyProfile(force: true);
+      await setup.requested.future;
+      patch.update((state) => state.copyWith(port: 8099));
+      setup.answer.complete(AuthorizeCode.none);
+
+      expect(await applying, isTrue);
+      final yaml = await File(await appPath.configFilePath).readAsString();
+      expect((loadYaml(yaml) as YamlMap)['port'], 8099);
+      expect(await setup.inputsApplied(), isTrue);
+      verify(() => core.setupConfig(any())).called(1);
+    });
+
+    group('configuration writes', () {
+      const rules = [HttpMapLocalRule(url: 'http://example.test/')];
+      late _MockCoreHandlerInterface core;
+      late ProviderContainer scoped;
+      late SetupAction setup;
+      late bool disposed;
+
+      setUp(() {
+        core = _MockCoreHandlerInterface();
+        when(() => core.setupConfig(any())).thenAnswer((_) async {});
+        when(() => core.updateConfig(any())).thenAnswer((_) async {});
+        scoped = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWith(TestProfiles.new),
+            setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          ],
+        );
+        disposed = false;
+        setup = scoped.read(setupActionProvider.notifier);
+        // Match CoreManager's subscription so the auto-disposed settings
+        // survive file I/O and the gaps between the simulated Core replies.
+        scoped.listen(updateParamsProvider, (_, _) {});
+        scoped.read(networkSettingProvider.notifier).value = const NetworkProps(
+          httpMapLocalEnabled: true,
+          httpMapLocalRules: rules,
+        );
+      });
+
+      tearDown(() {
+        if (!disposed) scoped.dispose();
+      });
+
+      void disable() => scoped
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(httpMapLocalEnabled: false));
+
+      test(
+        'an option changed while writing YAML reaches the full setup',
+        () async {
+          // loading starts after the profile has been built, before its file
+          // is written. This is the window a live update can overtake setup.
+          Future<void>? patch;
+          container.listen(loadingProvider(LoadingTag.proxies), (_, loading) {
+            if (!loading) return;
+            disable();
+            patch = setup.updateConfig();
+          });
+
+          expect(await setup.applyProfile(force: true), isTrue);
+          expect(patch, isNotNull);
+          await patch;
+
+          final update =
+              verify(() => core.updateConfig(captureAny())).captured.single
+                  as UpdateParams;
+          final pushed =
+              verify(() => core.setupConfig(captureAny())).captured.single
+                  as SetupParams;
+          expect(update.options.httpMapLocal, isEmpty);
+          expect(pushed.options, update.options);
+          expect(await setup.inputsApplied(), isTrue);
+        },
+      );
+
+      test(
+        'a setup queued behind an update takes options when its turn starts',
+        () async {
+          final updating = Completer<void>();
+          final finish = Completer<void>();
+          final writing = Completer<void>();
+          when(() => core.updateConfig(any())).thenAnswer((_) async {
+            updating.complete();
+            await finish.future;
+          });
+          container.listen(loadingProvider(LoadingTag.proxies), (_, loading) {
+            if (loading) writing.complete();
+          });
+          final patch = setup.updateConfig();
+          await updating.future;
+          final applying = setup.applyProfile(force: true);
+          await writing.future;
+          await pumpEventQueue();
+          verifyNever(() => core.setupConfig(any()));
+          disable();
+          finish.complete();
+          await patch;
+          expect(await applying, isTrue);
+
+          final pushed =
+              verify(() => core.setupConfig(captureAny())).captured.single
+                  as SetupParams;
+          expect(pushed.options.httpMapLocal, isEmpty);
+          expect(await setup.inputsApplied(), isTrue);
+        },
+      );
+
+      test(
+        'a live update waits for an in-flight setup and applies last',
+        () async {
+          final started = Completer<void>();
+          final finish = Completer<void>();
+          when(() => core.setupConfig(any())).thenAnswer((_) async {
+            started.complete();
+            await finish.future;
+          });
+          final applying = setup.applyProfile(force: true);
+          await started.future;
+          disable();
+          final patch = setup.updateConfig();
+          await pumpEventQueue();
+          verifyNever(() => core.updateConfig(any()));
+          finish.complete();
+          expect(await applying, isTrue);
+          await patch;
+
+          final pushed =
+              verify(() => core.setupConfig(captureAny())).captured.single
+                  as SetupParams;
+          final update =
+              verify(() => core.updateConfig(captureAny())).captured.single
+                  as UpdateParams;
+          expect(pushed.options.httpMapLocal, rules);
+          expect(update.options.httpMapLocal, isEmpty);
+          expect(await setup.inputsApplied(), isTrue);
+        },
+      );
+
+      test(
+        'a failed patch leaves matching YAML pending until a retry succeeds',
+        () async {
+          expect(await setup.applyProfile(force: true), isTrue);
+          disable();
+          when(() => core.updateConfig(any())).thenThrow(
+            const CoreMethodException(
+              code: 'invalid_arguments',
+              message: 'rejected',
+            ),
+          );
+          await setup.updateConfig();
+          expect(await setup.inputsApplied(), isFalse);
+          expect(await setup.applyProfile(), isTrue);
+          verify(() => core.setupConfig(any())).called(1);
+          expect(await setup.inputsApplied(), isFalse);
+
+          when(() => core.updateConfig(any())).thenAnswer((_) async {});
+          await setup.updateConfig();
+          expect(await setup.inputsApplied(), isTrue);
+        },
+      );
+
+      test(
+        'a queued patch reads the latest options after a failed write',
+        () async {
+          final started = Completer<void>();
+          final finish = Completer<void>();
+          final updates = <UpdateParams>[];
+          when(() => core.updateConfig(any())).thenAnswer((invocation) async {
+            updates.add(invocation.positionalArguments.single as UpdateParams);
+            if (updates.length == 1) {
+              started.complete();
+              await finish.future;
+              throw const CoreMethodException(
+                code: 'core_error',
+                message: 'failed',
+              );
+            }
+          });
+          final first = setup.updateConfig();
+          await started.future;
+          final second = setup.updateConfig();
+          await pumpEventQueue();
+          disable();
+          finish.complete();
+          await Future.wait([first, second]);
+
+          expect(updates, hasLength(2));
+          expect(updates.first.options.httpMapLocal, rules);
+          expect(updates.last.options.httpMapLocal, isEmpty);
+        },
+      );
+
+      test('a disposed owner skips queued writes', () async {
+        final started = Completer<void>();
+        final finish = Completer<void>();
+        when(() => core.updateConfig(any())).thenAnswer((_) async {
+          if (!started.isCompleted) started.complete();
+          await finish.future;
+        });
+        final first = setup.updateConfig();
+        await started.future;
+        disable();
+        final second = setup.updateConfig();
+        await pumpEventQueue();
+        scoped.dispose();
+        disposed = true;
+        finish.complete();
+        await Future.wait([first, second]);
+
+        verify(() => core.updateConfig(any())).called(1);
+      });
+    });
+
+    test('disposing during a profile build preserves the current file and '
+        'digest', () async {
+      final config = File(await appPath.configFilePath);
+      const existing = 'mode: direct\n';
+      await config.writeAsString(existing);
+      globalState.lastConfigMd5 = existing.toMd5();
+      final core = _MockCoreHandlerInterface();
+      final delayed = _DelayedProfileSetupAction();
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          setupActionProvider.overrideWith(() => delayed),
+        ],
+      );
+      final applying = scoped
+          .read(setupActionProvider.notifier)
+          .applyProfile(force: true);
+      await delayed.building.future;
+      scoped.dispose();
+      delayed.finish.complete();
+
+      expect(await applying, isFalse);
+      expect(globalState.lastConfigMd5, existing.toMd5());
+      expect(await config.readAsString(), existing);
+      verifyNever(() => core.setupConfig(any()));
+    });
+
+    for (final (enabled, retry) in [
+      (true, false),
+      (false, false),
+      (false, true),
+    ]) {
+      test(
+        'Android service resume syncs Map Local enabled=$enabled retry=$retry '
+        'without reloading matching YAML',
+        () async {
+          const rules = [HttpMapLocalRule(url: 'http://example.test/')];
+          final core = _MockCoreHandlerInterface();
+          when(() => core.startListener()).thenAnswer((_) async {});
+          var attempts = 0;
+          when(() => core.updateConfig(any())).thenAnswer((_) async {
+            if (retry && attempts++ == 0) {
+              throw const CoreMethodException(code: 'no_response', message: '');
+            }
+          });
+          final scoped = ProviderContainer(
+            overrides: [
+              profilesProvider.overrideWith(TestProfiles.new),
+              setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
+              coreHandlerProvider.overrideWithValue(
+                CoreController.scoped(core),
+              ),
+              commonActionProvider.overrideWith(TestCommonAction.new),
+              setupActionProvider.overrideWith(_RunningServiceSetupAction.new),
+            ],
+          );
+          addTearDown(scoped.dispose);
+          scoped.listen(sharedStateProvider, (_, _) {});
+          final setup = scoped.read(setupActionProvider.notifier);
+          final settings = scoped.read(networkSettingProvider.notifier);
+          settings.value = NetworkProps(
+            httpMapLocalEnabled: !enabled,
+            httpMapLocalRules: rules,
+          );
+          final built = await setup.getProfile(
+            setupState: nullProfileSetupState,
+            patchConfig: scoped.read(patchClashConfigProvider),
+          );
+          await mockPreferences({
+            appliedConfigMd5Key: built.md5,
+            'sharedState': jsonEncode(scoped.read(sharedStateProvider)),
+          });
+          addTearDown(() => mockPreferences());
+          settings.update((s) => s.copyWith(httpMapLocalEnabled: enabled));
+
+          await setup.initStatus();
+          if (retry) {
+            expect(await setup.inputsApplied(), isFalse);
+            await setup.updateConfig();
+          }
+
+          verify(() => core.startListener()).called(1);
+          verifyNever(() => core.setupConfig(any()));
+          final updates = verify(
+            () => core.updateConfig(captureAny()),
+          ).captured;
+          expect(updates, hasLength(retry ? 2 : 1));
+          final update = updates.last as UpdateParams;
+          expect(update.options.httpMapLocal, enabled ? rules : isEmpty);
+          final saved = await SharedPreferences.getInstance();
+          final shared = SharedState.fromJson(
+            jsonDecode(saved.getString('sharedState')!) as Map<String, dynamic>,
+          );
+          expect(shared.setupParams?.options, update.options);
+          expect(shared.vpnOptions, isNotNull);
+          expect(saved.getString(appliedConfigMd5Key), built.md5);
+          expect(await setup.inputsApplied(), isTrue);
+        },
+      );
+    }
 
     test('a config the Core rejected is pushed again once reverted, and the '
         'groups follow the Core through both', () async {
@@ -1958,6 +2397,7 @@ void main() {
       () async {
         final profile = Profile.normal(label: 'p');
         final core = _MockCoreHandlerInterface();
+        final setupAction = _TrackedSetupAction();
         when(
           () => core.getProfileBase(any()),
         ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
@@ -1975,26 +2415,36 @@ void main() {
             ),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
             commonActionProvider.overrideWith(TestCommonAction.new),
-            setupActionProvider.overrideWith(_UnflooredDebounceSetupAction.new),
+            setupActionProvider.overrideWith(() => setupAction),
           ],
         );
         addTearDown(scoped.dispose);
+        scoped.listen(updateParamsProvider, (_, _) {});
         scoped.read(initProvider.notifier).value = true;
-        final setupAction = scoped.read(setupActionProvider.notifier);
+        scoped.read(setupActionProvider.notifier);
         await setupAction.applyProfile(force: true);
         verify(() => core.setupConfig(any())).called(1);
 
-        await setupAction.setRunning(true);
-        await Future<void>.delayed(const Duration(milliseconds: 800));
+        // The delay depends on the previous push. Flush only a start's own
+        // request and wait for it without triggering another apply.
+        Future<void> start() async {
+          await setupAction.setRunning(true);
+          debouncer.flush(FunctionTag.applyProfile);
+          expect(await setupAction.lastApply, isTrue);
+        }
+
+        await start();
         verifyNever(() => core.setupConfig(any()));
 
         await setupAction.setRunning(false);
         scoped.read(patchClashConfigProvider.notifier).value = scoped
             .read(patchClashConfigProvider)
             .copyWith(testUrl: 'https://example.com/204');
-        await setupAction.setRunning(true);
-        await Future<void>.delayed(const Duration(milliseconds: 800));
-        verify(() => core.setupConfig(any())).called(1);
+        await start();
+        final pushed =
+            verify(() => core.setupConfig(captureAny())).captured.single
+                as SetupParams;
+        expect(pushed.options.testUrl, 'https://example.com/204');
         await setupAction.setRunning(false);
       },
     );

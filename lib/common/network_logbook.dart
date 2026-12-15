@@ -100,6 +100,7 @@ final class NetworkLogbook {
   final DateTime Function() _now;
   final _changes = StreamController<void>.broadcast();
   Future<void> _tail = Future<void>.value();
+  Future<void>? _reset;
   Timer? _expiry;
   bool _started = false;
   bool _closed = false;
@@ -227,7 +228,9 @@ final class NetworkLogbook {
     return entries;
   });
 
-  Future<void> clear() => _enqueue((file) async {
+  Future<void> clear() => _reset ?? _enqueue(_erase);
+
+  Future<void> _erase(File file) async {
     _scheduleExpiry(null);
     for (final suffix in const ['-journal', '-wal', '-shm', '']) {
       final target = File('${file.path}$suffix');
@@ -237,13 +240,25 @@ final class NetworkLogbook {
         continue;
       }
     }
-    _changes.add(null);
-  });
+    if (!_changes.isClosed) _changes.add(null);
+  }
 
   Future<void> reset() {
     _closed = true;
     _scheduleExpiry(null);
-    return clear();
+    return _reset ??= _eraseAndClose();
+  }
+
+  Future<void> _eraseAndClose() async {
+    try {
+      await _enqueue(_erase);
+    } catch (_) {
+      _reset = null;
+      rethrow;
+    } finally {
+      // A paused subscriber must not block the rest of an app data reset.
+      unawaited(_changes.close());
+    }
   }
 }
 

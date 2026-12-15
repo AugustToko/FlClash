@@ -134,8 +134,17 @@ class ResourcesAction extends _$ResourcesAction {
         if (ref.read(coreStatusProvider) != CoreStatus.connected) {
           break;
         }
-        if (provider.isRemote &&
-            isDue((await provider.fileInfo)?.lastModified)) {
+        if (!provider.isRemote ||
+            provider.surgeSource && provider.updateInterval < 0 ||
+            ref.read(updatingKeysProvider).contains(provider.updatingKey)) {
+          continue;
+        }
+        final lastUpdate = (await provider.fileInfo)?.lastModified;
+        final cadence = provider.surgeSource
+            ? Duration(seconds: provider.updateInterval)
+            : interval;
+        if (lastUpdate == null ||
+            DateTime.now().difference(lastUpdate) >= cadence) {
           await _tryUpdate(provider.label, () => updateRuleProvider(provider));
         }
       }

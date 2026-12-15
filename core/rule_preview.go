@@ -236,13 +236,24 @@ func (p *offlineRulePreview) route(mode tunnel.TunnelMode, rules []C.Rule, proxi
 
 // Only predicates with known inputs and local, bounded evaluation may run here.
 func (p *offlineRulePreview) predicate(rule C.Rule, allowResolution bool, depth int) previewDecision {
-	switch rule.RuleType() {
+	kind := rule.RuleType()
+	if (kind == C.GEOIP || kind == C.SrcGEOIP) && rule.Payload() != "lan" {
+		return previewDecision{reason: "ruleType"}
+	}
+	var helper C.RuleMatchHelper
+	needsIP := false
+	switch kind {
 	case C.Domain, C.DomainSuffix, C.DomainKeyword, C.DomainWildcard, C.Network, C.MATCH:
-	case C.IPCIDR, C.IPSuffix:
-		if p.endpointsSwapped && !p.metadata.DstIP.IsValid() {
-			return previewDecision{reason: "sourceIP"}
+	case C.IPCIDR, C.IPSuffix, C.GEOIP:
+		if !p.metadata.DstIP.IsValid() {
+			if p.endpointsSwapped {
+				return previewDecision{reason: "sourceIP"}
+			}
+			if allowResolution {
+				helper.ResolveIP = func() { needsIP = true }
+			}
 		}
-	case C.SrcIPCIDR, C.SrcIPSuffix:
+	case C.SrcIPCIDR, C.SrcIPSuffix, C.SrcGEOIP:
 		if !p.metadata.SrcIP.IsValid() {
 			if p.endpointsSwapped {
 				return previewDecision{reason: "destinationIP"}
@@ -250,8 +261,8 @@ func (p *offlineRulePreview) predicate(rule C.Rule, allowResolution bool, depth 
 			return previewDecision{reason: "sourceIP"}
 		}
 	case C.SrcPort, C.DstPort:
-		if (!p.endpointsSwapped && rule.RuleType() == C.SrcPort && p.metadata.SrcPort == 0) ||
-			(p.endpointsSwapped && rule.RuleType() == C.DstPort && p.metadata.DstPort == 0) {
+		if (!p.endpointsSwapped && kind == C.SrcPort && p.metadata.SrcPort == 0) ||
+			(p.endpointsSwapped && kind == C.DstPort && p.metadata.DstPort == 0) {
 			return previewDecision{reason: "sourcePort"}
 		}
 	case C.ProcessName, C.ProcessNameWildcard:
@@ -270,11 +281,6 @@ func (p *offlineRulePreview) predicate(rule C.Rule, allowResolution bool, depth 
 		return previewDecision{reason: "metadata"}
 	default:
 		return previewDecision{reason: "ruleType"}
-	}
-	var helper C.RuleMatchHelper
-	needsIP := false
-	if allowResolution && !p.metadata.DstIP.IsValid() && (rule.RuleType() == C.IPCIDR || rule.RuleType() == C.IPSuffix) {
-		helper.ResolveIP = func() { needsIP = true }
 	}
 	matched, _ := rule.Match(p.metadata, helper)
 	if needsIP {

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"io"
@@ -15,6 +16,8 @@ import (
 	"github.com/metacubex/mihomo/component/resource"
 	"github.com/metacubex/mihomo/constant"
 	cp "github.com/metacubex/mihomo/constant/provider"
+	"github.com/metacubex/mihomo/rules"
+	rc "github.com/metacubex/mihomo/rules/common"
 	rp "github.com/metacubex/mihomo/rules/provider"
 )
 
@@ -48,6 +51,12 @@ func handleCompileRuleSet(params CompileRuleSetParams) (*RuleSetInfo, error) {
 	if !ok {
 		return nil, &MethodError{Code: "invalid_arguments", Message: "invalid rule set name"}
 	}
+	if params.ValidateClassical {
+		if params.URL != "" {
+			return nil, &MethodError{Code: "invalid_arguments", Message: "expected a local rule set"}
+		}
+		return validateClassicalRuleSet(source)
+	}
 	var buf []byte
 	var err error
 	if params.URL != "" {
@@ -72,6 +81,51 @@ func handleCompileRuleSet(params CompileRuleSetParams) (*RuleSetInfo, error) {
 			return nil, err
 		}
 	}
+	return info, nil
+}
+
+// Mihomo's classicalStrategy.Insert logs and skips invalid rules. Validate the
+// staged conversion before it replaces the last working file.
+func validateClassicalRuleSet(path string) (*RuleSetInfo, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	scanner := bufio.NewScanner(file)
+	scanner.Buffer(nil, 256*1024)
+	line, count := 0, 0
+	invalid := func() error {
+		return &MethodError{Code: "rule_set_bad_entry", Message: "invalid rule set entry", Details: map[string]any{"line": line}}
+	}
+	for scanner.Scan() {
+		line++
+		if line > 100000 {
+			return nil, invalid()
+		}
+		entry := strings.TrimSpace(scanner.Text())
+		if entry == "" {
+			continue
+		}
+		tp, payload, target, params := rc.ParseRulePayload(entry, false)
+		switch tp {
+		case "MATCH", "RULE-SET", "SUB-RULE":
+			return nil, invalid()
+		}
+		if _, err := rules.ParseRule(tp, payload, target, params, nil); err != nil {
+			return nil, invalid()
+		}
+		count++
+	}
+	if scanner.Err() != nil {
+		line++
+		return nil, invalid()
+	}
+	if count == 0 {
+		return nil, errRuleSetEmpty
+	}
+	info := ruleSetInfo(cp.TextRule, cp.Classical)
+	info.ValidatedClassical = true
 	return info, nil
 }
 

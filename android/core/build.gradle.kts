@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.ByteArrayOutputStream
+import java.util.Properties
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -265,7 +266,7 @@ abstract class UnpackJniLibs : DefaultTask() {
 val repositoryRoot = rootProject.layout.projectDirectory.dir("..")
 val flutterSdkPath =
     providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map { text ->
-        val properties = java.util.Properties().apply { load(text.reader()) }
+        val properties = Properties().apply { load(text.reader()) }
         properties.getProperty("flutter.sdk") ?: throw GradleException("flutter.sdk not set in local.properties")
     }
 val applyCorePatches =

@@ -30,6 +30,11 @@ The update path carries these fields:
   `PatchClashConfig.testUrl`, `AppSettingProps.checkCertificate` as `skip-cert-verify`, and `Mitm.capture` as
   `mitm-capture`, which `setupOnly` resets and `coreJson` leaves out of the `mitm` section.
   `SetupParams.options` carries the same object, so a Core holds them from its first config.
+- `NetworkProps.httpMapLocalEnabled` and `httpMapLocalRules` select `CoreOptions.http-map-local`.
+  `httpUrlRewriteEnabled` and `httpUrlRewriteRules` select `CoreOptions.http-url-rewrite`. Disabling either sends
+  an empty list for just that feature. Go validates and publishes the two tables together. A local HTTP request
+  checks ordered rewrites first and the exact response map second. These app-owned settings stay out of profile
+  YAML and reach Android's saved quick-start setup through the same options.
 
 On desktop, `updateListeners` rebuilds the TUN from the patched `tun`. Enabling TUN may need authorization first. When
 `requestAdmin` gets it newly granted, `updateConfig` restarts the Core instead of patching it. On Android,

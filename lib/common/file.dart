@@ -47,18 +47,22 @@ extension FileExt on File {
     try {
       await temp.parent.create(recursive: true);
       await temp.writeAsString(content, flush: true);
-      await temp._renameRetryingWhileHeldOpen(path);
+      await temp.renameReplacing(path);
     } catch (_) {
       await temp.delete().then((_) {}, onError: (_) {});
       rethrow;
     }
   }
 
-  Future<void> _renameRetryingWhileHeldOpen(String target) async {
+  Future<bool> renameReplacing(
+    String target, {
+    bool Function()? canCommit,
+  }) async {
     for (var attempt = 1; ; attempt++) {
+      if (canCommit?.call() == false) return false;
       try {
         await rename(target);
-        return;
+        return true;
       } on FileSystemException {
         if (attempt == _replaceAttempts) rethrow;
         await Future<void>.delayed(_replaceRetryDelay);

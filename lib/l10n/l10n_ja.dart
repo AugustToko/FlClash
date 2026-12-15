@@ -536,6 +536,56 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentRequests => '最近のリクエスト';
 
   @override
+  String get trafficRanking => '通信量ランキング';
+
+  @override
+  String get trafficRankingPolicy => 'ポリシー';
+
+  @override
+  String get trafficRankingRefresh => '集計を更新';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return 'ログに残っている接続のうち、現在のフィルタに一致する直近の最大 $limit 件を集計します。グループを選ぶと接続を確認できます。';
+  }
+
+  @override
+  String get trafficHistory => '通信量の履歴';
+
+  @override
+  String get trafficHistoryToday => '今日';
+
+  @override
+  String get trafficHistoryThisMonth => '今月';
+
+  @override
+  String get trafficHistoryLastMonth => '先月';
+
+  @override
+  String get trafficHistoryRecord => 'この端末に通信量を記録';
+
+  @override
+  String get trafficHistoryScope =>
+      'フィルタに関係なく、観測したすべての接続が対象です。増加分は報告を受け取った現地の日付に計上し、未観測の期間は補いません。';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return 'ホスト、ポリシー、プロセス、送信元 IP と通信量の合計は端末内に今月と先月の分だけ保存します。1 日または集計ごとに $limit 件を超えたグループは「その他」にまとめます。';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt => '今月と先月の通信量の履歴を消去しますか？記録の設定は変わりません。';
+
+  @override
+  String get trafficHistoryFailed => '通信量の履歴を読み書きできません。合計に欠落がある可能性があります。';
+
+  @override
+  String get trafficHistoryEmpty => 'この期間に記録された通信量はありません。';
+
+  @override
+  String get trafficHistoryOff => 'オンにすると新しい通信を記録します。オフにしても保存済みの集計は残ります。';
+
+  @override
   String get alwaysFindProcess => '常にプロセスを検出';
 
   @override
@@ -4715,4 +4765,119 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get networkLogbookStartupDeselectedProfile =>
       '起動時の復旧処理でプロファイルの選択を解除しました。ファイルは保持されています';
+
+  @override
+  String get httpMapLocal => 'HTTP ローカルマッピング';
+
+  @override
+  String get httpMapLocalDescription => '完全一致する HTTP URL にカスタム応答を返します。';
+
+  @override
+  String get httpMapLocalScope =>
+      'この端末の HTTP プロキシを経由する GET・HEAD リクエストが対象です。ホスト、ポート、エスケープ済みパスを完全一致で比較し、クエリは無視します。HTTPS の復号や TUN、SOCKS、LAN クライアントには対応していません。';
+
+  @override
+  String get httpMapLocalLimits =>
+      '最大 64 件、応答は各 64 KiB、合計 256 KiB まで。HTML 応答はスクリプトを許可しないサンドボックスで実行されます。';
+
+  @override
+  String get httpMapLocalContentType => 'コンテンツタイプ';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      '認証情報、クエリ、フラグメントを含まない HTTP URL を入力してください。ホストは ASCII、パスはパーセントエンコードを使用します。';
+
+  @override
+  String get httpMapLocalInvalidStatus =>
+      '200～299（204、205 を除く）または 400～599 を指定してください。';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      'application/json など有効なコンテンツタイプを入力してください。ワイルドカードと制御文字は使用できません（最大 256 バイト）。';
+
+  @override
+  String get httpMapLocalBodyTooLarge => '応答本文の UTF-8 サイズが 64 KiB を超えています。';
+
+  @override
+  String get httpMapLocalDuplicateUrl => '同じホスト、ポート、エスケープ済みパスに一致するルールが既にあります。';
+
+  @override
+  String get httpMapLocalTooManyRules => 'ローカルマッピングは最大 64 件まで保存できます。';
+
+  @override
+  String get httpMapLocalTotalTooLarge => '応答本文の UTF-8 合計サイズが 256 KiB を超えています。';
+
+  @override
+  String get httpMapLocalChanged => '編集中にルールが変更されました。ルールを開き直してください。';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      'リソースの自動更新設定と定期チェックに従います。0 にするとチェックのたびに更新します。無効にしても手動更新できます。';
+
+  @override
+  String get trafficSourceScope =>
+      '複数の端末が同じ送信元 IP を共有することがあります。送信元アドレスが記録されていない接続は「不明」に含まれます。';
+
+  @override
+  String get trafficReportExport => '通信量レポートを書き出す（JSON）';
+
+  @override
+  String get surgeSubscription => 'Surge サブスクリプション';
+
+  @override
+  String get surgeSubscriptionTip =>
+      '同期すると変換後のプロファイルとルールセットが置き換わります。ローカルの変更は「拡張」で行ってください。';
+
+  @override
+  String get surgeSourceMismatch =>
+      '#!MANAGED-CONFIG の URL とサブスクリプションの URL が一致していません。';
+
+  @override
+  String get surgeStrictUnsupported =>
+      'FlClash は更新失敗時に前回の有効なプロファイルを保持するため、strict=true には対応していません。';
+
+  @override
+  String get surgeConfigRejected => '変換後の Surge プロファイルはコアの検証に失敗しました。';
+
+  @override
+  String get httpUrlRewrite => 'HTTP URL 書き換え';
+
+  @override
+  String get httpUrlRewriteDescription =>
+      'HTTP URL に応じてリクエストをリダイレクトまたはブロックします。';
+
+  @override
+  String get httpUrlRewriteScope =>
+      '最初に一致したルールをローカルマッピングより優先します。この端末の HTTP プロキシを通る本文のない GET と HEAD のみが対象です。クエリは無視し、HTTPS は復号しません。';
+
+  @override
+  String get httpUrlRewriteHint =>
+      'パス末尾の * は任意の接尾辞に一致します。信頼できる転送先の末尾に \$1 を付けると、一致した部分がパス内の機密情報も含めて転送されます。';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      'ルールは最大 64 件、各 URL は ASCII で最大 4096 文字です。その他の文字にはパーセントエンコードを使用してください。';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return 'リダイレクト（$code）';
+  }
+
+  @override
+  String get httpUrlRewriteReject => 'ブロック（403）';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      '認証情報、クエリ、フラグメントを含まない HTTP URL を入力してください。* はパスの末尾に 1 つだけ使えます。';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      '認証情報、クエリ、フラグメントを含まない HTTP または HTTPS URL を入力してください。転送元が * で終わる場合のみ末尾に \$1 を使えます。';
+
+  @override
+  String get httpUrlRewriteLoop =>
+      '転送先がこのルールに一致します。リダイレクトのループを防ぐため、別の転送先を指定してください。';
+
+  @override
+  String get httpUrlRewriteTooManyRules => 'URL 書き換えルールは最大 64 件です。';
 }

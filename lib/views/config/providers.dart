@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/surge_profile.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
@@ -91,7 +92,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
         for (final item
             in ref.read(clashProvidersProvider).value ??
                 const <ClashProvider>[])
-          if (item.isRemote) item.url,
+          if (item.isRemote && !item.surgeSource) item.url,
       },
     );
     if (res == null || !mounted) {
@@ -331,7 +332,11 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
             ),
             title: ChipTitle(
               title: provider.label,
-              chip: provider.behavior.name,
+              chip: switch (provider.surgeType) {
+                SurgeRuleSetType.ruleSet => 'Surge RULE-SET',
+                SurgeRuleSetType.domainSet => 'Surge DOMAIN-SET',
+                null => provider.behavior.name,
+              },
             ),
             subtitle: Text(
               provider.isRemote
@@ -515,7 +520,7 @@ String? _validateProviderUrl(String? value) {
   return null;
 }
 
-enum _ProviderField { label, url }
+enum _ProviderField { label, url, updateInterval }
 
 class _ProviderForm extends StatefulWidget {
   const _ProviderForm({required this.provider, required this.reservedLabels});
@@ -530,6 +535,8 @@ class _ProviderForm extends StatefulWidget {
 class _ProviderFormState extends State<_ProviderForm> {
   late final TextEditingController _labelController;
   late final TextEditingController _urlController;
+  late final TextEditingController _intervalController;
+  late bool _autoUpdate;
   bool _attempted = false;
 
   ClashProvider get _provider => widget.provider;
@@ -539,12 +546,17 @@ class _ProviderFormState extends State<_ProviderForm> {
     super.initState();
     _labelController = TextEditingController(text: _provider.label);
     _urlController = TextEditingController(text: _provider.url);
+    _autoUpdate = _provider.updateInterval >= 0;
+    _intervalController = TextEditingController(
+      text: '${_autoUpdate ? _provider.updateInterval : 86400}',
+    );
   }
 
   @override
   void dispose() {
     _labelController.dispose();
     _urlController.dispose();
+    _intervalController.dispose();
     super.dispose();
   }
 
@@ -568,6 +580,16 @@ class _ProviderFormState extends State<_ProviderForm> {
         return (field: _ProviderField.url, message: message);
       }
     }
+    if (_provider.surgeSource && _autoUpdate) {
+      final interval = parseSurgeUpdateInterval(_intervalController.text);
+      if (interval == null || interval < 0) {
+        return (
+          field: _ProviderField.updateInterval,
+          message:
+              appLocalizations.profileAutoUpdateIntervalInvalidValidationDesc,
+        );
+      }
+    }
     return null;
   }
 
@@ -575,6 +597,10 @@ class _ProviderFormState extends State<_ProviderForm> {
     if (_attempted) {
       setState(() {});
     }
+  }
+
+  void _setAutoUpdate(bool enabled) {
+    setState(() => _autoUpdate = enabled);
   }
 
   void _handleSubmit() {
@@ -588,6 +614,11 @@ class _ProviderFormState extends State<_ProviderForm> {
       _provider.copyWith(
         label: _labelController.text.trim(),
         url: _urlController.text.trim(),
+        updateInterval: _provider.surgeSource
+            ? _autoUpdate
+                  ? parseSurgeUpdateInterval(_intervalController.text)!
+                  : -1
+            : _provider.updateInterval,
       ),
     );
   }
@@ -627,14 +658,61 @@ class _ProviderFormState extends State<_ProviderForm> {
                   controller: _urlController,
                   hintText: appLocalizations.required,
                   keyboardType: TextInputType.url,
-                  textInputAction: TextInputAction.done,
+                  textInputAction: _provider.surgeSource
+                      ? TextInputAction.next
+                      : TextInputAction.done,
                   autocorrect: false,
                   onChanged: _handleChanged,
-                  onFieldSubmitted: (_) => _handleSubmit(),
+                  onFieldSubmitted: _provider.surgeSource
+                      ? null
+                      : (_) => _handleSubmit(),
                 ),
               ),
           ],
         ),
+        if (_provider.surgeSource)
+          generateSection(
+            items: [
+              FormRow(
+                title: appLocalizations.autoUpdate,
+                onPressed: () => _setAutoUpdate(!_autoUpdate),
+                trailing: Switch(value: _autoUpdate, onChanged: _setAutoUpdate),
+              ),
+              if (_autoUpdate)
+                FormRow(
+                  title: appLocalizations.autoUpdateInterval,
+                  invalid: issue?.field == _ProviderField.updateInterval,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      Flexible(
+                        child: FormRowTextField(
+                          controller: _intervalController,
+                          hintText: appLocalizations.required,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.done,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          onChanged: _handleChanged,
+                          onFieldSubmitted: (_) => _handleSubmit(),
+                        ),
+                      ),
+                      Text(
+                        appLocalizations.seconds,
+                        style: AppTextStyle.subheadline.of(context),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        if (_provider.surgeSource)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(appLocalizations.surgeRuleSetIntervalTip),
+          ),
       ],
     );
   }

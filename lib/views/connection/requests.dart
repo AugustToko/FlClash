@@ -8,6 +8,7 @@ import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'connection_poller.dart';
 import 'http_capture.dart';
 import 'requests_detail_pane.dart';
+import 'traffic_ranking.dart';
 
 export 'requests_detail_pane.dart' show RequestsSegment;
 
@@ -98,8 +100,8 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     _httpFeed.addListener(_offerHttp);
     _follow();
     _filters
-      ..status = widget.status
-      ..addListener(_showWhere);
+      ..addListener(_showWhere)
+      ..status = widget.status;
     if (_segment == RequestsSegment.http &&
         !_showsHttp(ref.read(patchClashConfigProvider))) {
       _segment = RequestsSegment.connections;
@@ -268,17 +270,32 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   void _offerCounts() => _filters.offerCounts(_rows.counts, () => _rows.held);
 
-  void _showWhere() {
-    _rowsQuery = _query;
+  bool get _searchingConnections =>
+      SearchQuery(_query).isNotEmpty || _filters.narrowsPastStatus;
+
+  bool Function(TrackerInfo)? _connectionMatcher() {
     final searched = trackerInfoQueryMatcher(_query);
     final filtered = _filters.shows;
+    if (searched == null) return filtered;
+    if (filtered == null) return searched;
+    return (info) => searched(info) && filtered(info);
+  }
+
+  void _showWhere() {
+    _rowsQuery = _query;
     _rows.showWhere(
-      searched == null
-          ? filtered
-          : filtered == null
-          ? searched
-          : (trackerInfo) => searched(trackerInfo) && filtered(trackerInfo),
+      _connectionMatcher(),
       repeatKeyOf: _filters.mergesRepeats ? trackerRepeatKeyOf : null,
+    );
+  }
+
+  void _openTrafficRanking() {
+    final matches = _connectionMatcher();
+    final emptyStatus = _searchingConnections ? null : _filters.status;
+    showNestedSheet<void>(
+      context,
+      builder: (_) =>
+          TrafficRankingView(matches: matches, emptyStatus: emptyStatus),
     );
   }
 
@@ -671,9 +688,19 @@ class _RequestsViewState extends ConsumerState<RequestsView>
         ? body
         : TrackerSelection(selected: _selected, onSelect: _select, child: body);
     final header = _buildHeader(showsHttp: showsHttp);
+    final rankingActions = [
+      if (_segment == RequestsSegment.connections)
+        IconButtonData(
+          glyph: AppGlyphs.dataUsage,
+          tooltip: context.appLocalizations.trafficRanking,
+          onPressed: _openTrafficRanking,
+        ),
+    ];
     return Scaffold(
       title: PageLabel.requests.label,
       searchState: AppBarSearchState(onSearch: _search),
+      iconActions: rankingActions,
+      searchActions: rankingActions,
       header: split ? null : header,
       menuItems: _buildMenuItems(
         hasActive: hasActive,
@@ -803,8 +830,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
       child: RecordFeedView<String>(
         rows: _rows,
         isEmpty: _rows.shownCount == 0,
-        isSearching:
-            SearchQuery(_query).isNotEmpty || _filters.narrowsPastStatus,
+        isSearching: _searchingConnections,
         nullStatus: NullStatus(
           label: _filters.status.emptyLabel(appLocalizations),
           illustration: NullStatusIllustration.connections,

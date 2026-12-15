@@ -330,16 +330,34 @@ abstract class CoreHandlerInterface {
     );
   }
 
-  Future<RuleSetInfo> compileRuleSet(String name, {String url = ''}) {
-    return _query(CoreMethod.ruleSetCompile, (data) {
-      final info = _json(data);
-      return (
-        behavior: RuleProviderBehavior.values.byName(
-          info['behavior'] as String,
-        ),
-        format: RuleProviderFormat.values.byName(info['format'] as String),
-      );
-    }, arguments: {'name': name, 'url': url});
+  Future<RuleSetInfo> compileRuleSet(
+    String name, {
+    String url = '',
+    bool validateClassical = false,
+  }) {
+    return _query(
+      CoreMethod.ruleSetCompile,
+      (data) {
+        final info = _json(data);
+        if (validateClassical && info['validated-classical'] != true) {
+          throw const CoreMethodException(
+            code: 'unsupported_rule_set_validation',
+            message: 'Update the running Core to validate Surge rule sets.',
+          );
+        }
+        return (
+          behavior: RuleProviderBehavior.values.byName(
+            info['behavior'] as String,
+          ),
+          format: RuleProviderFormat.values.byName(info['format'] as String),
+        );
+      },
+      arguments: {
+        'name': name,
+        'url': url,
+        if (validateClassical) 'validate-classical': true,
+      },
+    );
   }
 
   Future<void> updateGeoData(String type) {

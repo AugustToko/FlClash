@@ -179,7 +179,15 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
           return;
         }
       }
-      await _profilesAction.importCustomProfile(widget.profileId, config);
+      final imported = await globalState.safeRun(
+        () async {
+          await _profilesAction.importCustomProfile(widget.profileId, config);
+          return true;
+        },
+        silence: false,
+        title: appLocalizations.import,
+      );
+      if (imported != true || !mounted) return;
       final dropped = [
         if (config.droppedSubRules > 0)
           appLocalizations.customImportDroppedSubRules(

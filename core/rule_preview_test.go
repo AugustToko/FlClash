@@ -132,6 +132,8 @@ func TestPreviewSourceSetsSwapAndRestoreEachEndpoint(t *testing.T) {
 		{P.Classical, []string{"DST-PORT,0"}, false, true, "sourcePort"},
 		{P.Classical, []string{"DOMAIN,app.example.org", "IP-CIDR,192.0.2.0/24"}, true, true, ""},
 		{P.Classical, []string{"SRC-IP-CIDR,192.0.2.0/24"}, false, false, "destinationIP"},
+		{P.Classical, []string{"GEOIP,LAN"}, true, true, "sourceIP"},
+		{P.Classical, []string{"SRC-GEOIP,LAN"}, false, false, "destinationIP"},
 		{P.Classical, []string{"OR,((RULE-SET,ports,src),(DOMAIN,never.test))"}, true, true, ""},
 	} {
 		params := input
@@ -161,6 +163,56 @@ func TestPreviewSourceSetsSwapAndRestoreEachEndpoint(t *testing.T) {
 		}
 		if p.endpointsSwapped || m.SrcIP != srcIP || m.DstIP != dstIP || m.SrcPort != srcPort || m.DstPort != dstPort {
 			t.Fatalf("%v left endpoints swapped: %+v", tc.rows, m)
+		}
+	}
+}
+
+func TestPreviewLANRulesUseLocalEndpointsOnly(t *testing.T) {
+	for _, tc := range []struct {
+		kind, country, option, dst, src string
+		matched                         bool
+		reason                          string
+	}{
+		{"GEOIP", "LAN", "", "10.1.2.3", "", true, ""},
+		{"GEOIP", "lAn", "no-resolve", "fd00::1", "", true, ""},
+		{"GEOIP", "lan", "", "::1", "", true, ""},
+		{"GEOIP", "LAN", "", "fe80::7", "", true, ""},
+		{"GEOIP", "LAN", "", "203.0.113.10", "10.1.2.3", false, ""},
+		{"GEOIP", "LAN", "", "2001:db8::10", "", false, ""},
+		{"GEOIP", "LAN", "", "", "10.1.2.3", false, "destinationIP"},
+		{"GEOIP", "LAN", "no-resolve", "", "", false, ""},
+		{"GEOIP", "LAN", "src", "203.0.113.10", "192.168.1.3", true, ""},
+		{"SRC-GEOIP", "LAN", "", "", "fd00::1", true, ""},
+		{"SRC-GEOIP", "LAN", "", "10.1.2.3", "2001:db8::1", false, ""},
+		{"SRC-GEOIP", "LAN", "", "10.1.2.3", "", false, "sourceIP"},
+	} {
+		params := rulePreviewParams{Host: "example.org", Port: 443, Network: "tcp", DestinationIP: tc.dst, SourceIP: tc.src}
+		metadata, err := params.metadata()
+		if err != nil {
+			t.Fatal(err)
+		}
+		rule, err := rules.ParseRule(tc.kind, tc.country, "DIRECT", []string{tc.option}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := offlineRulePreview{metadata: metadata, remaining: 5}
+		got := p.visit(rule, true, 0, "", 0)
+		if got.matched != tc.matched || got.reason != tc.reason {
+			t.Errorf("%+v: decision %+v", tc, got)
+		}
+	}
+}
+
+type previewCountryRule struct{ C.Rule }
+
+func (previewCountryRule) Payload() string { return "us" }
+
+func TestPreviewCountryRulesStayUnsupported(t *testing.T) {
+	for _, kind := range []string{"GEOIP", "SRC-GEOIP"} {
+		rule := previewCountryRule{parsePreviewRule(t, kind, "LAN", "DIRECT", nil)}
+		p := offlineRulePreview{metadata: &C.Metadata{Host: "example.org"}, remaining: 5}
+		if got := p.visit(rule, true, 0, "", 0); got.reason != "ruleType" || got.matched {
+			t.Errorf("%s: country rule evaluated offline: %+v", kind, got)
 		}
 	}
 }

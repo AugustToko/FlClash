@@ -11,6 +11,8 @@ import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
 
+const _currentVersion = 29;
+
 /// Rebuilds [raw] into the shape schema version 1 left behind: no
 /// `proxy_groups`, no `icon_records`, and a `rules` table that still stores the
 /// whole rule in one `value` column.
@@ -85,6 +87,8 @@ void _downgradeToV8(Database raw) {
 /// Schema version 7 still carried the per-use options on `clash_providers`.
 void _downgradeToV7(Database raw) {
   _downgradeToV8(raw);
+  raw.execute('ALTER TABLE clash_providers DROP COLUMN surge_type');
+  raw.execute('ALTER TABLE clash_providers DROP COLUMN update_interval');
   raw.execute('ALTER TABLE clash_providers ADD COLUMN interval INTEGER');
   raw.execute('ALTER TABLE clash_providers ADD COLUMN filter TEXT');
   raw.execute('ALTER TABLE clash_providers ADD COLUMN exclude_filter TEXT');
@@ -291,13 +295,129 @@ void main() {
     return database;
   }
 
+  test('existing subscriptions never opt into Surge conversion', () async {
+    raw.execute('ALTER TABLE profiles DROP COLUMN surge_source');
+    raw.execute('PRAGMA user_version = 28');
+    raw.execute(
+      'INSERT INTO profiles (id, type, label, url, extend_type, '
+      'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
+      "VALUES (4, 'url', 'Keep', 'https://example.com/sub', 'standard', "
+      "60000, 1, '{}', '[]')",
+    );
+    final database = await openAndMigrate();
+    final profile = (await database.profilesDao.query().get()).single;
+    expect(profile.surgeSource, isFalse);
+    expect(profile.realAutoUpdate, isTrue);
+    expect(profile.autoUpdateDuration, const Duration(minutes: 1));
+    final managed = profile.copyWith(
+      id: 5,
+      label: 'Managed',
+      surgeSource: true,
+    );
+    await database.profilesDao.setAll([profile, managed]);
+    expect(await database.profilesDao.get(5), managed.copyWith(order: 1));
+    expect(_userVersion(raw), _currentVersion);
+  });
+
+  test('existing rule providers retain their format and cache key', () async {
+    raw.execute('ALTER TABLE clash_providers DROP COLUMN surge_type');
+    raw.execute('ALTER TABLE clash_providers DROP COLUMN update_interval');
+    raw.execute('PRAGMA user_version = 26');
+    raw.execute(
+      'INSERT INTO clash_providers (id, kind, label, url, behavior, format) '
+      "VALUES (4, 'rule', 'Kept', 'https://rules.test/list', 'domain', 'mrs')",
+    );
+    final database = await openAndMigrate();
+    final kept = (await database.clashProvidersDao.query().get()).single;
+    expect(kept.surgeSource, isFalse);
+    expect(kept.updateInterval, 86400);
+    expect(kept.behavior, RuleProviderBehavior.domain);
+    expect(kept.format, RuleProviderFormat.mrs);
+    expect(kept.fileName, '4@https://rules.test/list'.toMd5());
+    expect(_userVersion(raw), _currentVersion);
+  });
+
+  test(
+    'v27 markers retain the Surge converter and both original cache keys',
+    () async {
+      raw.execute('ALTER TABLE clash_providers DROP COLUMN surge_type');
+      raw.execute('ALTER TABLE clash_providers DROP COLUMN update_interval');
+      raw.execute(
+        'ALTER TABLE clash_providers ADD COLUMN surge_source '
+        'INTEGER NOT NULL DEFAULT 0 CHECK (surge_source IN (0, 1))',
+      );
+      raw.execute('PRAGMA user_version = 27');
+      const url = 'https://rules.test/list';
+      raw.execute(
+        'INSERT INTO clash_providers (id, kind, label, url, behavior, format, surge_source) '
+        "VALUES (4, 'rule', 'Surge', ?, 'classical', 'text', 1), "
+        "(5, 'rule', 'Native', ?, 'domain', 'mrs', 0)",
+        [url, url],
+      );
+      final database = await openAndMigrate();
+      final [surge, native] = await database.clashProvidersDao.query().get();
+      expect(surge.surgeType, SurgeRuleSetType.ruleSet);
+      expect(surge.updateInterval, Duration.secondsPerDay);
+      expect(surge.behavior, RuleProviderBehavior.classical);
+      expect(surge.format, RuleProviderFormat.text);
+      expect(surge.fileName, 'surge:4@$url'.toMd5());
+      expect(native.surgeType, isNull);
+      expect(native.fileName, '5@$url'.toMd5());
+      expect(await database.clashProvidersDao.fileNames().get(), [
+        surge.fileName,
+        native.fileName,
+      ]);
+      expect(_userVersion(raw), _currentVersion);
+    },
+  );
+
+  test(
+    'reopening an upgraded table preserves its format and update interval',
+    () async {
+      raw.execute('PRAGMA user_version = 26');
+      raw.execute(
+        'INSERT INTO clash_providers (id, kind, label, url, surge_type, update_interval) '
+        "VALUES (4, 'rule', 'Surge', 'https://rules.test/list', 'domainSet', -1)",
+      );
+      final database = await openAndMigrate();
+      final kept = (await database.clashProvidersDao.query().get()).single;
+      expect(kept.surgeSource, isTrue);
+      expect(kept.surgeType, SurgeRuleSetType.domainSet);
+      expect(kept.updateInterval, -1);
+      expect({
+        kept.fileName,
+        kept.copyWith(surgeType: .ruleSet).fileName,
+        kept.copyWith(surgeType: null).fileName,
+      }, hasLength(3));
+      expect(kept.copyWith(updateInterval: 3600).fileName, kept.fileName);
+      expect(await database.clashProvidersDao.fileNames().get(), [
+        kept.fileName,
+      ]);
+    },
+  );
+
+  test(
+    'cleanup retains the cache of a source from an unknown version',
+    () async {
+      raw.execute(
+        'INSERT INTO clash_providers (id, kind, label, url, surge_type) '
+        "VALUES (4, 'rule', 'Unknown', 'https://rules.test/list', 'future')",
+      );
+      final database = await openAndMigrate();
+      expect(await database.clashProvidersDao.query().get(), isEmpty);
+      expect(await database.clashProvidersDao.fileNames().get(), [
+        ruleProviderFileName(4, 'https://rules.test/list', 'future'),
+      ]);
+    },
+  );
+
   test('a v1 database is left at the current schema version', () async {
     _downgradeToV1(raw);
     expect(_userVersion(raw), 1);
 
     await openAndMigrate();
 
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
   });
 
   test('the v3 upgrade adds match_target to profiles', () async {
@@ -307,7 +427,7 @@ void main() {
     await openAndMigrate();
 
     expect(_columnsOf(raw, 'profiles'), contains('match_target'));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
   });
 
   test('the v4 upgrade adds url to scripts', () async {
@@ -321,7 +441,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_columnsOf(raw, 'scripts'), contains('url'));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     final scripts = await database.scriptsDao.query().get();
     expect(scripts.single.label, 'Local');
     expect(scripts.single.url, isNull);
@@ -338,7 +458,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_columnsOf(raw, 'scripts'), contains('order'));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     final scripts = await database.scriptsDao.query().get();
     expect(scripts.map((item) => item.label), ['First', 'Second']);
     expect(scripts.map((item) => item.order), [null, null]);
@@ -353,7 +473,7 @@ void main() {
       await openAndMigrate();
 
       expect(_columnsOf(raw, 'profiles'), contains('match_target'));
-      expect(_userVersion(raw), 26);
+      expect(_userVersion(raw), _currentVersion);
     },
   );
 
@@ -364,7 +484,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'clash_providers'), isTrue);
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(await database.clashProvidersDao.query().get(), isEmpty);
   });
 
@@ -377,7 +497,7 @@ void main() {
       await openAndMigrate();
 
       expect(_hasTable(raw, 'clash_providers'), isTrue);
-      expect(_userVersion(raw), 26);
+      expect(_userVersion(raw), _currentVersion);
     },
   );
 
@@ -388,7 +508,7 @@ void main() {
     await openAndMigrate();
 
     expect(_columnsOf(raw, 'proxy_groups'), contains('definition'));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
   });
 
   test('a v6 user_version on the current proxy_groups still opens', () async {
@@ -398,7 +518,7 @@ void main() {
     await openAndMigrate();
 
     expect(_columnsOf(raw, 'proxy_groups'), contains('definition'));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
   });
 
   test(
@@ -422,7 +542,7 @@ void main() {
         _columnsOf(raw, 'clash_providers'),
         isNot(anyOf(contains('interval'), contains('filter'))),
       );
-      expect(_userVersion(raw), 26);
+      expect(_userVersion(raw), _currentVersion);
       expect(
         (await database.clashProvidersDao.query().get()).single.label,
         'Kept',
@@ -529,7 +649,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'custom_proxies'), isTrue);
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(await database.customProxiesDao.query().get(), isEmpty);
   });
 
@@ -540,7 +660,7 @@ void main() {
 
     expect(_columnsOf(raw, 'proxy_groups'), contains('definition'));
     expect(_columnsOf(raw, 'proxy_groups'), isNot(contains('url')));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
   });
 
   test('the v17 upgrade renames overwrite_type and adds overrides', () async {
@@ -589,7 +709,7 @@ void main() {
 
     final database = await openAndMigrate();
 
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(
       {
         for (final profile in await database.profilesDao.query().get())
@@ -663,7 +783,7 @@ void main() {
 
     final database = await openAndMigrate();
 
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(_hasTable(raw, 'profile_rule_mapping'), isFalse);
     expect(
       {
@@ -824,7 +944,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'proxy_dialers'), isTrue);
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(await database.proxyDialersDao.query(1).get(), isEmpty);
   });
 
@@ -836,7 +956,7 @@ void main() {
 
     expect(_hasTable(raw, 'icon_sets'), isTrue);
     expect(_columnsOf(raw, 'icon_sets'), contains('last_update_time'));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(await database.iconSetsDao.query().get(), isEmpty);
   });
 
@@ -849,7 +969,7 @@ void main() {
       final database = await openAndMigrate();
 
       expect(_columnsOf(raw, 'icon_sets'), contains('last_update_time'));
-      expect(_userVersion(raw), 26);
+      expect(_userVersion(raw), _currentVersion);
       expect(await database.iconSetsDao.query().get(), isEmpty);
     },
   );
@@ -930,7 +1050,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_columnsOf(raw, 'profiles'), contains('age_secret_key'));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(
       (await database.profilesDao.query().get()).single.ageSecretKey,
       isEmpty,
@@ -948,7 +1068,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_columnsOf(raw, 'custom_proxies'), contains('empty_options'));
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(
       (await database.customProxiesDao.query().get()).single.emptyOptions,
       isEmpty,
@@ -962,7 +1082,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'ip_qualities'), isTrue);
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(await database.ipQualities.count.getSingle(), 0);
   });
 
@@ -973,7 +1093,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'mitm_modules'), isTrue);
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(await database.mitmModulesDao.query().get(), isEmpty);
   });
 
@@ -1033,7 +1153,7 @@ void main() {
 
     final database = await openAndMigrate();
 
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(
       {
         for (final module in await database.mitmModulesDao.query().get())
@@ -1073,7 +1193,7 @@ void main() {
 
     final database = await openAndMigrate();
 
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     final profiles = {
       for (final profile in await database.profilesDao.query().get())
         profile.id: profile.exitTargets,
@@ -1137,7 +1257,7 @@ void main() {
 
       final database = await openAndMigrate();
 
-      expect(_userVersion(raw), 26);
+      expect(_userVersion(raw), _currentVersion);
       expect(
         (await database.proxyGroupsDao.query(3).get()).single.hidden,
         isTrue,
@@ -1150,7 +1270,7 @@ void main() {
 
     final database = await openAndMigrate();
 
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(await database.customSelect('SELECT * FROM rules').get(), isEmpty);
   });
 
@@ -1160,7 +1280,7 @@ void main() {
     await openAndMigrate();
 
     expect(_columnsOf(raw, 'rules'), before);
-    expect(_userVersion(raw), 26);
+    expect(_userVersion(raw), _currentVersion);
     expect(_hasTable(raw, 'proxy_groups'), isTrue);
   });
 }

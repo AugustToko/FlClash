@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -52,6 +54,20 @@ void main() {
   });
 
   group('Profile factories', () {
+    test(
+      'subscription format survives backup without leaking the URL to logs',
+      () {
+        final profile = Profile.normal(
+          url: 'https://profile.test/sub?token=private',
+        ).copyWith(surgeSource: true);
+        final stored = jsonDecode(jsonEncode(profile)) as Map<String, Object?>;
+        expect(Profile.fromJson(stored), profile);
+        expect(profile.toString(), isNot(contains('private')));
+        stored.remove('surgeSource');
+        expect(Profile.fromJson(stored).surgeSource, isFalse);
+      },
+    );
+
     test('normal takes its type from whether it has a url', () {
       expect(Profile.normal().type, ProfileType.file);
       expect(

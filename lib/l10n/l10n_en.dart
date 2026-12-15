@@ -553,6 +553,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentRequests => 'Recent requests';
 
   @override
+  String get trafficRanking => 'Traffic ranking';
+
+  @override
+  String get trafficRankingPolicy => 'Policy';
+
+  @override
+  String get trafficRankingRefresh => 'Refresh totals';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return 'Snapshot of up to $limit recent connections still in the log that match your filters. Select a group to see its connections.';
+  }
+
+  @override
+  String get trafficHistory => 'Traffic history';
+
+  @override
+  String get trafficHistoryToday => 'Today';
+
+  @override
+  String get trafficHistoryThisMonth => 'This month';
+
+  @override
+  String get trafficHistoryLastMonth => 'Last month';
+
+  @override
+  String get trafficHistoryRecord => 'Record traffic locally';
+
+  @override
+  String get trafficHistoryScope =>
+      'Includes all observed connections, regardless of filters. Byte increases count on the local day each report arrives. Gaps are not estimated.';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return 'This device keeps hosts, policies, processes, source IPs and byte totals for this month and last month. Groups beyond $limit per day or report are combined under Other.';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt =>
+      'Clear traffic history for both months? This leaves your recording setting unchanged.';
+
+  @override
+  String get trafficHistoryFailed =>
+      'Traffic history could not be read or saved. Totals may be incomplete.';
+
+  @override
+  String get trafficHistoryEmpty => 'No traffic recorded for this period.';
+
+  @override
+  String get trafficHistoryOff =>
+      'Turn on recording to count new traffic. Turning it off keeps saved totals.';
+
+  @override
   String get alwaysFindProcess => 'Always find process';
 
   @override
@@ -4957,4 +5010,127 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get networkLogbookStartupDeselectedProfile =>
       'Startup recovery deselected the profile and kept its file';
+
+  @override
+  String get httpMapLocal => 'HTTP Map Local';
+
+  @override
+  String get httpMapLocalDescription =>
+      'Return a custom response for an exact HTTP URL.';
+
+  @override
+  String get httpMapLocalScope =>
+      'For GET and HEAD requests through this device’s HTTP proxy. Matches the host, port and escaped path exactly; ignores request query parameters. Does not decrypt HTTPS or apply to TUN, SOCKS or LAN clients.';
+
+  @override
+  String get httpMapLocalLimits =>
+      'Up to 64 rules, 64 KiB per response and 256 KiB in total. HTML responses run in a sandbox without scripts.';
+
+  @override
+  String get httpMapLocalContentType => 'Content type';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      'Enter an HTTP URL without credentials, query or fragment. Use ASCII host names and percent-encoded paths.';
+
+  @override
+  String get httpMapLocalInvalidStatus =>
+      'Use a status from 200–299 (except 204 and 205) or 400–599.';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      'Enter a valid content type, such as application/json, without wildcards or control characters (up to 256 bytes).';
+
+  @override
+  String get httpMapLocalBodyTooLarge =>
+      'The response body exceeds 64 KiB in UTF-8.';
+
+  @override
+  String get httpMapLocalDuplicateUrl =>
+      'Another rule already matches this host, port and escaped path.';
+
+  @override
+  String get httpMapLocalTooManyRules =>
+      'Up to 64 Map Local rules can be saved.';
+
+  @override
+  String get httpMapLocalTotalTooLarge =>
+      'The combined response bodies exceed 256 KiB in UTF-8.';
+
+  @override
+  String get httpMapLocalChanged =>
+      'The rules changed while you were editing. Reopen the rule and try again.';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      'Uses the resource auto-update switch and scheduled checks. Set 0 to update at every check. Manual refresh remains available when this is off.';
+
+  @override
+  String get trafficSourceScope =>
+      'Several devices can share a source IP. Unknown includes connections with no recorded source address.';
+
+  @override
+  String get trafficReportExport => 'Export traffic report (JSON)';
+
+  @override
+  String get surgeSubscription => 'Surge subscription';
+
+  @override
+  String get surgeSubscriptionTip =>
+      'Sync replaces the converted profile and its rule sets. Use Extend for local changes.';
+
+  @override
+  String get surgeSourceMismatch =>
+      'The URL in #!MANAGED-CONFIG must match the subscription URL.';
+
+  @override
+  String get surgeStrictUnsupported =>
+      'FlClash keeps the last valid profile if an update fails, so it cannot enforce strict=true.';
+
+  @override
+  String get surgeConfigRejected =>
+      'The Core rejected the converted Surge profile.';
+
+  @override
+  String get httpUrlRewrite => 'HTTP URL Rewrite';
+
+  @override
+  String get httpUrlRewriteDescription =>
+      'Redirect or block requests by HTTP URL.';
+
+  @override
+  String get httpUrlRewriteScope =>
+      'The first matching rule takes priority over Map Local. Only bodyless GET and HEAD requests through this device’s HTTP proxy qualify. Queries are ignored. HTTPS stays encrypted.';
+
+  @override
+  String get httpUrlRewriteHint =>
+      'End the path with * to match any suffix. End a trusted destination with \$1 to forward that suffix, including any private data in the path.';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      'Up to 64 rules. Each URL can contain up to 4,096 ASCII characters. Use percent encoding for other characters.';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return 'Redirect ($code)';
+  }
+
+  @override
+  String get httpUrlRewriteReject => 'Block (403)';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      'Enter an HTTP URL without credentials, query or fragment. Only one * is allowed, at the end of the path.';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      'Enter an HTTP or HTTPS URL without credentials, query or fragment. A final \$1 requires a source ending in *.';
+
+  @override
+  String get httpUrlRewriteLoop =>
+      'The destination matches this rule. Choose another destination to avoid a redirect loop.';
+
+  @override
+  String get httpUrlRewriteTooManyRules =>
+      'Up to 64 URL rewrite rules can be saved.';
 }

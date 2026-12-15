@@ -271,6 +271,10 @@ func (store *httpTransactionStore) ingest(info *statistic.TrackerInfo, now time.
 	store.pruneLocked(now)
 	connectionID := info.UUID.String()
 	previous := store.entries[connectionID]
+	// A response repeats the request metadata even after the request was discarded.
+	if observation.HTTPResponse != nil && previous == nil {
+		return nil
+	}
 	entry := httpTransactionFromTracker(info, now, previous)
 	if entry == nil {
 		return nil
@@ -298,7 +302,7 @@ func (store *httpTransactionStore) pruneLocked(now time.Time) {
 	kept := store.order[:0]
 	for _, id := range store.order {
 		entry := store.entries[id]
-		if entry == nil || entry.UpdatedAt.Before(cutoff) {
+		if entry == nil || !entry.UpdatedAt.After(cutoff) {
 			delete(store.entries, id)
 			store.evicted++
 			continue

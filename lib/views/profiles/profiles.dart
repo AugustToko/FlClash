@@ -366,6 +366,8 @@ class ProfileItem extends ConsumerWidget {
     }
     final appLocalizations = context.appLocalizations;
     return switch (profile.type) {
+      ProfileType.url when profile.surgeSource =>
+        appLocalizations.surgeSubscription,
       ProfileType.url => appLocalizations.remote,
       ProfileType.file => appLocalizations.local,
       ProfileType.custom => appLocalizations.custom,

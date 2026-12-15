@@ -532,6 +532,56 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentRequests => '最近请求';
 
   @override
+  String get trafficRanking => '流量排行';
+
+  @override
+  String get trafficRankingPolicy => '策略';
+
+  @override
+  String get trafficRankingRefresh => '刷新统计';
+
+  @override
+  String trafficRankingScope(Object limit) {
+    return '仅统计日志中符合当前筛选条件的最近 $limit 条连接。点按分组可查看对应连接。';
+  }
+
+  @override
+  String get trafficHistory => '历史流量';
+
+  @override
+  String get trafficHistoryToday => '今天';
+
+  @override
+  String get trafficHistoryThisMonth => '本月';
+
+  @override
+  String get trafficHistoryLastMonth => '上月';
+
+  @override
+  String get trafficHistoryRecord => '在本机记录流量';
+
+  @override
+  String get trafficHistoryScope =>
+      '统计所有观测到的连接，不受请求页筛选影响。流量增量按收到上报时的本地日期计入，缺测时段不补算。';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return '主机、策略、进程、源 IP 及流量合计仅保存在本机，保留本月和上月。每日或每份报表超出 $limit 个的分组并入“其他”。';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt => '清空本月和上月的历史流量？当前记录开关保持不变。';
+
+  @override
+  String get trafficHistoryFailed => '历史流量读写失败，统计可能不完整。';
+
+  @override
+  String get trafficHistoryEmpty => '此时段暂无流量记录。';
+
+  @override
+  String get trafficHistoryOff => '开启后开始统计新流量，关闭后保留已保存的统计。';
+
+  @override
   String get alwaysFindProcess => '始终查找进程';
 
   @override
@@ -4650,4 +4700,113 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get networkLogbookStartupDeselectedProfile => '启动恢复已取消选中配置，配置文件仍保留';
+
+  @override
+  String get httpMapLocal => 'HTTP 本地映射';
+
+  @override
+  String get httpMapLocalDescription => '为精确匹配的 HTTP URL 返回自定义响应。';
+
+  @override
+  String get httpMapLocalScope =>
+      '适用于经本设备 HTTP 代理发出的 GET 和 HEAD 请求。精确匹配主机、端口和转义后的路径，忽略请求中的查询参数。不解密 HTTPS，不处理 TUN、SOCKS 或局域网客户端的请求。';
+
+  @override
+  String get httpMapLocalLimits =>
+      '最多保存 64 条规则，单条响应不超过 64 KiB，响应总大小不超过 256 KiB。HTML 响应在禁止脚本的沙盒中运行。';
+
+  @override
+  String get httpMapLocalContentType => '内容类型';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      '请输入不含凭据、查询参数或片段的 HTTP URL。主机名使用 ASCII，路径中的特殊字符使用百分号编码。';
+
+  @override
+  String get httpMapLocalInvalidStatus => '状态码应为 200–299（204、205 除外）或 400–599。';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      '请输入有效的内容类型，例如 application/json，不得包含通配符或控制字符，最多 256 字节。';
+
+  @override
+  String get httpMapLocalBodyTooLarge => '响应正文的 UTF-8 大小超过 64 KiB。';
+
+  @override
+  String get httpMapLocalDuplicateUrl => '已有规则匹配相同的主机、端口和转义路径。';
+
+  @override
+  String get httpMapLocalTooManyRules => '最多保存 64 条本地映射规则。';
+
+  @override
+  String get httpMapLocalTotalTooLarge => '所有响应正文的 UTF-8 总大小超过 256 KiB。';
+
+  @override
+  String get httpMapLocalChanged => '编辑期间规则已发生变化，请重新打开规则后再试。';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      '遵循资源自动更新总开关和定期检查。填 0 表示每次检查都更新；关闭后仍可手动刷新。';
+
+  @override
+  String get trafficSourceScope => '多台设备可能共用同一个源 IP。未记录源地址的连接归入“未知”。';
+
+  @override
+  String get trafficReportExport => '导出流量报表（JSON）';
+
+  @override
+  String get surgeSubscription => 'Surge 订阅';
+
+  @override
+  String get surgeSubscriptionTip => '同步会替换转换后的配置及其规则集。请在「扩展」中添加本地修改。';
+
+  @override
+  String get surgeSourceMismatch => '#!MANAGED-CONFIG 中的网址必须与订阅网址一致。';
+
+  @override
+  String get surgeStrictUnsupported =>
+      '更新失败时，FlClash 会保留上次可用的配置，因此不支持 strict=true。';
+
+  @override
+  String get surgeConfigRejected => '转换后的 Surge 配置未通过内核校验。';
+
+  @override
+  String get httpUrlRewrite => 'HTTP URL 重写';
+
+  @override
+  String get httpUrlRewriteDescription => '按 HTTP URL 重定向或拦截请求。';
+
+  @override
+  String get httpUrlRewriteScope =>
+      '按顺序采用第一条匹配规则，优先于本地映射。仅处理通过本机 HTTP 代理且不含正文的 GET 和 HEAD 请求。忽略查询参数，不解密 HTTPS。';
+
+  @override
+  String get httpUrlRewriteHint =>
+      '路径末尾的 * 可匹配任意后缀。在可信目标末尾添加 \$1 会转发该后缀，也可能包含路径中的隐私信息。';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      '最多 64 条规则，每个 URL 最长 4096 个 ASCII 字符，其他字符请使用百分号编码。';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return '重定向（$code）';
+  }
+
+  @override
+  String get httpUrlRewriteReject => '拦截（403）';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      '请输入不含凭据、查询参数和片段的 HTTP URL。仅可在路径末尾使用一个 *。';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      '请输入不含凭据、查询参数和片段的 HTTP 或 HTTPS URL。仅当来源以 * 结尾时，目标末尾才可使用 \$1。';
+
+  @override
+  String get httpUrlRewriteLoop => '目标会再次匹配本条规则。请更换目标以避免循环重定向。';
+
+  @override
+  String get httpUrlRewriteTooManyRules => '最多可保存 64 条 URL 重写规则。';
 }

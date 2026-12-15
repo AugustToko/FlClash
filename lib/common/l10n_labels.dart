@@ -1,8 +1,52 @@
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/http_map_local.dart';
+import 'package:fl_clash/models/http_url_rewrite.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/color.dart';
 
 import 'app_localizations.dart';
+
+extension HttpMapLocalIssueLabel on HttpMapLocalIssue {
+  String get label => switch (this) {
+    HttpMapLocalIssue.invalidUrl =>
+      currentAppLocalizations.httpMapLocalInvalidUrl,
+    HttpMapLocalIssue.invalidStatus =>
+      currentAppLocalizations.httpMapLocalInvalidStatus,
+    HttpMapLocalIssue.invalidContentType =>
+      currentAppLocalizations.httpMapLocalInvalidContentType,
+    HttpMapLocalIssue.bodyTooLarge =>
+      currentAppLocalizations.httpMapLocalBodyTooLarge,
+    HttpMapLocalIssue.duplicateUrl =>
+      currentAppLocalizations.httpMapLocalDuplicateUrl,
+    HttpMapLocalIssue.tooManyRules =>
+      currentAppLocalizations.httpMapLocalTooManyRules,
+    HttpMapLocalIssue.totalTooLarge =>
+      currentAppLocalizations.httpMapLocalTotalTooLarge,
+  };
+}
+
+extension HttpUrlRewriteActionLabel on HttpUrlRewriteAction {
+  String get label => switch (this) {
+    HttpUrlRewriteAction.redirect302 || HttpUrlRewriteAction.redirect307 =>
+      currentAppLocalizations.httpUrlRewriteRedirect(wire),
+    HttpUrlRewriteAction.reject => currentAppLocalizations.httpUrlRewriteReject,
+  };
+}
+
+extension HttpUrlRewriteIssueLabel on HttpUrlRewriteIssue {
+  String get label => switch (this) {
+    HttpUrlRewriteIssue.invalidPattern =>
+      currentAppLocalizations.httpUrlRewriteInvalidPattern,
+    HttpUrlRewriteIssue.invalidDestination =>
+      currentAppLocalizations.httpUrlRewriteInvalidDestination,
+    HttpUrlRewriteIssue.redirectLoop =>
+      currentAppLocalizations.httpUrlRewriteLoop,
+    HttpUrlRewriteIssue.duplicatePattern =>
+      currentAppLocalizations.httpMapLocalDuplicateUrl,
+    HttpUrlRewriteIssue.tooManyRules =>
+      currentAppLocalizations.httpUrlRewriteTooManyRules,
+  };
+}
 
 extension PageLabelL10n on PageLabel {
   String get label {
@@ -148,6 +192,32 @@ extension LocaleL10n on Locale {
       final code => code,
     };
   }
+}
+
+extension TrafficDimensionL10n on TrafficDimension {
+  String get label => switch (this) {
+    TrafficDimension.host => currentAppLocalizations.host,
+    TrafficDimension.policy => currentAppLocalizations.trafficRankingPolicy,
+    TrafficDimension.process => currentAppLocalizations.process,
+    TrafficDimension.sourceIP => currentAppLocalizations.sourceIp,
+  };
+}
+
+extension TrafficPeriodL10n on TrafficPeriod {
+  String get label => switch (this) {
+    TrafficPeriod.today => currentAppLocalizations.trafficHistoryToday,
+    TrafficPeriod.thisMonth => currentAppLocalizations.trafficHistoryThisMonth,
+    TrafficPeriod.lastMonth => currentAppLocalizations.trafficHistoryLastMonth,
+  };
+}
+
+extension TrafficMetricL10n on TrafficMetric {
+  String get label => switch (this) {
+    TrafficMetric.total => currentAppLocalizations.totalTraffic,
+    TrafficMetric.download => currentAppLocalizations.download,
+    TrafficMetric.upload => currentAppLocalizations.upload,
+    TrafficMetric.connections => currentAppLocalizations.connections,
+  };
 }
 
 extension ConnectionFailureKindL10n on ConnectionFailureKind {
