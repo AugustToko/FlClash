@@ -417,10 +417,51 @@ abstract class NetworkProps with _$NetworkProps {
     @Default(true) bool bypassPrivateRoute,
     @Default(false) bool appendSystemDns,
     @Default(defaultAuthenticationProps) AuthenticationProps authentication,
+    @Default(false) bool httpMapLocalEnabled,
+    @Default([]) List<HttpMapLocalRule> httpMapLocalRules,
   }) = _NetworkProps;
 
   factory NetworkProps.fromJson(Map<String, Object?>? json) =>
-      json == null ? const NetworkProps() : _$NetworkPropsFromJson(json);
+      _decodeNetworkProps(json);
+}
+
+NetworkProps _decodeNetworkProps(Map<String, Object?>? json) {
+  if (json == null) return const NetworkProps();
+  if (!_hasMapLocalTypes(json)) {
+    return _$NetworkPropsFromJson(
+      Map<String, Object?>.of(json)
+        ..remove('httpMapLocalEnabled')
+        ..remove('httpMapLocalRules'),
+    );
+  }
+  final value = _$NetworkPropsFromJson(json);
+  if (value.httpMapLocalEnabled &&
+      validateHttpMapLocalRules(value.httpMapLocalRules) != null) {
+    return value.copyWith(httpMapLocalEnabled: false);
+  }
+  return value;
+}
+
+// A field-by-field recovery could turn a damaged response into a live 200.
+// Check the whole group before the generated decoder supplies defaults.
+bool _hasMapLocalTypes(Map<String, Object?> json) {
+  if (json.containsKey('httpMapLocalEnabled') &&
+      json['httpMapLocalEnabled'] is! bool) {
+    return false;
+  }
+  if (!json.containsKey('httpMapLocalRules')) return true;
+  final rules = json['httpMapLocalRules'];
+  if (rules is! List<Object?>) return false;
+  for (final rule in rules) {
+    if (rule is! Map<String, Object?> ||
+        rule['url'] is! String ||
+        rule.containsKey('status') && rule['status'] is! int ||
+        rule.containsKey('contentType') && rule['contentType'] is! String ||
+        rule.containsKey('body') && rule['body'] is! String) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /// Reads the styles named `standard`, `icon` and `none` before they became

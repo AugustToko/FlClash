@@ -183,6 +183,8 @@ enum TrafficDimension { host, policy, process }
 
 enum TrafficMetric { total, download, upload, connections }
 
+enum TrafficPeriod { today, thisMonth, lastMonth }
+
 enum NavigationItemMode { mobile, desktop, more, moreFull }
 
 enum ProxiesSortType { none, delay, name }

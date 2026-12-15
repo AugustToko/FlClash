@@ -508,6 +508,7 @@ func currentLogPump() *logPump {
 
 func TestHandleShutdownTearsDownBackgroundWork(t *testing.T) {
 	withCurrentConfig(t, &config.Config{General: &config.General{}, Controller: &config.Controller{}})
+	withLocalHTTP(t, HTTPMapLocalRule{URL: "http://a.test/", Body: "sample"})
 	isInit.Store(true)
 
 	handleStartLog()
@@ -517,6 +518,9 @@ func TestHandleShutdownTearsDownBackgroundWork(t *testing.T) {
 
 	if currentConfig != nil {
 		t.Error("currentConfig survived shutdown, so updateConfig would still patch a dead config")
+	}
+	if currentHTTPMapLocal.Load() != nil {
+		t.Error("local HTTP responses survived shutdown")
 	}
 	if isInit.Load() {
 		t.Error("isInit stayed true after shutdown")

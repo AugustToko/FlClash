@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:fl_clash/common/surge_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +12,75 @@ Matcher _error(int line, SurgeProfileIssue issue) =>
         .having((error) => error.issue, 'issue', issue);
 
 void main() {
+  group('standalone Surge rule sets', () {
+    test('preserves source line numbers while translating every condition', () {
+      final source = utf8.encode(
+        '\ufeff# first line\r\n'
+        'DEST-PORT,>=443\r\n'
+        'SRC-IP,192.0.2.8 ; client\r\n'
+        '// comment\r\n'
+        'PROTOCOL,udp\r\n'
+        'AND,((PROTOCOL,tcp),(DEST-PORT,443))\r\n'
+        'IP-CIDR6,2001:db8::/32,no-resolve',
+      );
+      expect(utf8.decode(convertSurgeRuleSet(source)), '''
+
+DST-PORT,443-65535
+SRC-IP-CIDR,192.0.2.8/32
+
+NETWORK,UDP
+AND,((NETWORK,TCP),(DST-PORT,443))
+IP-CIDR6,2001:db8::/32,no-resolve
+''');
+    });
+
+    test('refuses a partial result even if the broken line is last', () {
+      for (final invalid in [
+        'DOMAIN,a.test,REJECT',
+        'FINAL,DIRECT',
+        'RULE-SET,https://a.test/private',
+        'PROTOCOL,QUIC',
+        'AND,((PROTOCOL,tcp),(unknown,private))',
+        '#!include https://a.test/private',
+        '[Rule]',
+        'payload: [private]',
+      ]) {
+        expect(
+          () => convertSurgeRuleSet(utf8.encode('PROTOCOL,udp\n\n$invalid')),
+          throwsA(
+            isA<SurgeProfileException>()
+                .having((e) => e.line, 'line', 3)
+                .having(
+                  (e) => e.toString(),
+                  'error',
+                  isNot(contains('private')),
+                ),
+          ),
+          reason: invalid,
+        );
+      }
+    });
+
+    test('rejects empty, oversized and malformed source files', () {
+      expect(
+        () => convertSurgeRuleSet(utf8.encode('; comment\n# another\n')),
+        throwsA(_error(1, .emptyRuleSet)),
+      );
+      expect(
+        () => convertSurgeRuleSet(Uint8List.fromList([0xff])),
+        throwsA(_error(1, .invalid)),
+      );
+      expect(
+        () => convertSurgeRuleSet(Uint8List(maxSurgeRuleSetBytes + 1)),
+        throwsA(_error(1, .limit)),
+      );
+      expect(
+        () => convertSurgeRuleSet(utf8.encode('DOMAIN,a.test\n${'x' * 65537}')),
+        throwsA(_error(2, .limit)),
+      );
+    });
+  });
+
   test('keeps YAML on its own import path', () {
     for (final source in [
       '',

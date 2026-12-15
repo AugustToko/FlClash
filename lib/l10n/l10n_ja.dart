@@ -550,6 +550,42 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get trafficHistory => '通信量の履歴';
+
+  @override
+  String get trafficHistoryToday => '今日';
+
+  @override
+  String get trafficHistoryThisMonth => '今月';
+
+  @override
+  String get trafficHistoryLastMonth => '先月';
+
+  @override
+  String get trafficHistoryRecord => 'この端末に通信量を記録';
+
+  @override
+  String get trafficHistoryScope =>
+      'フィルタに関係なく、観測したすべての接続が対象です。増加分は報告を受け取った現地の日付に計上し、未観測の期間は補いません。';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return 'ホスト、ポリシー、プロセスと通信量の合計は端末内に今月と先月の分だけ保存します。1 日または集計ごとに $limit 件を超えたグループは「その他」にまとめます。';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt => '今月と先月の通信量の履歴を消去しますか？記録の設定は変わりません。';
+
+  @override
+  String get trafficHistoryFailed => '通信量の履歴を読み書きできません。合計に欠落がある可能性があります。';
+
+  @override
+  String get trafficHistoryEmpty => 'この期間に記録された通信量はありません。';
+
+  @override
+  String get trafficHistoryOff => 'オンにすると新しい通信を記録します。オフにしても保存済みの集計は残ります。';
+
+  @override
   String get alwaysFindProcess => '常にプロセスを検出';
 
   @override
@@ -4729,4 +4765,48 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get networkLogbookStartupDeselectedProfile =>
       '起動時の復旧処理でプロファイルの選択を解除しました。ファイルは保持されています';
+
+  @override
+  String get httpMapLocal => 'HTTP ローカルマッピング';
+
+  @override
+  String get httpMapLocalDescription => '完全一致する HTTP URL にカスタム応答を返します。';
+
+  @override
+  String get httpMapLocalScope =>
+      'この端末の HTTP プロキシを経由する GET・HEAD リクエストが対象です。ホスト、ポート、エスケープ済みパスを完全一致で比較し、クエリは無視します。HTTPS の復号や TUN、SOCKS、LAN クライアントには対応していません。';
+
+  @override
+  String get httpMapLocalLimits =>
+      '最大 64 件、応答は各 64 KiB、合計 256 KiB まで。HTML 応答はスクリプトを許可しないサンドボックスで実行されます。';
+
+  @override
+  String get httpMapLocalContentType => 'コンテンツタイプ';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      '認証情報、クエリ、フラグメントを含まない HTTP URL を入力してください。ホストは ASCII、パスはパーセントエンコードを使用します。';
+
+  @override
+  String get httpMapLocalInvalidStatus =>
+      '200～299（204、205 を除く）または 400～599 を指定してください。';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      'application/json など有効なコンテンツタイプを入力してください。ワイルドカードと制御文字は使用できません（最大 256 バイト）。';
+
+  @override
+  String get httpMapLocalBodyTooLarge => '応答本文の UTF-8 サイズが 64 KiB を超えています。';
+
+  @override
+  String get httpMapLocalDuplicateUrl => '同じホスト、ポート、エスケープ済みパスに一致するルールが既にあります。';
+
+  @override
+  String get httpMapLocalTooManyRules => 'ローカルマッピングは最大 64 件まで保存できます。';
+
+  @override
+  String get httpMapLocalTotalTooLarge => '応答本文の UTF-8 合計サイズが 256 KiB を超えています。';
+
+  @override
+  String get httpMapLocalChanged => '編集中にルールが変更されました。ルールを開き直してください。';
 }

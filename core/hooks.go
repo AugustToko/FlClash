@@ -11,12 +11,14 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/hub/executor"
+	httpProxy "github.com/metacubex/mihomo/listener/http"
 	"github.com/metacubex/mihomo/tunnel"
 	"github.com/metacubex/mihomo/tunnel/statistic"
 )
 
 func init() {
 	mihomoHttp.TLSConfigHook = relaxCertVerify
+	httpProxy.LocalResponseHook = localHTTPResponse
 	adapter.UrlTestHook = func(url string, name string, delay uint16, timedOut bool) {
 		sendMessage(DelayMessage, &Delay{Url: url, Name: name, Value: delayValue(delay, timedOut)})
 	}

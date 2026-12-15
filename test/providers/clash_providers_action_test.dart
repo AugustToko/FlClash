@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart' show ResponseBody;
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
@@ -14,11 +15,13 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/app_paths.dart';
+import '../helpers/rule_set_downloads.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
@@ -58,6 +61,8 @@ void main() {
   late List<({String name, String url})> compiles;
   late List<String> reloads;
   late Exception? reloadError;
+  late List<String> converted;
+  Completer<void>? validating;
 
   setUpAll(() async {
     home = Directory.systemTemp.createTempSync('flclash-providers-action-');
@@ -98,12 +103,29 @@ void main() {
     );
     compileError = null;
     compileGate = null;
+    validating = null;
+    converted = [];
     compiles = [];
     reloads = [];
     reloadError = null;
     final cacheRoot = Directory(await appPath.providerCacheRootPath);
     if (cacheRoot.existsSync()) cacheRoot.deleteSync(recursive: true);
     final core = _MockCoreHandlerInterface();
+    when(() => core.compileRuleSet(any(), validateClassical: true)).thenAnswer((
+      invocation,
+    ) async {
+      final name = invocation.positionalArguments.single as String;
+      converted.add(
+        await File(await appPath.getProviderCachePath(name)).readAsString(),
+      );
+      validating?.complete();
+      await compileGate?.future;
+      if (compileError case final error?) throw error;
+      return (
+        behavior: RuleProviderBehavior.classical,
+        format: RuleProviderFormat.text,
+      );
+    });
     when(() => core.updateExternalProvider(any())).thenAnswer((
       invocation,
     ) async {
@@ -395,6 +417,289 @@ void main() {
     final file = File(await path);
     return file.existsSync() ? file.readAsStringSync() : null;
   }
+
+  group('remote Surge rule sets', () {
+    const provider = ClashProvider(
+      id: 51,
+      label: 'Surge 1',
+      url: 'https://rules.test/list?token=signed-secret',
+      surgeSource: true,
+      format: RuleProviderFormat.text,
+    );
+    const original = 'NETWORK,TCP\n';
+
+    setUp(() async {
+      loadAppLocalizations(const Locale('en'));
+      await ruleSetIn(profileId, provider.label, id: 30);
+      await testDatabase.clashProvidersDao.putAll([provider.toCompanion()]);
+      await File(await provider.path).safeWriteAsString(original);
+      await pumpEventQueue();
+    });
+
+    Future<void> refresh() => container
+        .read(resourcesActionProvider.notifier)
+        .updateRuleProvider(provider);
+
+    Future<void> checkOnlyCache(String? expected) async {
+      final dir = Directory(await appPath.ruleProviderCacheDirPath);
+      final contents = await dir.list().toList();
+      expect(contents.map((entry) => entry.path), [
+        if (expected != null) await provider.path,
+      ]);
+      expect(await read(provider.path), expected);
+    }
+
+    test(
+      'manual, Core and missing-cache refreshes all convert first',
+      () async {
+        var port = 52;
+        useRuleSetDownloads(
+          (uri) => ResponseBody.fromString('DEST-PORT,${++port}', 200),
+        );
+        await refresh();
+        await pumpEventQueue();
+        await checkOnlyCache('DST-PORT,53\n');
+        expect(reloads, [provider.label]);
+        expect(await action().syncRemote(provider), isTrue);
+        await checkOnlyCache('DST-PORT,54\n');
+        await File(await provider.path).delete();
+        expect(await action().prepare(provider), provider);
+        await checkOnlyCache('DST-PORT,55\n');
+        expect(await action().prepare(provider), provider);
+        expect(converted, ['DST-PORT,53\n', 'DST-PORT,54\n', 'DST-PORT,55\n']);
+        expect(compiles, isEmpty);
+        expect(await stored(provider.id), provider);
+      },
+    );
+
+    test(
+      'invalid or failed refreshes keep the working file and redact input',
+      () async {
+        var body = 'DOMAIN,ok.test\nPROTOCOL,private-value';
+        var status = 200;
+        useRuleSetDownloads((_) => ResponseBody.fromString(body, status));
+        for (final input in [
+          body,
+          '',
+          '# comment',
+          'DOMAIN,ok.test\nUNKNOWN,private-value',
+        ]) {
+          body = input;
+          await expectLater(
+            refresh(),
+            throwsA(
+              isA<MessageException>()
+                  .having(
+                    (e) => e.message,
+                    'body',
+                    isNot(contains('private-value')),
+                  )
+                  .having(
+                    (e) => e.message,
+                    'URL',
+                    isNot(contains('signed-secret')),
+                  ),
+            ),
+          );
+          await checkOnlyCache(original);
+        }
+        body = 'DOMAIN,torn.test';
+        status = 206;
+        await expectLater(refresh(), throwsA(isA<MessageException>()));
+        await checkOnlyCache(original);
+        status = 503;
+        await expectLater(
+          refresh(),
+          throwsA(
+            isA<MessageException>()
+                .having((e) => e.message, 'HTTP status', contains('503'))
+                .having(
+                  (e) => e.message,
+                  'URL',
+                  isNot(contains('signed-secret')),
+                ),
+          ),
+        );
+        await checkOnlyCache(original);
+        expect(converted, isEmpty);
+        expect(reloads, isEmpty);
+        expect(setup.applies, 0);
+      },
+    );
+
+    test('an invalid row reported by the Core aborts publication', () async {
+      useRuleSetDownloads(
+        (_) => ResponseBody.fromString('# comment\nDOMAIN,x.test', 200),
+      );
+      compileError = const CoreMethodException(
+        code: 'rule_set_bad_entry',
+        message: 'private-value',
+        details: {'line': 2},
+      );
+      await expectLater(
+        action().syncRemote(provider),
+        throwsA(
+          isA<MessageException>()
+              .having((e) => e.message, 'line', contains('2'))
+              .having(
+                (e) => e.message,
+                'body',
+                isNot(contains('private-value')),
+              ),
+        ),
+      );
+      expect(converted.single, '\nDOMAIN,x.test\n');
+      await checkOnlyCache(original);
+      expect(reloads, isEmpty);
+    });
+
+    test(
+      'a replacement that cannot be written leaves the old source active',
+      () async {
+        useRuleSetDownloads(
+          (_) => ResponseBody.fromString('PROTOCOL,UDP', 200),
+        );
+        final replacement = provider.copyWith(url: 'https://rules.test/new');
+        final blocked = await Directory(await replacement.path).create();
+        try {
+          await expectLater(
+            action().putProvider(replacement, previous: provider),
+            throwsA(isA<FileSystemException>()),
+          );
+        } finally {
+          await blocked.delete();
+        }
+        await checkOnlyCache(original);
+        expect(await stored(provider.id), provider);
+        expect(reloads, isEmpty);
+      },
+    );
+
+    test(
+      'setup shares the active refresh when restoring a missing cache',
+      () async {
+        await File(await provider.path).delete();
+        final seen = Completer<void>();
+        final pending = Completer<ResponseBody>();
+        var calls = 0;
+        useRuleSetDownloads((_) {
+          if (++calls == 1) seen.complete();
+          return pending.future;
+        });
+        final loading = refresh();
+        await seen.future;
+        final preparing = action().prepare(provider);
+        await pumpEventQueue();
+        pending.complete(ResponseBody.fromString('PROTOCOL,UDP', 200));
+        await loading;
+        expect(await preparing, provider);
+        await pumpEventQueue();
+        expect(calls, 1);
+        await checkOnlyCache('NETWORK,UDP\n');
+      },
+    );
+
+    test(
+      'an older response cannot overwrite a newer response at the same URL',
+      () async {
+        final first = Completer<ResponseBody>();
+        final seen = Completer<void>();
+        useRuleSetDownloads((_) {
+          if (seen.isCompleted) {
+            return ResponseBody.fromString('PROTOCOL,UDP', 200);
+          }
+          seen.complete();
+          return first.future;
+        });
+        final pending = refresh();
+        await seen.future;
+        expect(await action().syncRemote(provider), isTrue);
+        first.complete(ResponseBody.fromString('DEST-PORT,443', 200));
+        await pending;
+        await checkOnlyCache('NETWORK,UDP\n');
+        expect(converted, ['NETWORK,UDP\n']);
+        expect(reloads, isEmpty);
+      },
+    );
+
+    test('a queued refresh retains a newer name and its references', () async {
+      useRuleSetDownloads((_) => ResponseBody.fromString('PROTOCOL,UDP', 200));
+      final renamed = provider.copyWith(label: 'Renamed');
+      container.read(clashProvidersProvider.notifier).put(renamed);
+      await pumpEventQueue();
+      await refresh();
+      await pumpEventQueue();
+      expect(await stored(provider.id), renamed);
+      expect(await ruleSetOf(profileId), renamed.label);
+      await checkOnlyCache('NETWORK,UDP\n');
+    });
+
+    test(
+      'a queued refresh of the old URL cannot cancel a source edit',
+      () async {
+        final seen = Completer<void>();
+        final pending = Completer<ResponseBody>();
+        final fetched = <String>[];
+        useRuleSetDownloads((uri) {
+          fetched.add(uri.path);
+          if (uri.path != '/new') {
+            return ResponseBody.fromString('PROTOCOL,TCP', 200);
+          }
+          seen.complete();
+          return pending.future;
+        });
+        final edited = provider.copyWith(url: 'https://rules.test/new');
+        final loading = action().putProvider(edited, previous: provider);
+        await seen.future;
+        await refresh();
+        pending.complete(ResponseBody.fromString('PROTOCOL,UDP', 200));
+        await loading;
+        await pumpEventQueue();
+        expect(fetched, ['/new']);
+        expect(await stored(provider.id), edited);
+        expect(await read(edited.path), 'NETWORK,UDP\n');
+        expect(await read(provider.path), isNull);
+      },
+    );
+
+    test('deleting a set during validation cancels its staged write', () async {
+      useRuleSetDownloads((_) => ResponseBody.fromString('PROTOCOL,UDP', 200));
+      validating = Completer<void>();
+      compileGate = Completer<void>();
+      final pending = refresh();
+      await validating!.future;
+      action().delProvider(provider);
+      compileGate!.complete();
+      await pending;
+      await pumpEventQueue();
+      await checkOnlyCache(null);
+      expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
+      expect(reloads, isEmpty);
+    });
+
+    test(
+      'an edit during validation keeps the replacement source and cache',
+      () async {
+        useRuleSetDownloads(
+          (_) => ResponseBody.fromString('PROTOCOL,UDP', 200),
+        );
+        validating = Completer<void>();
+        compileGate = Completer<void>();
+        final pending = refresh();
+        await validating!.future;
+        final updated = provider.copyWith(url: 'https://rules.test/new');
+        container.read(clashProvidersProvider.notifier).put(updated);
+        await File(await updated.path).safeWriteAsString('NETWORK,UDP\n');
+        compileGate!.complete();
+        await pending;
+        await pumpEventQueue();
+        expect(await stored(provider.id), updated);
+        expect(await read(updated.path), 'NETWORK,UDP\n');
+        expect(await read(provider.path), original);
+        expect(reloads, isEmpty);
+      },
+    );
+  });
 
   test('saved content takes the behavior and format the Core reads', () async {
     compiled = (

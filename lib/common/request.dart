@@ -67,7 +67,11 @@ class Request {
     return FlClashHttpOverrides.findProxyForReader(read, uri);
   }
 
-  Future<Response<T>> _download<T>(String url, ResponseType responseType) {
+  Future<Response<T>> _download<T>(
+    String url,
+    ResponseType responseType, {
+    int? maxBytes,
+  }) {
     final target = downloadTarget(url);
     final cancelToken = CancelToken();
     return _clashDio
@@ -75,6 +79,13 @@ class Request {
           target.uri,
           options: Options(responseType: responseType, headers: target.headers),
           cancelToken: cancelToken,
+          onReceiveProgress: maxBytes == null
+              ? null
+              : (received, total) {
+                  if (received > maxBytes || total > maxBytes) {
+                    cancelToken.cancel(const FormatException());
+                  }
+                },
         )
         .timeout(
           downloadTimeoutDuration,
@@ -86,6 +97,22 @@ class Request {
             );
           },
         );
+  }
+
+  Future<Uint8List> getRuleSetBytes(String url, {required int maxBytes}) async {
+    final response = await _download<Uint8List>(
+      url,
+      ResponseType.bytes,
+      maxBytes: maxBytes,
+    );
+    if (response.statusCode != HttpStatus.ok) {
+      throw DioException.badResponse(
+        statusCode: response.statusCode ?? 0,
+        requestOptions: response.requestOptions,
+        response: response,
+      );
+    }
+    return response.data ?? Uint8List(0);
   }
 
   Future<Response<Uint8List>> getFileResponseForUrl(String url) async {

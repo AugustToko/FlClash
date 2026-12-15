@@ -546,6 +546,42 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get trafficHistory => '历史流量';
+
+  @override
+  String get trafficHistoryToday => '今天';
+
+  @override
+  String get trafficHistoryThisMonth => '本月';
+
+  @override
+  String get trafficHistoryLastMonth => '上月';
+
+  @override
+  String get trafficHistoryRecord => '在本机记录流量';
+
+  @override
+  String get trafficHistoryScope =>
+      '统计所有观测到的连接，不受请求页筛选影响。流量增量按收到上报时的本地日期计入，缺测时段不补算。';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return '主机、策略、进程及流量合计仅保存在本机，保留本月和上月。每日或每份报表超出 $limit 个的分组并入“其他”。';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt => '清空本月和上月的历史流量？当前记录开关保持不变。';
+
+  @override
+  String get trafficHistoryFailed => '历史流量读写失败，统计可能不完整。';
+
+  @override
+  String get trafficHistoryEmpty => '此时段暂无流量记录。';
+
+  @override
+  String get trafficHistoryOff => '开启后开始统计新流量，关闭后保留已保存的统计。';
+
+  @override
   String get alwaysFindProcess => '始终查找进程';
 
   @override
@@ -4664,4 +4700,47 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get networkLogbookStartupDeselectedProfile => '启动恢复已取消选中配置，配置文件仍保留';
+
+  @override
+  String get httpMapLocal => 'HTTP 本地映射';
+
+  @override
+  String get httpMapLocalDescription => '为精确匹配的 HTTP URL 返回自定义响应。';
+
+  @override
+  String get httpMapLocalScope =>
+      '适用于经本设备 HTTP 代理发出的 GET 和 HEAD 请求。精确匹配主机、端口和转义后的路径，忽略请求中的查询参数。不解密 HTTPS，不处理 TUN、SOCKS 或局域网客户端的请求。';
+
+  @override
+  String get httpMapLocalLimits =>
+      '最多保存 64 条规则，单条响应不超过 64 KiB，响应总大小不超过 256 KiB。HTML 响应在禁止脚本的沙盒中运行。';
+
+  @override
+  String get httpMapLocalContentType => '内容类型';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      '请输入不含凭据、查询参数或片段的 HTTP URL。主机名使用 ASCII，路径中的特殊字符使用百分号编码。';
+
+  @override
+  String get httpMapLocalInvalidStatus => '状态码应为 200–299（204、205 除外）或 400–599。';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      '请输入有效的内容类型，例如 application/json，不得包含通配符或控制字符，最多 256 字节。';
+
+  @override
+  String get httpMapLocalBodyTooLarge => '响应正文的 UTF-8 大小超过 64 KiB。';
+
+  @override
+  String get httpMapLocalDuplicateUrl => '已有规则匹配相同的主机、端口和转义路径。';
+
+  @override
+  String get httpMapLocalTooManyRules => '最多保存 64 条本地映射规则。';
+
+  @override
+  String get httpMapLocalTotalTooLarge => '所有响应正文的 UTF-8 总大小超过 256 KiB。';
+
+  @override
+  String get httpMapLocalChanged => '编辑期间规则已发生变化，请重新打开规则后再试。';
 }

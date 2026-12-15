@@ -27,6 +27,11 @@ _CoreOptions _$CoreOptionsFromJson(Map<String, dynamic> json) => _CoreOptions(
   delayTestTimeout:
       (json['delay-test-timeout'] as num?)?.toInt() ?? defaultDelayTestTimeout,
   mitmCapture: json['mitm-capture'] as bool? ?? false,
+  httpMapLocal:
+      (json['http-map-local'] as List<dynamic>?)
+          ?.map((e) => HttpMapLocalRule.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$CoreOptionsToJson(_CoreOptions instance) =>
@@ -35,6 +40,7 @@ Map<String, dynamic> _$CoreOptionsToJson(_CoreOptions instance) =>
       'skip-cert-verify': instance.skipCertVerify,
       'delay-test-timeout': instance.delayTestTimeout,
       'mitm-capture': instance.mitmCapture,
+      'http-map-local': instance.httpMapLocal,
     };
 
 _SetupBase _$SetupBaseFromJson(Map<String, dynamic> json) => _SetupBase(

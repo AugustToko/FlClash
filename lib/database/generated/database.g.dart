@@ -3439,6 +3439,21 @@ class $ClashProvidersTable extends ClashProviders
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _surgeSourceMeta = const VerificationMeta(
+    'surgeSource',
+  );
+  @override
+  late final GeneratedColumn<bool> surgeSource = GeneratedColumn<bool>(
+    'surge_source',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("surge_source" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<RuleProviderBehavior?, String>
   behavior =
@@ -3475,6 +3490,7 @@ class $ClashProvidersTable extends ClashProviders
     kind,
     label,
     url,
+    surgeSource,
     behavior,
     format,
     order,
@@ -3510,6 +3526,15 @@ class $ClashProvidersTable extends ClashProviders
     } else if (isInserting) {
       context.missing(_urlMeta);
     }
+    if (data.containsKey('surge_source')) {
+      context.handle(
+        _surgeSourceMeta,
+        surgeSource.isAcceptableOrUnknown(
+          data['surge_source']!,
+          _surgeSourceMeta,
+        ),
+      );
+    }
     if (data.containsKey('order')) {
       context.handle(
         _orderMeta,
@@ -3542,6 +3567,10 @@ class $ClashProvidersTable extends ClashProviders
       url: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}url'],
+      )!,
+      surgeSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}surge_source'],
       )!,
       behavior: $ClashProvidersTable.$converterbehaviorn.fromSql(
         attachedDatabase.typeMapping.read(
@@ -3589,6 +3618,7 @@ class RawClashProvider extends DataClass
   final ProviderKind kind;
   final String label;
   final String url;
+  final bool surgeSource;
   final RuleProviderBehavior? behavior;
   final RuleProviderFormat? format;
   final int? order;
@@ -3597,6 +3627,7 @@ class RawClashProvider extends DataClass
     required this.kind,
     required this.label,
     required this.url,
+    required this.surgeSource,
     this.behavior,
     this.format,
     this.order,
@@ -3612,6 +3643,7 @@ class RawClashProvider extends DataClass
     }
     map['label'] = Variable<String>(label);
     map['url'] = Variable<String>(url);
+    map['surge_source'] = Variable<bool>(surgeSource);
     if (!nullToAbsent || behavior != null) {
       map['behavior'] = Variable<String>(
         $ClashProvidersTable.$converterbehaviorn.toSql(behavior),
@@ -3634,6 +3666,7 @@ class RawClashProvider extends DataClass
       kind: Value(kind),
       label: Value(label),
       url: Value(url),
+      surgeSource: Value(surgeSource),
       behavior: behavior == null && nullToAbsent
           ? const Value.absent()
           : Value(behavior),
@@ -3658,6 +3691,7 @@ class RawClashProvider extends DataClass
       ),
       label: serializer.fromJson<String>(json['label']),
       url: serializer.fromJson<String>(json['url']),
+      surgeSource: serializer.fromJson<bool>(json['surgeSource']),
       behavior: $ClashProvidersTable.$converterbehaviorn.fromJson(
         serializer.fromJson<String?>(json['behavior']),
       ),
@@ -3677,6 +3711,7 @@ class RawClashProvider extends DataClass
       ),
       'label': serializer.toJson<String>(label),
       'url': serializer.toJson<String>(url),
+      'surgeSource': serializer.toJson<bool>(surgeSource),
       'behavior': serializer.toJson<String?>(
         $ClashProvidersTable.$converterbehaviorn.toJson(behavior),
       ),
@@ -3692,6 +3727,7 @@ class RawClashProvider extends DataClass
     ProviderKind? kind,
     String? label,
     String? url,
+    bool? surgeSource,
     Value<RuleProviderBehavior?> behavior = const Value.absent(),
     Value<RuleProviderFormat?> format = const Value.absent(),
     Value<int?> order = const Value.absent(),
@@ -3700,6 +3736,7 @@ class RawClashProvider extends DataClass
     kind: kind ?? this.kind,
     label: label ?? this.label,
     url: url ?? this.url,
+    surgeSource: surgeSource ?? this.surgeSource,
     behavior: behavior.present ? behavior.value : this.behavior,
     format: format.present ? format.value : this.format,
     order: order.present ? order.value : this.order,
@@ -3710,6 +3747,9 @@ class RawClashProvider extends DataClass
       kind: data.kind.present ? data.kind.value : this.kind,
       label: data.label.present ? data.label.value : this.label,
       url: data.url.present ? data.url.value : this.url,
+      surgeSource: data.surgeSource.present
+          ? data.surgeSource.value
+          : this.surgeSource,
       behavior: data.behavior.present ? data.behavior.value : this.behavior,
       format: data.format.present ? data.format.value : this.format,
       order: data.order.present ? data.order.value : this.order,
@@ -3723,6 +3763,7 @@ class RawClashProvider extends DataClass
           ..write('kind: $kind, ')
           ..write('label: $label, ')
           ..write('url: $url, ')
+          ..write('surgeSource: $surgeSource, ')
           ..write('behavior: $behavior, ')
           ..write('format: $format, ')
           ..write('order: $order')
@@ -3732,7 +3773,7 @@ class RawClashProvider extends DataClass
 
   @override
   int get hashCode =>
-      Object.hash(id, kind, label, url, behavior, format, order);
+      Object.hash(id, kind, label, url, surgeSource, behavior, format, order);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3741,6 +3782,7 @@ class RawClashProvider extends DataClass
           other.kind == this.kind &&
           other.label == this.label &&
           other.url == this.url &&
+          other.surgeSource == this.surgeSource &&
           other.behavior == this.behavior &&
           other.format == this.format &&
           other.order == this.order);
@@ -3751,6 +3793,7 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
   final Value<ProviderKind> kind;
   final Value<String> label;
   final Value<String> url;
+  final Value<bool> surgeSource;
   final Value<RuleProviderBehavior?> behavior;
   final Value<RuleProviderFormat?> format;
   final Value<int?> order;
@@ -3759,6 +3802,7 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     this.kind = const Value.absent(),
     this.label = const Value.absent(),
     this.url = const Value.absent(),
+    this.surgeSource = const Value.absent(),
     this.behavior = const Value.absent(),
     this.format = const Value.absent(),
     this.order = const Value.absent(),
@@ -3768,6 +3812,7 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     required ProviderKind kind,
     required String label,
     required String url,
+    this.surgeSource = const Value.absent(),
     this.behavior = const Value.absent(),
     this.format = const Value.absent(),
     this.order = const Value.absent(),
@@ -3779,6 +3824,7 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     Expression<String>? kind,
     Expression<String>? label,
     Expression<String>? url,
+    Expression<bool>? surgeSource,
     Expression<String>? behavior,
     Expression<String>? format,
     Expression<int>? order,
@@ -3788,6 +3834,7 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
       if (kind != null) 'kind': kind,
       if (label != null) 'label': label,
       if (url != null) 'url': url,
+      if (surgeSource != null) 'surge_source': surgeSource,
       if (behavior != null) 'behavior': behavior,
       if (format != null) 'format': format,
       if (order != null) 'order': order,
@@ -3799,6 +3846,7 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     Value<ProviderKind>? kind,
     Value<String>? label,
     Value<String>? url,
+    Value<bool>? surgeSource,
     Value<RuleProviderBehavior?>? behavior,
     Value<RuleProviderFormat?>? format,
     Value<int?>? order,
@@ -3808,6 +3856,7 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
       kind: kind ?? this.kind,
       label: label ?? this.label,
       url: url ?? this.url,
+      surgeSource: surgeSource ?? this.surgeSource,
       behavior: behavior ?? this.behavior,
       format: format ?? this.format,
       order: order ?? this.order,
@@ -3830,6 +3879,9 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     }
     if (url.present) {
       map['url'] = Variable<String>(url.value);
+    }
+    if (surgeSource.present) {
+      map['surge_source'] = Variable<bool>(surgeSource.value);
     }
     if (behavior.present) {
       map['behavior'] = Variable<String>(
@@ -3854,6 +3906,7 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
           ..write('kind: $kind, ')
           ..write('label: $label, ')
           ..write('url: $url, ')
+          ..write('surgeSource: $surgeSource, ')
           ..write('behavior: $behavior, ')
           ..write('format: $format, ')
           ..write('order: $order')
@@ -8263,6 +8316,7 @@ typedef $$ClashProvidersTableCreateCompanionBuilder =
       required ProviderKind kind,
       required String label,
       required String url,
+      Value<bool> surgeSource,
       Value<RuleProviderBehavior?> behavior,
       Value<RuleProviderFormat?> format,
       Value<int?> order,
@@ -8273,6 +8327,7 @@ typedef $$ClashProvidersTableUpdateCompanionBuilder =
       Value<ProviderKind> kind,
       Value<String> label,
       Value<String> url,
+      Value<bool> surgeSource,
       Value<RuleProviderBehavior?> behavior,
       Value<RuleProviderFormat?> format,
       Value<int?> order,
@@ -8305,6 +8360,11 @@ class $$ClashProvidersTableFilterComposer
 
   ColumnFilters<String> get url => $composableBuilder(
     column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get surgeSource => $composableBuilder(
+    column: $table.surgeSource,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8363,6 +8423,11 @@ class $$ClashProvidersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get surgeSource => $composableBuilder(
+    column: $table.surgeSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get behavior => $composableBuilder(
     column: $table.behavior,
     builder: (column) => ColumnOrderings(column),
@@ -8399,6 +8464,11 @@ class $$ClashProvidersTableAnnotationComposer
 
   GeneratedColumn<String> get url =>
       $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<bool> get surgeSource => $composableBuilder(
+    column: $table.surgeSource,
+    builder: (column) => column,
+  );
 
   GeneratedColumnWithTypeConverter<RuleProviderBehavior?, String>
   get behavior =>
@@ -8446,6 +8516,7 @@ class $$ClashProvidersTableTableManager
                 Value<ProviderKind> kind = const Value.absent(),
                 Value<String> label = const Value.absent(),
                 Value<String> url = const Value.absent(),
+                Value<bool> surgeSource = const Value.absent(),
                 Value<RuleProviderBehavior?> behavior = const Value.absent(),
                 Value<RuleProviderFormat?> format = const Value.absent(),
                 Value<int?> order = const Value.absent(),
@@ -8454,6 +8525,7 @@ class $$ClashProvidersTableTableManager
                 kind: kind,
                 label: label,
                 url: url,
+                surgeSource: surgeSource,
                 behavior: behavior,
                 format: format,
                 order: order,
@@ -8464,6 +8536,7 @@ class $$ClashProvidersTableTableManager
                 required ProviderKind kind,
                 required String label,
                 required String url,
+                Value<bool> surgeSource = const Value.absent(),
                 Value<RuleProviderBehavior?> behavior = const Value.absent(),
                 Value<RuleProviderFormat?> format = const Value.absent(),
                 Value<int?> order = const Value.absent(),
@@ -8472,6 +8545,7 @@ class $$ClashProvidersTableTableManager
                 kind: kind,
                 label: label,
                 url: url,
+                surgeSource: surgeSource,
                 behavior: behavior,
                 format: format,
                 order: order,

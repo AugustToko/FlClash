@@ -1,8 +1,28 @@
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/http_map_local.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/color.dart';
 
 import 'app_localizations.dart';
+
+extension HttpMapLocalIssueLabel on HttpMapLocalIssue {
+  String get label => switch (this) {
+    HttpMapLocalIssue.invalidUrl =>
+      currentAppLocalizations.httpMapLocalInvalidUrl,
+    HttpMapLocalIssue.invalidStatus =>
+      currentAppLocalizations.httpMapLocalInvalidStatus,
+    HttpMapLocalIssue.invalidContentType =>
+      currentAppLocalizations.httpMapLocalInvalidContentType,
+    HttpMapLocalIssue.bodyTooLarge =>
+      currentAppLocalizations.httpMapLocalBodyTooLarge,
+    HttpMapLocalIssue.duplicateUrl =>
+      currentAppLocalizations.httpMapLocalDuplicateUrl,
+    HttpMapLocalIssue.tooManyRules =>
+      currentAppLocalizations.httpMapLocalTooManyRules,
+    HttpMapLocalIssue.totalTooLarge =>
+      currentAppLocalizations.httpMapLocalTotalTooLarge,
+  };
+}
 
 extension PageLabelL10n on PageLabel {
   String get label {
@@ -155,6 +175,14 @@ extension TrafficDimensionL10n on TrafficDimension {
     TrafficDimension.host => currentAppLocalizations.host,
     TrafficDimension.policy => currentAppLocalizations.trafficRankingPolicy,
     TrafficDimension.process => currentAppLocalizations.process,
+  };
+}
+
+extension TrafficPeriodL10n on TrafficPeriod {
+  String get label => switch (this) {
+    TrafficPeriod.today => currentAppLocalizations.trafficHistoryToday,
+    TrafficPeriod.thisMonth => currentAppLocalizations.trafficHistoryThisMonth,
+    TrafficPeriod.lastMonth => currentAppLocalizations.trafficHistoryLastMonth,
   };
 }
 

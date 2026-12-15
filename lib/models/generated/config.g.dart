@@ -280,6 +280,12 @@ _NetworkProps _$NetworkPropsFromJson(Map<String, dynamic> json) =>
           : AuthenticationProps.fromJson(
               json['authentication'] as Map<String, dynamic>?,
             ),
+      httpMapLocalEnabled: json['httpMapLocalEnabled'] as bool? ?? false,
+      httpMapLocalRules:
+          (json['httpMapLocalRules'] as List<dynamic>?)
+              ?.map((e) => HttpMapLocalRule.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
     );
 
 Map<String, dynamic> _$NetworkPropsToJson(_NetworkProps instance) =>
@@ -291,6 +297,8 @@ Map<String, dynamic> _$NetworkPropsToJson(_NetworkProps instance) =>
       'bypassPrivateRoute': instance.bypassPrivateRoute,
       'appendSystemDns': instance.appendSystemDns,
       'authentication': instance.authentication,
+      'httpMapLocalEnabled': instance.httpMapLocalEnabled,
+      'httpMapLocalRules': instance.httpMapLocalRules,
     };
 
 _ProxiesStyleProps _$ProxiesStylePropsFromJson(Map<String, dynamic> json) =>

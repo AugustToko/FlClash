@@ -141,7 +141,9 @@ func applyConfig(params *SetupParams) error {
 	configMu.Lock()
 	defer configMu.Unlock()
 
-	applyOptions(params.Options)
+	if err := applyOptions(params.Options); err != nil {
+		return err
+	}
 	cfg, err := loadSetupConfig(params)
 	if err != nil {
 		// The fallback is what keeps the listeners serving while the host
@@ -182,6 +184,11 @@ func updateConfig(params *UpdateParams) error {
 	defer configMu.Unlock()
 	if currentConfig == nil {
 		return errConfigNotApplied
+	}
+	if params.Options != nil {
+		if err := applyOptions(*params.Options); err != nil {
+			return err
+		}
 	}
 
 	general := currentConfig.General
@@ -231,10 +238,6 @@ func updateConfig(params *UpdateParams) error {
 	if params.Authentication != nil {
 		applyAuthentication(currentConfig, *params.Authentication)
 	}
-	if params.Options != nil {
-		applyOptions(*params.Options)
-	}
-
 	updateListeners(currentConfig)
 	for geoType, link := range params.GeoXUrl {
 		setGeoResourceUrl(geoType, link)
@@ -246,10 +249,16 @@ func updateConfig(params *UpdateParams) error {
 	return nil
 }
 
-func applyOptions(options CoreOptions) {
+func applyOptions(options CoreOptions) error {
+	rules, err := compileHTTPMapLocal(options.HTTPMapLocal)
+	if err != nil {
+		return err
+	}
 	setTestURL(options.TestURL)
 	provider.SetDefaultTestTimeout(timeoutFromMillis(options.DelayTestTimeout, 0))
 	skipCertVerify.Store(options.SkipCertVerify)
+	currentHTTPMapLocal.Store(rules)
+	return nil
 }
 
 func patchTun(target *LC.Tun, params *tunSchema) {

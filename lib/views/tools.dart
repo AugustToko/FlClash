@@ -18,6 +18,7 @@ import 'developer.dart';
 import 'disclaimer.dart';
 import 'dns_diagnostics.dart';
 import 'http_transactions.dart';
+import 'http_map_local.dart';
 import 'network_logbook.dart';
 import 'rule_preview.dart';
 import 'theme.dart';
@@ -73,6 +74,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         _RulePreviewItem(),
         _DnsDiagnosticsItem(),
         _HttpTransactionsItem(),
+        _HttpMapLocalItem(),
         _TlsInspectionItem(),
       ],
     );
@@ -186,6 +188,20 @@ class _HttpTransactionsItem extends StatelessWidget {
       title: Text(context.appLocalizations.httpTransactionInspector),
       subtitle: Text(context.appLocalizations.httpTransactionInspectorDesc),
       builder: (_) => const HttpTransactionsView(),
+    );
+  }
+}
+
+class _HttpMapLocalItem extends StatelessWidget {
+  const _HttpMapLocalItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem.open(
+      leading: const GlyphIcon(AppGlyphs.swap),
+      title: Text(context.appLocalizations.httpMapLocal),
+      subtitle: Text(context.appLocalizations.httpMapLocalDescription),
+      builder: (_) => const HttpMapLocalView(),
     );
   }
 }

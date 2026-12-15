@@ -565,6 +565,45 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get trafficHistory => 'История трафика';
+
+  @override
+  String get trafficHistoryToday => 'Сегодня';
+
+  @override
+  String get trafficHistoryThisMonth => 'Этот месяц';
+
+  @override
+  String get trafficHistoryLastMonth => 'Прошлый месяц';
+
+  @override
+  String get trafficHistoryRecord => 'Сохранять трафик на устройстве';
+
+  @override
+  String get trafficHistoryScope =>
+      'Учитываются все наблюдаемые соединения без фильтров. Прирост трафика относится к местной дате получения отчёта. Пропуски не оцениваются.';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return 'Хосты, политики, процессы и объёмы трафика хранятся на устройстве за текущий и прошлый месяцы. Группы сверх лимита $limit за день или в отчёте объединяются в «Другое».';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt =>
+      'Очистить историю трафика за оба месяца? Настройка записи не изменится.';
+
+  @override
+  String get trafficHistoryFailed =>
+      'Не удалось прочитать или сохранить историю трафика. Итоги могут быть неполными.';
+
+  @override
+  String get trafficHistoryEmpty => 'За этот период трафик не записан.';
+
+  @override
+  String get trafficHistoryOff =>
+      'Включите запись для учёта нового трафика. При отключении сохранённые итоги останутся.';
+
+  @override
   String get alwaysFindProcess => 'Всегда искать процесс';
 
   @override
@@ -4970,4 +5009,54 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get networkLogbookStartupDeselectedProfile =>
       'При восстановлении запуска выбор профиля сброшен, его файл сохранён';
+
+  @override
+  String get httpMapLocal => 'Локальное сопоставление HTTP';
+
+  @override
+  String get httpMapLocalDescription =>
+      'Собственный ответ для точного HTTP URL.';
+
+  @override
+  String get httpMapLocalScope =>
+      'Для запросов GET и HEAD через HTTP-прокси этого устройства. Точное совпадение узла, порта и экранированного пути; параметры запроса игнорируются. Без расшифровки HTTPS и без обработки клиентов TUN, SOCKS или LAN.';
+
+  @override
+  String get httpMapLocalLimits =>
+      'До 64 правил, до 64 KiB на ответ и 256 KiB суммарно. Ответы HTML выполняются в изолированной среде без скриптов.';
+
+  @override
+  String get httpMapLocalContentType => 'Тип содержимого';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      'Введите HTTP URL без учётных данных, параметров запроса и фрагмента. Узел — в ASCII, путь — с процентным кодированием.';
+
+  @override
+  String get httpMapLocalInvalidStatus =>
+      'Укажите код 200–299 (кроме 204 и 205) или 400–599.';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      'Введите корректный тип содержимого, например application/json, без подстановочных и управляющих символов (до 256 байт).';
+
+  @override
+  String get httpMapLocalBodyTooLarge =>
+      'Тело ответа превышает 64 KiB в UTF-8.';
+
+  @override
+  String get httpMapLocalDuplicateUrl =>
+      'Правило с таким узлом, портом и экранированным путём уже существует.';
+
+  @override
+  String get httpMapLocalTooManyRules =>
+      'Можно сохранить до 64 правил локального сопоставления.';
+
+  @override
+  String get httpMapLocalTotalTooLarge =>
+      'Суммарный размер тел ответов превышает 256 KiB в UTF-8.';
+
+  @override
+  String get httpMapLocalChanged =>
+      'Правила изменились во время редактирования. Откройте правило заново.';
 }

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart' show ResponseBody;
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
@@ -20,6 +22,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
+import '../helpers/rule_set_downloads.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
@@ -29,6 +32,7 @@ CustomImportApp _app({
   Map<ProviderSource, String> keyedProfiles = const {},
   Set<String> profileLabels = const {},
   Map<String, String> ruleProviders = const {},
+  Map<String, String> surgeRuleProviders = const {},
   Set<String> ruleProviderLabels = const {},
   List<Map<String, dynamic>> proxies = const [],
   Set<String> groupNames = const {},
@@ -43,10 +47,16 @@ CustomImportApp _app({
       (url: key, ageSecretKey: ''): value,
     ...keyedProfiles,
   },
-  ruleProviderLabels: {...ruleProviderLabels, ...ruleProviders.values},
+  ruleProviderLabels: {
+    ...ruleProviderLabels,
+    ...ruleProviders.values,
+    ...surgeRuleProviders.values,
+  },
   ruleProviderSources: {
     for (final MapEntry(:key, :value) in ruleProviders.entries)
-      (url: key, ageSecretKey: ''): value,
+      (url: key, surgeSource: false): value,
+    for (final MapEntry(:key, :value) in surgeRuleProviders.entries)
+      (url: key, surgeSource: true): value,
   },
   proxies: proxies,
   groupNames: groupNames,
@@ -62,6 +72,30 @@ Matcher _issue(CustomImportIssue issue, {String? item}) =>
 
 void main() {
   group('Surge profile import', () {
+    test('keeps providers of the same URL separate by source format', () {
+      const url = 'https://rules.test/one';
+      final app = _app(
+        ruleProviders: {url: 'Native'},
+        surgeRuleProviders: {url: 'Converted'},
+      );
+      final surge = _read('[Rule]\nRULE-SET,$url,DIRECT\nFINAL,REJECT', app);
+      final native = _read('''
+rule-providers:
+  new: {type: http, url: $url}
+rules:
+  - RULE-SET,new,REJECT
+''', app);
+      expect(surge.rules.first.ruleProvider, 'Converted');
+      expect(native.rules.single.ruleProvider, 'Native');
+      expect(surge.ruleProviders, isEmpty);
+      expect(native.ruleProviders, isEmpty);
+      final separate = _read(
+        '[Rule]\nRULE-SET,$url,DIRECT\nFINAL,REJECT',
+        _app(ruleProviders: {url: 'Native'}),
+      );
+      expect(separate.ruleProviders.single.url, url);
+    });
+
     test('maps collisions across policies, dialers and rule providers', () {
       final config = _read(
         '''
@@ -92,7 +126,7 @@ DOMAIN-SUFFIX,example.test
           ],
           groupNames: {'Relay'},
           ruleProviderLabels: {'Local'},
-          ruleProviders: {'https://rules.test/list': 'Existing'},
+          surgeRuleProviders: {'https://rules.test/list': 'Existing'},
         ),
       );
 
@@ -854,6 +888,7 @@ tun:
     late db.Database testDatabase;
     late ProviderContainer container;
     late List<String> compiledUrls;
+    late List<String> validated;
 
     setUp(() async {
       loadAppLocalizations(const Locale('en'));
@@ -884,8 +919,20 @@ tun:
         ).toCompanion(),
       );
       compiledUrls = [];
+      validated = [];
       final core = _MockCoreHandlerInterface();
       when(() => core.validateConfig(any())).thenAnswer((_) async => null);
+      when(
+        () => core.compileRuleSet(any(), validateClassical: true),
+      ).thenAnswer((invocation) async {
+        final name = invocation.positionalArguments.single as String;
+        final path = await appPath.getProviderCachePath(name);
+        validated.add(await File(path).readAsString());
+        return (
+          behavior: RuleProviderBehavior.classical,
+          format: RuleProviderFormat.text,
+        );
+      });
       when(() => core.compileRuleSet(any(), url: any(named: 'url'))).thenAnswer(
         (invocation) async {
           compiledUrls.add(invocation.namedArguments[#url] as String);
@@ -916,6 +963,152 @@ tun:
       await testDatabase.close();
       home.deleteSync(recursive: true);
     });
+
+    test('prepares a remote Surge source once before publishing it', () async {
+      var requests = 0;
+      useRuleSetDownloads((uri) {
+        requests++;
+        return ResponseBody.fromString('PROTOCOL,UDP\nDEST-PORT,53', 200);
+      });
+      final action = container.read(profilesActionProvider.notifier);
+      final bytes = utf8.encode('''
+[Rule]
+RULE-SET,https://rules.test/list,REJECT
+RULE-SET,https://rules.test/list,DIRECT
+FINAL,DIRECT
+''');
+      final config = await action.readCustomImport(profileId, bytes);
+      expect(requests, 0);
+      await action.importCustomProfile(profileId, config);
+      await pumpEventQueue();
+
+      final provider =
+          (await testDatabase.clashProvidersDao.query().get()).single;
+      expect(provider.surgeSource, isTrue);
+      expect(provider.url, 'https://rules.test/list');
+      expect(provider.format, RuleProviderFormat.text);
+      expect(provider.behavior, RuleProviderBehavior.classical);
+      expect(
+        await File(await provider.corePath).readAsString(),
+        validated.single,
+      );
+      expect(validated, ['NETWORK,UDP\nDST-PORT,53\n']);
+      expect(requests, 1);
+      final again = await action.readCustomImport(profileId, bytes);
+      expect(again.ruleProviders, isEmpty);
+      expect(again.rules.first.ruleProvider, provider.label);
+      await action.importCustomProfile(profileId, again);
+      expect(requests, 1);
+      await File(await provider.corePath).delete();
+      await action.importCustomProfile(profileId, again);
+      expect(requests, 2);
+      expect(
+        await File(await provider.corePath).readAsString(),
+        validated.last,
+      );
+      expect(await testDatabase.clashProvidersDao.query().get(), [provider]);
+      expect(compiledUrls, isEmpty);
+    });
+
+    test('a rejected source leaves old rows and no sibling cache', () async {
+      useRuleSetDownloads(
+        (uri) => ResponseBody.fromString(
+          uri.path == '/ok'
+              ? 'PROTOCOL,TCP'
+              : 'DOMAIN,x.test\nPRIVATE,sensitive-rule',
+          200,
+        ),
+      );
+      final action = container.read(profilesActionProvider.notifier);
+      final config = await action.readCustomImport(
+        profileId,
+        utf8.encode('''
+[Rule]
+RULE-SET,https://rules.test/ok,DIRECT
+RULE-SET,https://rules.test/bad?signature=sensitive-url,REJECT
+FINAL,DIRECT
+'''),
+      );
+      await expectLater(
+        action.importCustomProfile(profileId, config),
+        throwsA(
+          isA<MessageException>()
+              .having((e) => e.message, 'line', contains('2'))
+              .having((e) => e.message, 'text', isNot(contains('sensitive'))),
+        ),
+      );
+      expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
+      final original = await testDatabase.rulesDao
+          .queryProfileRules(profileId)
+          .get();
+      expect(original.single.rawValue, 'MATCH,Old');
+      final cache = Directory(await appPath.ruleProviderCacheDirPath);
+      if (await cache.exists()) expect(await cache.list().toList(), isEmpty);
+    });
+
+    test('a newer replacement supersedes a pending Surge import', () async {
+      final seen = Completer<void>();
+      final pending = Completer<ResponseBody>();
+      useRuleSetDownloads((_) {
+        seen.complete();
+        return pending.future;
+      });
+      final action = container.read(profilesActionProvider.notifier);
+      final old = _read(
+        '[Rule]\nRULE-SET,https://rules.test/one,REJECT\nFINAL,DIRECT',
+      );
+      final loading = action.importCustomProfile(profileId, old);
+      await seen.future;
+      await action.importCustomProfile(
+        profileId,
+        _read('rules: ["MATCH,REJECT"]'),
+      );
+      pending.complete(ResponseBody.fromString('PROTOCOL,TCP', 200));
+      await loading;
+      await pumpEventQueue();
+      final saved = await testDatabase.rulesDao
+          .queryProfileRules(profileId)
+          .get();
+      expect(saved.single.rawValue, 'MATCH,REJECT');
+      expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
+    });
+
+    test(
+      'a conflicting provider added during preflight cancels the import',
+      () async {
+        final seen = Completer<void>();
+        final pending = Completer<ResponseBody>();
+        useRuleSetDownloads((_) {
+          seen.complete();
+          return pending.future;
+        });
+        final action = container.read(profilesActionProvider.notifier);
+        final config = _read(
+          '[Rule]\nRULE-SET,https://rules.test/one,REJECT\nFINAL,DIRECT',
+        );
+        final loading = action.importCustomProfile(profileId, config);
+        await seen.future;
+        final conflict = ClashProvider.create(
+          label: config.ruleProviders.single.label,
+          url: 'https://rules.test/other',
+        );
+        container.read(clashProvidersProvider.notifier).put(conflict);
+        pending.complete(ResponseBody.fromString('PROTOCOL,TCP', 200));
+        await expectLater(loading, throwsA(isA<MessageException>()));
+        await pumpEventQueue();
+        expect(await testDatabase.clashProvidersDao.query().get(), [conflict]);
+        final saved = await testDatabase.rulesDao
+            .queryProfileRules(profileId)
+            .get();
+        expect(saved.single.rawValue, 'MATCH,Old');
+        expect(
+          await Directory(
+            await appPath.ruleProviderCacheDirPath,
+          ).list().toList(),
+          isEmpty,
+        );
+      },
+    );
 
     test('a rule-only Surge proxy reaches the assembled profile', () async {
       final action = container.read(profilesActionProvider.notifier);

@@ -576,6 +576,46 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get trafficHistory => 'Historial de tráfico';
+
+  @override
+  String get trafficHistoryToday => 'Hoy';
+
+  @override
+  String get trafficHistoryThisMonth => 'Este mes';
+
+  @override
+  String get trafficHistoryLastMonth => 'Mes pasado';
+
+  @override
+  String get trafficHistoryRecord => 'Registrar tráfico en este dispositivo';
+
+  @override
+  String get trafficHistoryScope =>
+      'Incluye todas las conexiones observadas sin aplicar filtros. Los incrementos se asignan a la fecha local de recepción del informe. No se estiman los períodos sin datos.';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return 'Los hosts, las políticas, los procesos y los totales se guardan en este dispositivo durante el mes actual y el anterior. Los grupos que excedan de $limit por día o informe se reúnen en «Otro».';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt =>
+      '¿Borrar el historial de tráfico de ambos meses? Se conservará la configuración de registro.';
+
+  @override
+  String get trafficHistoryFailed =>
+      'No se pudo leer o guardar el historial de tráfico. Los totales podrían estar incompletos.';
+
+  @override
+  String get trafficHistoryEmpty =>
+      'No hay tráfico registrado en este período.';
+
+  @override
+  String get trafficHistoryOff =>
+      'Activa el registro para contar el tráfico nuevo. Al desactivarlo, se conservan los totales guardados.';
+
+  @override
   String get alwaysFindProcess => 'Buscar siempre el proceso';
 
   @override
@@ -5030,4 +5070,54 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get networkLogbookStartupDeselectedProfile =>
       'La recuperación de inicio anuló la selección del perfil y conservó su archivo';
+
+  @override
+  String get httpMapLocal => 'Mapeo HTTP local';
+
+  @override
+  String get httpMapLocalDescription =>
+      'Devolver una respuesta personalizada para una URL HTTP exacta.';
+
+  @override
+  String get httpMapLocalScope =>
+      'Para solicitudes GET y HEAD mediante el proxy HTTP de este dispositivo. Coincide exactamente con el host, el puerto y la ruta escapada; ignora los parámetros de consulta. No descifra HTTPS ni se aplica a clientes TUN, SOCKS o LAN.';
+
+  @override
+  String get httpMapLocalLimits =>
+      'Hasta 64 reglas, 64 KiB por respuesta y 256 KiB en total. Las respuestas HTML se ejecutan en un entorno aislado sin scripts.';
+
+  @override
+  String get httpMapLocalContentType => 'Tipo de contenido';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      'Introduce una URL HTTP sin credenciales, consulta ni fragmento. Usa hosts ASCII y rutas con codificación porcentual.';
+
+  @override
+  String get httpMapLocalInvalidStatus =>
+      'Usa un estado de 200–299 (excepto 204 y 205) o 400–599.';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      'Introduce un tipo de contenido válido, como application/json, sin comodines ni caracteres de control (hasta 256 bytes).';
+
+  @override
+  String get httpMapLocalBodyTooLarge =>
+      'El cuerpo de la respuesta supera 64 KiB en UTF-8.';
+
+  @override
+  String get httpMapLocalDuplicateUrl =>
+      'Otra regla ya coincide con este host, puerto y ruta escapada.';
+
+  @override
+  String get httpMapLocalTooManyRules =>
+      'Se pueden guardar hasta 64 reglas de mapeo local.';
+
+  @override
+  String get httpMapLocalTotalTooLarge =>
+      'Los cuerpos de respuesta superan 256 KiB en total en UTF-8.';
+
+  @override
+  String get httpMapLocalChanged =>
+      'Las reglas cambiaron durante la edición. Vuelve a abrir la regla e inténtalo de nuevo.';
 }

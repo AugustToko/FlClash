@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 class _RecordingCoreHandler extends CoreHandlerInterface {
   final Map<CoreMethod, Object?> calls = {};
   int? previewInputVersion;
+  Map<String, Object> ruleSetReply = {'behavior': 'ipcidr', 'format': 'text'};
 
   @override
   Future<CoreLifecycleResult> start() async => const CoreLifecycleResult(
@@ -138,7 +139,7 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
         'runtime-other': 32,
       },
       CoreMethod.proxySelect => {'message': '', 'changed': true},
-      CoreMethod.ruleSetCompile => {'behavior': 'ipcidr', 'format': 'text'},
+      CoreMethod.ruleSetCompile => ruleSetReply,
       CoreMethod.ruleSetDump => '/home/responses/2.yaml',
       CoreMethod.configDecrypt => 'mode: rule',
       CoreMethod.connectionCount => 3,
@@ -396,6 +397,7 @@ void main() {
         'skip-cert-verify': false,
         'delay-test-timeout': defaultDelayTestTimeout,
         'mitm-capture': false,
+        'http-map-local': [],
       },
     });
     expect(handler.calls[CoreMethod.routeWatch], {'watch': true});
@@ -779,6 +781,36 @@ void main() {
         behavior: RuleProviderBehavior.ipcidr,
         format: RuleProviderFormat.text,
       ));
+    },
+  );
+
+  test(
+    'a converted rule set requests strict validation without a URL',
+    () async {
+      final handler = _RecordingCoreHandler()
+        ..ruleSetReply = {'behavior': 'classical', 'format': 'text'};
+      Future<RuleSetInfo> validate() =>
+          handler.compileRuleSet('abc.stage', validateClassical: true);
+      for (final value in [null, false]) {
+        if (value != null) handler.ruleSetReply['validated-classical'] = value;
+        await expectLater(
+          validate(),
+          throwsA(
+            isA<CoreMethodException>().having(
+              (e) => e.code,
+              'code',
+              'unsupported_rule_set_validation',
+            ),
+          ),
+        );
+      }
+      handler.ruleSetReply['validated-classical'] = true;
+      expect((await validate()).behavior, RuleProviderBehavior.classical);
+      expect(handler.calls[CoreMethod.ruleSetCompile], {
+        'name': 'abc.stage',
+        'url': '',
+        'validate-classical': true,
+      });
     },
   );
 

@@ -550,6 +550,43 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get trafficHistory => '트래픽 기록';
+
+  @override
+  String get trafficHistoryToday => '오늘';
+
+  @override
+  String get trafficHistoryThisMonth => '이번 달';
+
+  @override
+  String get trafficHistoryLastMonth => '지난달';
+
+  @override
+  String get trafficHistoryRecord => '이 기기에 트래픽 기록';
+
+  @override
+  String get trafficHistoryScope =>
+      '필터와 관계없이 관측한 모든 연결을 포함합니다. 증가량은 보고를 받은 현지 날짜에 집계하며 누락된 시간은 추정하지 않습니다.';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return '호스트, 정책, 프로세스 및 트래픽 합계는 이번 달과 지난달 데이터만 이 기기에 저장됩니다. 하루 또는 보고서당 $limit개를 넘는 그룹은 기타로 합칩니다.';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt =>
+      '이번 달과 지난달 트래픽 기록을 지울까요? 기록 설정은 유지됩니다.';
+
+  @override
+  String get trafficHistoryFailed => '트래픽 기록을 읽거나 저장하지 못했습니다. 합계가 불완전할 수 있습니다.';
+
+  @override
+  String get trafficHistoryEmpty => '이 기간에 기록된 트래픽이 없습니다.';
+
+  @override
+  String get trafficHistoryOff => '기록을 켜면 새 트래픽을 집계합니다. 꺼도 저장된 합계는 유지됩니다.';
+
+  @override
   String get alwaysFindProcess => '항상 프로세스 찾기';
 
   @override
@@ -4808,4 +4845,49 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get networkLogbookStartupDeselectedProfile =>
       '시작 복구 중 프로필 선택을 해제하고 파일은 보관했습니다';
+
+  @override
+  String get httpMapLocal => 'HTTP 로컬 매핑';
+
+  @override
+  String get httpMapLocalDescription => '정확히 일치하는 HTTP URL에 사용자 지정 응답을 반환합니다.';
+
+  @override
+  String get httpMapLocalScope =>
+      '이 기기의 HTTP 프록시를 거치는 GET 및 HEAD 요청에 적용됩니다. 호스트, 포트, 이스케이프된 경로를 정확히 비교하며 쿼리는 무시합니다. HTTPS를 복호화하지 않으며 TUN, SOCKS, LAN 클라이언트에는 적용되지 않습니다.';
+
+  @override
+  String get httpMapLocalLimits =>
+      '최대 64개 규칙, 응답당 64 KiB, 전체 256 KiB까지 저장합니다. HTML 응답은 스크립트가 차단된 샌드박스에서 실행됩니다.';
+
+  @override
+  String get httpMapLocalContentType => '콘텐츠 유형';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      '인증 정보, 쿼리, 프래그먼트가 없는 HTTP URL을 입력하세요. 호스트는 ASCII, 경로는 퍼센트 인코딩을 사용하세요.';
+
+  @override
+  String get httpMapLocalInvalidStatus =>
+      '200–299(204, 205 제외) 또는 400–599를 사용하세요.';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      'application/json과 같은 올바른 콘텐츠 유형을 입력하세요. 와일드카드나 제어 문자는 사용할 수 없습니다(최대 256바이트).';
+
+  @override
+  String get httpMapLocalBodyTooLarge => '응답 본문의 UTF-8 크기가 64 KiB를 초과합니다.';
+
+  @override
+  String get httpMapLocalDuplicateUrl =>
+      '동일한 호스트, 포트, 이스케이프된 경로에 일치하는 규칙이 이미 있습니다.';
+
+  @override
+  String get httpMapLocalTooManyRules => '로컬 매핑 규칙은 최대 64개까지 저장할 수 있습니다.';
+
+  @override
+  String get httpMapLocalTotalTooLarge => '응답 본문의 UTF-8 총 크기가 256 KiB를 초과합니다.';
+
+  @override
+  String get httpMapLocalChanged => '편집 중에 규칙이 변경되었습니다. 규칙을 다시 열고 시도하세요.';
 }

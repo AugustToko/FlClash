@@ -1,6 +1,7 @@
 package core
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -65,11 +66,11 @@ func TestCompileRuleSetReadsEachSourceFormat(t *testing.T) {
 		info     RuleSetInfo
 		compiles bool
 	}{
-		{"yaml domains", "payload:\n  - '+.example.com'\n", RuleSetInfo{"domain", "yaml"}, true},
-		{"text ranges with comments", "# ranges\n10.0.0.0/8\n\n// more\n192.168.0.0/16\n", RuleSetInfo{"ipcidr", "text"}, true},
-		{"yaml classical", "payload:\n  - DOMAIN-KEYWORD,example\n", RuleSetInfo{"classical", "yaml"}, false},
-		{"text classical", "PROCESS-NAME,curl\n", RuleSetInfo{"classical", "text"}, false},
-		{"mrs", domainMrs.String(), RuleSetInfo{"domain", "mrs"}, false},
+		{"yaml domains", "payload:\n  - '+.example.com'\n", RuleSetInfo{Behavior: "domain", Format: "yaml"}, true},
+		{"text ranges with comments", "# ranges\n10.0.0.0/8\n\n// more\n192.168.0.0/16\n", RuleSetInfo{Behavior: "ipcidr", Format: "text"}, true},
+		{"yaml classical", "payload:\n  - DOMAIN-KEYWORD,example\n", RuleSetInfo{Behavior: "classical", Format: "yaml"}, false},
+		{"text classical", "PROCESS-NAME,curl\n", RuleSetInfo{Behavior: "classical", Format: "text"}, false},
+		{"mrs", domainMrs.String(), RuleSetInfo{Behavior: "domain", Format: "mrs"}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -106,9 +107,9 @@ func TestCompileRuleSetRejectsUnusableSources(t *testing.T) {
 
 func TestCompileRuleSetKeepsAnEmptySetAsClassical(t *testing.T) {
 	cases := map[string]RuleSetInfo{
-		"":                {"classical", "text"},
-		"# nothing yet\n": {"classical", "text"},
-		"payload: []\n":   {"classical", "yaml"},
+		"":                {Behavior: "classical", Format: "text"},
+		"# nothing yet\n": {Behavior: "classical", Format: "text"},
+		"payload: []\n":   {Behavior: "classical", Format: "yaml"},
 	}
 	for source, want := range cases {
 		info, mrs, err := compileRuleSet([]byte(source), true)
@@ -146,12 +147,86 @@ func TestHandleCompileRuleSetWritesTheMrsBesideTheSource(t *testing.T) {
 	if err != nil {
 		t.Fatalf("compile: %v", err)
 	}
-	if *info != (RuleSetInfo{"domain", "text"}) {
+	if *info != (RuleSetInfo{Behavior: "domain", Format: "text"}) {
 		t.Fatalf("info = %+v", *info)
 	}
 	dump, err := handleDumpRuleSet(PathParams{Path: filepath.Join(dir, "set.mrs")})
 	if err != nil || dump != "+.example.com\n" {
 		t.Fatalf("dump = %q, %v", dump, err)
+	}
+}
+
+func TestRuleSetInfoAcknowledgesStrictValidationOnlyOnSuccess(t *testing.T) {
+	for _, strict := range []bool{false, true} {
+		info := ruleSetInfo(cp.TextRule, cp.Classical)
+		info.ValidatedClassical = strict
+		body, err := json.Marshal(info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var reply map[string]any
+		if err := json.Unmarshal(body, &reply); err != nil {
+			t.Fatal(err)
+		}
+		if value, present := reply["validated-classical"]; present != strict || strict && value != true {
+			t.Errorf("unexpected validation receipt for strict=%t: %s", strict, body)
+		}
+	}
+}
+
+func TestValidateConvertedRuleSetChecksEveryCondition(t *testing.T) {
+	dir := withRuleSetHome(t)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "stage")
+	params := CompileRuleSetParams{Name: "stage", ValidateClassical: true}
+	write := func(text string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, text := range []string{
+		"DOMAIN-SUFFIX,example.test\n",
+		"IP-CIDR,192.0.2.0/24\n",
+		"\nDST-PORT,443-65535\nNETWORK,TCP\nSRC-IP-CIDR,192.0.2.1/32\nAND,((NETWORK,TCP),(DST-PORT,443))\n",
+	} {
+		write(text)
+		info, err := handleCompileRuleSet(params)
+		if err != nil || *info != (RuleSetInfo{Behavior: "classical", Format: "text", ValidatedClassical: true}) {
+			t.Fatalf("validate = %+v %v", info, err)
+		}
+		if _, err := os.Stat(path + ".mrs"); !os.IsNotExist(err) {
+			t.Fatalf("strict validation created a second file: %v", err)
+		}
+	}
+	for _, entry := range []string{
+		"PROTOCOL,TCP", "DEST-PORT,443", "SRC-IP,192.0.2.1", "DST-PORT,private-secret",
+		"MATCH,private-secret", "RULE-SET,private-secret", "SUB-RULE,private-secret",
+		"NETWORK,QUIC", "IP-CIDR,192.0.2.0/79", "AND,((NETWORK,TCP),(UNKNOWN,x))",
+	} {
+		text := "DOMAIN,example.test\n\n" + entry + "\nNETWORK,TCP\n"
+		write(text)
+		_, err := handleCompileRuleSet(params)
+		var detail *MethodError
+		if !errors.As(err, &detail) || detail.Code != "rule_set_bad_entry" || detail.Details.(map[string]any)["line"] != 3 {
+			t.Fatalf("entry %q: %v", entry, err)
+		}
+		if strings.Contains(detail.Message, "private-secret") || len(detail.Details.(map[string]any)) != 1 {
+			t.Fatal("rule text leaked into validation details")
+		}
+		if got, err := os.ReadFile(path); err != nil || string(got) != text {
+			t.Fatalf("validation changed the input: %v", err)
+		}
+	}
+	write("\n\n")
+	if _, err := handleCompileRuleSet(params); err != errRuleSetEmpty {
+		t.Fatalf("blank set: %v", err)
+	}
+	params.URL = "https://example.test/rules"
+	if _, err := handleCompileRuleSet(params); err == nil {
+		t.Fatal("requested a download in strict local validation mode")
 	}
 }
 

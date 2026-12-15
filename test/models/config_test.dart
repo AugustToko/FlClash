@@ -125,6 +125,7 @@ void main() {
         'skip-cert-verify': true,
         'delay-test-timeout': 5000,
         'mitm-capture': true,
+        'http-map-local': [],
       });
       expect(json, isNot(contains('mitm')));
     });

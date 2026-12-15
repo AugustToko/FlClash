@@ -36,6 +36,13 @@ CoreOptions coreOptions(Ref ref) {
     skipCertVerify: !checkCertificate,
     delayTestTimeout: delayTestTimeout,
     mitmCapture: rsFeature && mitmCapture,
+    httpMapLocal: ref.watch(
+      networkSettingProvider.select(
+        (state) => state.httpMapLocalEnabled
+            ? state.httpMapLocalRules
+            : const <HttpMapLocalRule>[],
+      ),
+    ),
   );
 }
 

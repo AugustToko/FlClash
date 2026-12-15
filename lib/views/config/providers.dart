@@ -91,7 +91,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
         for (final item
             in ref.read(clashProvidersProvider).value ??
                 const <ClashProvider>[])
-          if (item.isRemote) item.url,
+          if (item.isRemote && !item.surgeSource) item.url,
       },
     );
     if (res == null || !mounted) {
@@ -331,7 +331,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
             ),
             title: ChipTitle(
               title: provider.label,
-              chip: provider.behavior.name,
+              chip: provider.surgeSource ? 'Surge' : provider.behavior.name,
             ),
             subtitle: Text(
               provider.isRemote

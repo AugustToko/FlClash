@@ -396,7 +396,8 @@ class ProfilesAction extends _$ProfilesAction {
       ruleProviderSources: {
         for (final provider in ruleProviders)
           if (provider.isRemote)
-            (url: provider.url, ageSecretKey: ''): provider.label,
+            (url: provider.url, surgeSource: provider.surgeSource):
+                provider.label,
       },
       proxies: [for (final proxy in proxies) proxy.definition],
       groupNames: groupNames.toSet(),
@@ -404,35 +405,7 @@ class ProfilesAction extends _$ProfilesAction {
     try {
       return await compute(readCustomProfileImport, (bytes: bytes, app: app));
     } on SurgeProfileException catch (error) {
-      final strings = currentAppLocalizations;
-      final location = error.section == 'Surge'
-          ? 'Surge'
-          : 'Surge [${error.section}]';
-      final detail = switch (error.issue) {
-        SurgeProfileIssue.unsupported => strings.mitmSkipSetting,
-        SurgeProfileIssue.unsupportedRule => strings.mitmSkipRule,
-        SurgeProfileIssue.invalidUrl => strings.profileUrlInvalidValidationDesc,
-        SurgeProfileIssue.invalidHost => strings.invalidHostContent,
-        SurgeProfileIssue.invalidPort => strings.rulePreviewInvalidPort,
-        SurgeProfileIssue.invalidCidr => strings.invalidCidrContent,
-        SurgeProfileIssue.emptyGroup => strings.customIssueNoProxySource,
-        SurgeProfileIssue.missingPolicy => strings.invalidPolicy(
-          strings.unknown,
-        ),
-        SurgeProfileIssue.loop => strings.customIssueGroupLoop(
-          [
-            for (final line in error.cycle.take(8)) '#$line',
-            if (error.cycle.length > 8) '…',
-            '#${error.line}',
-          ].join(' → '),
-        ),
-        SurgeProfileIssue.duplicate => strings.existsTip(strings.name),
-        SurgeProfileIssue.limit => strings.importConfigInvalid,
-        SurgeProfileIssue.invalid => strings.mitmSkipUnreadable,
-      };
-      throw MessageException(
-        strings.lineIssueTip(error.line, strings.failedItem(location, detail)),
-      );
+      throw _surgeError(error);
     } on CustomImportException catch (error) {
       final appLocalizations = currentAppLocalizations;
       throw MessageException(switch (error.issue) {
@@ -449,10 +422,34 @@ class ProfilesAction extends _$ProfilesAction {
     }
   }
 
-  /// [config] replaces what [profileId] holds. The providers it adds are saved
-  /// before the groups and rules naming them, and loaded afterwards; the
-  /// future completes once they have loaded.
-  Future<void> importCustomProfile(int profileId, CustomProfileImport config) {
+  Future<void> importCustomProfile(
+    int profileId,
+    CustomProfileImport config,
+  ) async {
+    _profileUpdates.remove(profileId)?.complete();
+    if (config.surgeRuleSets.isNotEmpty) {
+      final profile = ref.read(profilesProvider).getProfile(profileId);
+      if (profile == null) return;
+      final revision = _beginProfileUpdate(profileId);
+      bool canCommit() => _canCommitProfile(profile, revision);
+      final providers = ref.read(clashProvidersActionProvider.notifier);
+      try {
+        final prepared = await providers._prepareSurgeImports(
+          config.surgeRuleSets,
+          canCommit,
+        );
+        if (!canCommit()) {
+          await Future.wait(prepared.map(providers._clearCache));
+          return;
+        }
+        final sets = ref.read(clashProvidersProvider.notifier);
+        for (final provider in prepared) {
+          sets.put(provider);
+        }
+      } finally {
+        _finishProfileUpdate(profileId, revision);
+      }
+    }
     final profiles = ref.read(profilesProvider.notifier);
     final clashProviders = ref.read(clashProvidersProvider.notifier);
     final loads = <({String label, Future<void> Function() load})>[];
@@ -483,6 +480,7 @@ class ProfilesAction extends _$ProfilesAction {
     }
     for (final (:label, :url, ageSecretKey: _, :content)
         in config.ruleProviders) {
+      if (config.surgeRuleSets.containsKey(label)) continue;
       final provider = ClashProvider.create(label: label, url: url);
       clashProviders.put(provider);
       loads.add((
@@ -655,4 +653,35 @@ class ProfilesAction extends _$ProfilesAction {
       );
     }
   }
+}
+
+MessageException _surgeError(SurgeProfileException error) {
+  final strings = currentAppLocalizations;
+  final location = error.section == 'Surge'
+      ? 'Surge'
+      : 'Surge [${error.section}]';
+  final detail = switch (error.issue) {
+    SurgeProfileIssue.unsupported => strings.mitmSkipSetting,
+    SurgeProfileIssue.unsupportedRule => strings.mitmSkipRule,
+    SurgeProfileIssue.invalidUrl => strings.profileUrlInvalidValidationDesc,
+    SurgeProfileIssue.invalidHost => strings.invalidHostContent,
+    SurgeProfileIssue.invalidPort => strings.rulePreviewInvalidPort,
+    SurgeProfileIssue.invalidCidr => strings.invalidCidrContent,
+    SurgeProfileIssue.emptyRuleSet => strings.ruleSetEmptyTip,
+    SurgeProfileIssue.emptyGroup => strings.customIssueNoProxySource,
+    SurgeProfileIssue.missingPolicy => strings.invalidPolicy(strings.unknown),
+    SurgeProfileIssue.loop => strings.customIssueGroupLoop(
+      [
+        for (final line in error.cycle.take(8)) '#$line',
+        if (error.cycle.length > 8) '…',
+        '#${error.line}',
+      ].join(' → '),
+    ),
+    SurgeProfileIssue.duplicate => strings.existsTip(strings.name),
+    SurgeProfileIssue.limit => strings.importConfigInvalid,
+    SurgeProfileIssue.invalid => strings.mitmSkipUnreadable,
+  };
+  return MessageException(
+    strings.lineIssueTip(error.line, strings.failedItem(location, detail)),
+  );
 }

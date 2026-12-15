@@ -14,7 +14,7 @@ typedef CustomImportApp = ({
   Set<String> profileLabels,
   Map<ProviderSource, String> profileSources,
   Set<String> ruleProviderLabels,
-  Map<ProviderSource, String> ruleProviderSources,
+  Map<({String url, bool surgeSource}), String> ruleProviderSources,
   List<Map<String, dynamic>> proxies,
   Set<String> groupNames,
 });
@@ -49,6 +49,7 @@ class CustomProfileImport {
   final List<ProxyGroup> proxyGroups;
   final List<Rule> rules;
   final ProfileOverrides overrides;
+  final Map<String, String> surgeRuleSets;
 
   final int droppedSubRules;
 
@@ -60,6 +61,7 @@ class CustomProfileImport {
     required this.proxyGroups,
     required this.rules,
     required this.overrides,
+    required this.surgeRuleSets,
     this.droppedSubRules = 0,
   });
 }
@@ -103,7 +105,10 @@ CustomProfileImport readCustomProfileImport(
   final ruleProviders = _importProviders(
     document['rule-providers'],
     labels: app.ruleProviderLabels,
-    sources: app.ruleProviderSources,
+    sources: {
+      for (final MapEntry(:key, :value) in app.ruleProviderSources.entries)
+        if (key.surgeSource == surge) (url: key.url, ageSecretKey: ''): value,
+    },
     payloadKey: 'payload',
     readsAgeSecretKey: false,
     requireRuleSafeLabels: surge,
@@ -132,6 +137,12 @@ CustomProfileImport readCustomProfileImport(
       if (rule.ruleAction != RuleAction.SUB_RULE) rule,
   ];
   return CustomProfileImport(
+    surgeRuleSets: {
+      if (surge)
+        for (final MapEntry(:key, :value)
+            in (_mapOf(document['rule-providers']) ?? const {}).entries)
+          if (value case {'url': final String url}) ruleSets[key]!: url,
+    },
     proxyProviders: proxyProviders.added,
     ruleProviders: ruleProviders.added,
     proxies: proxies.added,

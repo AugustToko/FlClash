@@ -23,6 +23,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
@@ -30,6 +31,12 @@ import '../helpers/preferences.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+class _RunningServiceSetupAction extends SetupAction {
+  @override
+  Future<DateTime?> serviceStartTime() async =>
+      DateTime.now().subtract(const Duration(minutes: 1));
+}
 
 class _RemovingProfilesAction extends ProfilesAction {
   @override
@@ -1689,7 +1696,61 @@ void main() {
       expect(listenersOpened, isTrue);
       expect(globalState.lastConfigCounts, counts);
       verify(() => core.setupConfig(any())).called(1);
+      verifyNever(() => core.updateConfig(any()));
     });
+
+    for (final enabled in [true, false]) {
+      test('Android service resume syncs Map Local enabled=$enabled without '
+          'reloading matching YAML', () async {
+        const rules = [HttpMapLocalRule(url: 'http://example.test/')];
+        final core = _MockCoreHandlerInterface();
+        when(() => core.startListener()).thenAnswer((_) async {});
+        when(() => core.updateConfig(any())).thenAnswer((_) async {});
+        final scoped = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWith(TestProfiles.new),
+            setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+            commonActionProvider.overrideWith(TestCommonAction.new),
+            setupActionProvider.overrideWith(_RunningServiceSetupAction.new),
+          ],
+        );
+        addTearDown(scoped.dispose);
+        scoped.listen(sharedStateProvider, (_, _) {});
+        final setup = scoped.read(setupActionProvider.notifier);
+        final settings = scoped.read(networkSettingProvider.notifier);
+        settings.value = NetworkProps(
+          httpMapLocalEnabled: !enabled,
+          httpMapLocalRules: rules,
+        );
+        final built = await setup.getProfile(
+          setupState: nullProfileSetupState,
+          patchConfig: scoped.read(patchClashConfigProvider),
+        );
+        await mockPreferences({
+          appliedConfigMd5Key: built.md5,
+          'sharedState': jsonEncode(scoped.read(sharedStateProvider)),
+        });
+        addTearDown(() => mockPreferences());
+        settings.update((s) => s.copyWith(httpMapLocalEnabled: enabled));
+
+        await setup.initStatus();
+
+        verify(() => core.startListener()).called(1);
+        verifyNever(() => core.setupConfig(any()));
+        final update =
+            verify(() => core.updateConfig(captureAny())).captured.single
+                as UpdateParams;
+        expect(update.options.httpMapLocal, enabled ? rules : isEmpty);
+        final saved = await SharedPreferences.getInstance();
+        final shared = SharedState.fromJson(
+          jsonDecode(saved.getString('sharedState')!) as Map<String, dynamic>,
+        );
+        expect(shared.setupParams?.options, update.options);
+        expect(shared.vpnOptions, isNotNull);
+        expect(saved.getString(appliedConfigMd5Key), built.md5);
+      });
+    }
 
     test('a config the Core rejected is pushed again once reverted, and the '
         'groups follow the Core through both', () async {

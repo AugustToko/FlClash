@@ -30,6 +30,9 @@ The update path carries these fields:
   `PatchClashConfig.testUrl`, `AppSettingProps.checkCertificate` as `skip-cert-verify`, and `Mitm.capture` as
   `mitm-capture`, which `setupOnly` resets and `coreJson` leaves out of the `mitm` section.
   `SetupParams.options` carries the same object, so a Core holds them from its first config.
+- `NetworkProps.httpMapLocalEnabled` and `httpMapLocalRules` select `CoreOptions.http-map-local`. Go validates the
+  complete table before replacing the active HTTP response map; disabling sends an empty table. These app-owned
+  settings do not enter profile YAML, and the same options reach Android's saved quick-start setup.
 
 On desktop, `updateListeners` rebuilds the TUN from the patched `tun`. Enabling TUN may need authorization first. When
 `requestAdmin` gets it newly granted, `updateConfig` restarts the Core instead of patching it. On Android,

@@ -567,6 +567,45 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get trafficHistory => 'Traffic history';
+
+  @override
+  String get trafficHistoryToday => 'Today';
+
+  @override
+  String get trafficHistoryThisMonth => 'This month';
+
+  @override
+  String get trafficHistoryLastMonth => 'Last month';
+
+  @override
+  String get trafficHistoryRecord => 'Record traffic locally';
+
+  @override
+  String get trafficHistoryScope =>
+      'Includes all observed connections, regardless of filters. Byte increases count on the local day each report arrives. Gaps are not estimated.';
+
+  @override
+  String trafficHistoryRetention(Object limit) {
+    return 'Hosts, policies, processes and byte totals stay on this device for this month and last month. Extra groups beyond $limit per day or report are combined under Other.';
+  }
+
+  @override
+  String get trafficHistoryClearPrompt =>
+      'Clear traffic history for both months? This leaves your recording setting unchanged.';
+
+  @override
+  String get trafficHistoryFailed =>
+      'Traffic history could not be read or saved. Totals may be incomplete.';
+
+  @override
+  String get trafficHistoryEmpty => 'No traffic recorded for this period.';
+
+  @override
+  String get trafficHistoryOff =>
+      'Turn on recording to count new traffic. Turning it off keeps saved totals.';
+
+  @override
   String get alwaysFindProcess => 'Always find process';
 
   @override
@@ -4971,4 +5010,54 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get networkLogbookStartupDeselectedProfile =>
       'Startup recovery deselected the profile and kept its file';
+
+  @override
+  String get httpMapLocal => 'HTTP Map Local';
+
+  @override
+  String get httpMapLocalDescription =>
+      'Return a custom response for an exact HTTP URL.';
+
+  @override
+  String get httpMapLocalScope =>
+      'For GET and HEAD requests through this device’s HTTP proxy. Matches the host, port and escaped path exactly; ignores request query parameters. Does not decrypt HTTPS or apply to TUN, SOCKS or LAN clients.';
+
+  @override
+  String get httpMapLocalLimits =>
+      'Up to 64 rules, 64 KiB per response and 256 KiB in total. HTML responses run in a sandbox without scripts.';
+
+  @override
+  String get httpMapLocalContentType => 'Content type';
+
+  @override
+  String get httpMapLocalInvalidUrl =>
+      'Enter an HTTP URL without credentials, query or fragment. Use ASCII host names and percent-encoded paths.';
+
+  @override
+  String get httpMapLocalInvalidStatus =>
+      'Use a status from 200–299 (except 204 and 205) or 400–599.';
+
+  @override
+  String get httpMapLocalInvalidContentType =>
+      'Enter a valid content type, such as application/json, without wildcards or control characters (up to 256 bytes).';
+
+  @override
+  String get httpMapLocalBodyTooLarge =>
+      'The response body exceeds 64 KiB in UTF-8.';
+
+  @override
+  String get httpMapLocalDuplicateUrl =>
+      'Another rule already matches this host, port and escaped path.';
+
+  @override
+  String get httpMapLocalTooManyRules =>
+      'Up to 64 Map Local rules can be saved.';
+
+  @override
+  String get httpMapLocalTotalTooLarge =>
+      'The combined response bodies exceed 256 KiB in UTF-8.';
+
+  @override
+  String get httpMapLocalChanged =>
+      'The rules changed while you were editing. Reopen the rule and try again.';
 }

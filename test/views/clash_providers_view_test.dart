@@ -245,15 +245,22 @@ void main() {
     expect(action.put.single.url, 'https://example.com/ads.list');
   });
 
-  testWidgets('a batch url import skips known urls and names each set apart', (
+  testWidgets('batch imports skip matching native URLs and keep Surge URLs', (
     tester,
   ) async {
+    const surge = ClashProvider(
+      id: 3,
+      label: 'Converted',
+      url: 'https://a.example/cn.list',
+      surgeSource: true,
+      format: RuleProviderFormat.text,
+    );
     final action = _RecordingClashProvidersAction();
     final container = _containerFor(
       tester,
       overrides: [
         clashProvidersProvider.overrideWith(
-          () => _TestClashProviders([appRules]),
+          () => _TestClashProviders([appRules, surge]),
         ),
         clashProvidersActionProvider.overrideWith(() => action),
       ],
@@ -267,6 +274,7 @@ void main() {
     );
     await tester.pump();
 
+    expect(find.widgetWithText(TonalChip, 'Surge'), findsOneWidget);
     await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import from URL'));
@@ -288,6 +296,7 @@ void main() {
       ('cn', 'https://a.example/cn.list'),
       ('cn(1)', 'https://b.example/cn.list'),
     ]);
+    expect(action.put.every((provider) => !provider.surgeSource), isTrue);
   });
 
   testWidgets('a rule set the Core cannot read says why and is not saved', (

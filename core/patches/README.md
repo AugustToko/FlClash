@@ -41,6 +41,20 @@ This lets it explain short-circuit decisions and follow named tables in
 evaluation order, using the same parsed rules as the router. A preview returns
 at most 32 trace entries and flags a partial trace when a limit is reached.
 
+`0005-http-local-response.patch` adds a callback to the HTTP proxy shared by
+the HTTP and mixed listeners. It runs after authentication and the CONNECT and
+Upgrade branches, before the proxy merges the two possible authorities or
+contacts an upstream. Returning nil keeps the normal forwarding path.
+
+The wrapper installs the callback once. `CoreOptions.http-map-local` supplies
+the complete list of local responses. An empty list disables it. Only bodyless
+GET and HEAD requests from loopback to absolute HTTP URLs qualify. A rule
+matches a host, a port and the exact escaped path, ignoring the query. Responses
+use inline text and fixed safety headers. The callback reads no local files and
+does not inspect tunnel or TLS payloads.
+
+## Updating patches
+
 When updating a patch, use an isolated checkout at the pinned Mihomo commit.
 Stage the preceding patches in filename order, apply the patch being edited
 to the worktree, and generate its replacement with `git diff --binary

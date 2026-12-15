@@ -857,6 +857,11 @@ class SetupAction extends _$SetupAction {
     return fallback;
   }
 
+  Future<void> _saveAndroidState() async {
+    await ref.read(vpnOptionsProvider.future);
+    await preferences.saveShareState(ref.read(sharedStateProvider));
+  }
+
   Future<_SetupTaskResult> _setupConfig({
     bool force = false,
     bool silence = false,
@@ -915,6 +920,12 @@ class SetupAction extends _$SetupAction {
       _appliedInputs = inputs;
       globalState.lastConfigCounts = realProfile.counts;
       await preloadInvoke?.call();
+      // Only an existing Android service can be resumed. Its cached options
+      // can lag behind the app's settings even when the YAML still matches.
+      if (preloadInvoke != null && _latestRunRequest?.resume == true) {
+        await updateConfig();
+        await globalState.safeRun(_saveAndroidState);
+      }
       return _SetupTaskResult.completed;
     }
     // Go answers a config it rejects by running its built-in default, which
@@ -924,8 +935,7 @@ class SetupAction extends _$SetupAction {
     globalState.lastConfigCounts = null;
     if (system.isAndroid) {
       try {
-        await ref.read(vpnOptionsProvider.future);
-        await preferences.saveShareState(ref.read(sharedStateProvider));
+        await _saveAndroidState();
         await preferences.saveAppliedConfigMd5(null);
       } catch (_) {
         if (!profileFailed) recordPreparationFailure();

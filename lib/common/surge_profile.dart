@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'cidr.dart';
 import 'mitm_network.dart';
@@ -14,6 +15,7 @@ enum SurgeProfileIssue {
   invalidPort,
   invalidCidr,
   emptyGroup,
+  emptyRuleSet,
   missingPolicy,
   loop,
   duplicate,
@@ -56,6 +58,9 @@ const _unsupportedSections = {
 };
 
 const _builtIns = {'DIRECT', 'REJECT', 'REJECT-DROP'};
+const maxSurgeRuleSetBytes = 16 * 1024 * 1024;
+const _maxLines = 100000;
+const _maxLineLength = 65536;
 const _reserved = {..._builtIns, 'GLOBAL', 'PASS', 'PASS-RULE', 'COMPATIBLE'};
 final _control = RegExp(r'[\x00-\x08\x0b-\x1f\x7f]');
 final _host = RegExp(r'^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.?$');
@@ -66,6 +71,46 @@ final _uuid = RegExp(r'^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$');
 
 bool _isComment(String line) =>
     line.startsWith('#') || line.startsWith(';') || line.startsWith('//');
+
+String _content(_Line line, String raw) {
+  if (line.number > _maxLines || raw.length > _maxLineLength) line.fail(.limit);
+  final text = raw.trim();
+  if (text.startsWith('#!') || text.startsWith('//!')) line.fail(.unsupported);
+  if (_isComment(text)) return '';
+  if (_control.hasMatch(raw)) line.fail();
+  return text;
+}
+
+String surgeRuleSetUrl(String url) => const _Line(1, 'Ruleset').url(url);
+
+/// Keep one line per source line so a Core validation error points at the same row.
+Uint8List convertSurgeRuleSet(Uint8List bytes) {
+  const first = _Line(1, 'Ruleset');
+  if (bytes.length > maxSurgeRuleSetBytes) first.fail(.limit);
+  final String content;
+  try {
+    content = utf8.decode(bytes);
+  } on FormatException {
+    first.fail();
+  }
+  final parser = _SurgeProfile();
+  final result = StringBuffer();
+  var empty = true;
+  for (final (index, raw) in LineSplitter.split(content).indexed) {
+    final line = _Line(index + 1, 'Ruleset');
+    final text = _content(line, raw);
+    if (text.isNotEmpty) {
+      final fields = line.fields(text, nested: true);
+      result.write(
+        parser._rule(line, fields.map(line.value).toList(), inline: true),
+      );
+      empty = false;
+    }
+    result.writeln();
+  }
+  if (empty) first.fail(.emptyRuleSet);
+  return utf8.encode(result.toString());
+}
 
 /// A different first content line leaves the document to the YAML importer.
 Map<String, Object?>? tryParseSurgeProfile(String text) {
@@ -259,13 +304,8 @@ final class _SurgeProfile {
     _Line? lastRule;
     for (final (index, raw) in lines.indexed) {
       final line = _Line(index + 1, section);
-      if (index >= 100000 || raw.length > 65536) line.fail(.limit);
-      final text = raw.trim();
-      if (text.startsWith('#!') || text.startsWith('//!')) {
-        line.fail(.unsupported);
-      }
-      if (text.isEmpty || _isComment(text)) continue;
-      if (_control.hasMatch(raw)) line.fail();
+      final text = _content(line, raw);
+      if (text.isEmpty) continue;
       final fields = line.fields(
         text,
         nested: section == 'Rule' || section == 'Ruleset',

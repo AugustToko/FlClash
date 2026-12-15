@@ -979,13 +979,23 @@ abstract class ClashProvider with _$ClashProvider {
     required int id,
     required String label,
     @Default('') String url,
+    @Default(false) bool surgeSource,
     @Default(RuleProviderBehavior.classical) RuleProviderBehavior behavior,
     @Default(RuleProviderFormat.yaml) RuleProviderFormat format,
     int? order,
   }) = _ClashProvider;
 
-  factory ClashProvider.create({required String label, String url = ''}) {
-    return ClashProvider(id: snowflake.id, label: label, url: url);
+  factory ClashProvider.create({
+    required String label,
+    String url = '',
+    bool surgeSource = false,
+  }) {
+    return ClashProvider(
+      id: snowflake.id,
+      label: label,
+      url: url,
+      surgeSource: surgeSource,
+    );
   }
 }
 
@@ -997,7 +1007,7 @@ typedef RuleSetInfo = ({
 extension ClashProviderExt on ClashProvider {
   /// Keyed by url so an edited url downloads afresh instead of reusing the
   /// cached body the old one left behind.
-  String get fileName => '$id@$url'.toMd5();
+  String get fileName => (surgeSource ? 'surge:$id@$url' : '$id@$url').toMd5();
 
   bool get isRemote => url.isNotEmpty;
 

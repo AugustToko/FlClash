@@ -1164,6 +1164,72 @@ abstract class AppLocalizations {
   /// **'Snapshot of up to {limit} recent connections still in the log that match your filters. Select a group to see its connections.'**
   String trafficRankingScope(Object limit);
 
+  /// No description provided for @trafficHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic history'**
+  String get trafficHistory;
+
+  /// No description provided for @trafficHistoryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get trafficHistoryToday;
+
+  /// No description provided for @trafficHistoryThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get trafficHistoryThisMonth;
+
+  /// No description provided for @trafficHistoryLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get trafficHistoryLastMonth;
+
+  /// No description provided for @trafficHistoryRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record traffic locally'**
+  String get trafficHistoryRecord;
+
+  /// No description provided for @trafficHistoryScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes all observed connections, regardless of filters. Byte increases count on the local day each report arrives. Gaps are not estimated.'**
+  String get trafficHistoryScope;
+
+  /// No description provided for @trafficHistoryRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts, policies, processes and byte totals stay on this device for this month and last month. Extra groups beyond {limit} per day or report are combined under Other.'**
+  String trafficHistoryRetention(Object limit);
+
+  /// No description provided for @trafficHistoryClearPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear traffic history for both months? This leaves your recording setting unchanged.'**
+  String get trafficHistoryClearPrompt;
+
+  /// No description provided for @trafficHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic history could not be read or saved. Totals may be incomplete.'**
+  String get trafficHistoryFailed;
+
+  /// No description provided for @trafficHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No traffic recorded for this period.'**
+  String get trafficHistoryEmpty;
+
+  /// No description provided for @trafficHistoryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on recording to count new traffic. Turning it off keeps saved totals.'**
+  String get trafficHistoryOff;
+
   /// No description provided for @alwaysFindProcess.
   ///
   /// In en, this message translates to:
@@ -8735,6 +8801,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Startup recovery deselected the profile and kept its file'**
   String get networkLogbookStartupDeselectedProfile;
+
+  /// No description provided for @httpMapLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP Map Local'**
+  String get httpMapLocal;
+
+  /// No description provided for @httpMapLocalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Return a custom response for an exact HTTP URL.'**
+  String get httpMapLocalDescription;
+
+  /// No description provided for @httpMapLocalScope.
+  ///
+  /// In en, this message translates to:
+  /// **'For GET and HEAD requests through this device’s HTTP proxy. Matches the host, port and escaped path exactly; ignores request query parameters. Does not decrypt HTTPS or apply to TUN, SOCKS or LAN clients.'**
+  String get httpMapLocalScope;
+
+  /// No description provided for @httpMapLocalLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 64 rules, 64 KiB per response and 256 KiB in total. HTML responses run in a sandbox without scripts.'**
+  String get httpMapLocalLimits;
+
+  /// No description provided for @httpMapLocalContentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Content type'**
+  String get httpMapLocalContentType;
+
+  /// No description provided for @httpMapLocalInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTP URL without credentials, query or fragment. Use ASCII host names and percent-encoded paths.'**
+  String get httpMapLocalInvalidUrl;
+
+  /// No description provided for @httpMapLocalInvalidStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a status from 200–299 (except 204 and 205) or 400–599.'**
+  String get httpMapLocalInvalidStatus;
+
+  /// No description provided for @httpMapLocalInvalidContentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid content type, such as application/json, without wildcards or control characters (up to 256 bytes).'**
+  String get httpMapLocalInvalidContentType;
+
+  /// No description provided for @httpMapLocalBodyTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The response body exceeds 64 KiB in UTF-8.'**
+  String get httpMapLocalBodyTooLarge;
+
+  /// No description provided for @httpMapLocalDuplicateUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Another rule already matches this host, port and escaped path.'**
+  String get httpMapLocalDuplicateUrl;
+
+  /// No description provided for @httpMapLocalTooManyRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 64 Map Local rules can be saved.'**
+  String get httpMapLocalTooManyRules;
+
+  /// No description provided for @httpMapLocalTotalTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The combined response bodies exceed 256 KiB in UTF-8.'**
+  String get httpMapLocalTotalTooLarge;
+
+  /// No description provided for @httpMapLocalChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The rules changed while you were editing. Reopen the rule and try again.'**
+  String get httpMapLocalChanged;
 }
 
 class _AppLocalizationsDelegate

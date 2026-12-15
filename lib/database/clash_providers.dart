@@ -13,6 +13,8 @@ class ClashProviders extends Table {
 
   TextColumn get url => text()();
 
+  BoolColumn get surgeSource => boolean().withDefault(const Constant(false))();
+
   TextColumn get behavior => textEnum<RuleProviderBehavior>().nullable()();
 
   TextColumn get format => textEnum<RuleProviderFormat>().nullable()();
@@ -47,13 +49,18 @@ class ClashProvidersDao extends DatabaseAccessor<Database>
 
   Selectable<String> fileNames() {
     final query = selectOnly(clashProviders)
-      ..addColumns([clashProviders.id, clashProviders.url])
+      ..addColumns([
+        clashProviders.id,
+        clashProviders.url,
+        clashProviders.surgeSource,
+      ])
       ..where(_isRuleProvider(clashProviders));
     return query.map(
       (row) => ClashProvider(
         id: row.read(clashProviders.id)!,
         label: '',
         url: row.read(clashProviders.url)!,
+        surgeSource: row.read(clashProviders.surgeSource)!,
       ).fileName,
     );
   }
@@ -87,6 +94,7 @@ extension RawClashProviderExt on RawClashProvider {
       id: id,
       label: label,
       url: url,
+      surgeSource: surgeSource,
       behavior: behavior ?? RuleProviderBehavior.classical,
       format: format ?? RuleProviderFormat.yaml,
       order: order,
@@ -101,6 +109,7 @@ extension ClashProvidersCompanionExt on ClashProvider {
       kind: ProviderKind.rule,
       label: label,
       url: url,
+      surgeSource: Value(surgeSource),
       behavior: Value(behavior),
       format: Value(format),
       order: Value(order ?? this.order),
