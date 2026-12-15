@@ -126,6 +126,7 @@ void main() {
         'delay-test-timeout': 5000,
         'mitm-capture': true,
         'http-map-local': [],
+        'http-url-rewrite': [],
       });
       expect(json, isNot(contains('mitm')));
     });

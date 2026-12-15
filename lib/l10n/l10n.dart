@@ -1203,7 +1203,7 @@ abstract class AppLocalizations {
   /// No description provided for @trafficHistoryRetention.
   ///
   /// In en, this message translates to:
-  /// **'Hosts, policies, processes and byte totals stay on this device for this month and last month. Extra groups beyond {limit} per day or report are combined under Other.'**
+  /// **'This device keeps hosts, policies, processes, source IPs and byte totals for this month and last month. Groups beyond {limit} per day or report are combined under Other.'**
   String trafficHistoryRetention(Object limit);
 
   /// No description provided for @trafficHistoryClearPrompt.
@@ -8879,6 +8879,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The rules changed while you were editing. Reopen the rule and try again.'**
   String get httpMapLocalChanged;
+
+  /// No description provided for @surgeRuleSetIntervalTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the resource auto-update switch and scheduled checks. Set 0 to update at every check. Manual refresh remains available when this is off.'**
+  String get surgeRuleSetIntervalTip;
+
+  /// No description provided for @trafficSourceScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Several devices can share a source IP. Unknown includes connections with no recorded source address.'**
+  String get trafficSourceScope;
+
+  /// No description provided for @trafficReportExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export traffic report (JSON)'**
+  String get trafficReportExport;
+
+  /// No description provided for @surgeSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Surge subscription'**
+  String get surgeSubscription;
+
+  /// No description provided for @surgeSubscriptionTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync replaces the converted profile and its rule sets. Use Extend for local changes.'**
+  String get surgeSubscriptionTip;
+
+  /// No description provided for @surgeSourceMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The URL in #!MANAGED-CONFIG must match the subscription URL.'**
+  String get surgeSourceMismatch;
+
+  /// No description provided for @surgeStrictUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'FlClash keeps the last valid profile if an update fails, so it cannot enforce strict=true.'**
+  String get surgeStrictUnsupported;
+
+  /// No description provided for @surgeConfigRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The Core rejected the converted Surge profile.'**
+  String get surgeConfigRejected;
+
+  /// No description provided for @httpUrlRewrite.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP URL Rewrite'**
+  String get httpUrlRewrite;
+
+  /// No description provided for @httpUrlRewriteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect or block requests by HTTP URL.'**
+  String get httpUrlRewriteDescription;
+
+  /// No description provided for @httpUrlRewriteScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The first matching rule takes priority over Map Local. Only bodyless GET and HEAD requests through this device’s HTTP proxy qualify. Queries are ignored. HTTPS stays encrypted.'**
+  String get httpUrlRewriteScope;
+
+  /// No description provided for @httpUrlRewriteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'End the path with * to match any suffix. End a trusted destination with \$1 to forward that suffix, including any private data in the path.'**
+  String get httpUrlRewriteHint;
+
+  /// No description provided for @httpUrlRewriteLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 64 rules. Each URL can contain up to 4,096 ASCII characters. Use percent encoding for other characters.'**
+  String get httpUrlRewriteLimits;
+
+  /// No description provided for @httpUrlRewriteRedirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect ({code})'**
+  String httpUrlRewriteRedirect(Object code);
+
+  /// No description provided for @httpUrlRewriteReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Block (403)'**
+  String get httpUrlRewriteReject;
+
+  /// No description provided for @httpUrlRewriteInvalidPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTP URL without credentials, query or fragment. Only one * is allowed, at the end of the path.'**
+  String get httpUrlRewriteInvalidPattern;
+
+  /// No description provided for @httpUrlRewriteInvalidDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTP or HTTPS URL without credentials, query or fragment. A final \$1 requires a source ending in *.'**
+  String get httpUrlRewriteInvalidDestination;
+
+  /// No description provided for @httpUrlRewriteLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'The destination matches this rule. Choose another destination to avoid a redirect loop.'**
+  String get httpUrlRewriteLoop;
+
+  /// No description provided for @httpUrlRewriteTooManyRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 64 URL rewrite rules can be saved.'**
+  String get httpUrlRewriteTooManyRules;
 }
 
 class _AppLocalizationsDelegate

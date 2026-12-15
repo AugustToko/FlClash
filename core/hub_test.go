@@ -519,7 +519,7 @@ func TestHandleShutdownTearsDownBackgroundWork(t *testing.T) {
 	if currentConfig != nil {
 		t.Error("currentConfig survived shutdown, so updateConfig would still patch a dead config")
 	}
-	if currentHTTPMapLocal.Load() != nil {
+	if currentHTTPRules.Load() != nil {
 		t.Error("local HTTP responses survived shutdown")
 	}
 	if isInit.Load() {

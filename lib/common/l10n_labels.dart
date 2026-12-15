@@ -1,5 +1,6 @@
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/http_map_local.dart';
+import 'package:fl_clash/models/http_url_rewrite.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/color.dart';
 
@@ -21,6 +22,29 @@ extension HttpMapLocalIssueLabel on HttpMapLocalIssue {
       currentAppLocalizations.httpMapLocalTooManyRules,
     HttpMapLocalIssue.totalTooLarge =>
       currentAppLocalizations.httpMapLocalTotalTooLarge,
+  };
+}
+
+extension HttpUrlRewriteActionLabel on HttpUrlRewriteAction {
+  String get label => switch (this) {
+    HttpUrlRewriteAction.redirect302 || HttpUrlRewriteAction.redirect307 =>
+      currentAppLocalizations.httpUrlRewriteRedirect(wire),
+    HttpUrlRewriteAction.reject => currentAppLocalizations.httpUrlRewriteReject,
+  };
+}
+
+extension HttpUrlRewriteIssueLabel on HttpUrlRewriteIssue {
+  String get label => switch (this) {
+    HttpUrlRewriteIssue.invalidPattern =>
+      currentAppLocalizations.httpUrlRewriteInvalidPattern,
+    HttpUrlRewriteIssue.invalidDestination =>
+      currentAppLocalizations.httpUrlRewriteInvalidDestination,
+    HttpUrlRewriteIssue.redirectLoop =>
+      currentAppLocalizations.httpUrlRewriteLoop,
+    HttpUrlRewriteIssue.duplicatePattern =>
+      currentAppLocalizations.httpMapLocalDuplicateUrl,
+    HttpUrlRewriteIssue.tooManyRules =>
+      currentAppLocalizations.httpUrlRewriteTooManyRules,
   };
 }
 
@@ -175,6 +199,7 @@ extension TrafficDimensionL10n on TrafficDimension {
     TrafficDimension.host => currentAppLocalizations.host,
     TrafficDimension.policy => currentAppLocalizations.trafficRankingPolicy,
     TrafficDimension.process => currentAppLocalizations.process,
+    TrafficDimension.sourceIP => currentAppLocalizations.sourceIp,
   };
 }
 

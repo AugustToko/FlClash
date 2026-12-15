@@ -595,7 +595,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String trafficHistoryRetention(Object limit) {
-    return 'Les hôtes, politiques, processus et volumes sont conservés sur cet appareil pour le mois en cours et le précédent. Au-delà de $limit groupes par jour ou par rapport, les groupes supplémentaires sont réunis dans « Autre ».';
+    return 'Les hôtes, politiques, processus, IP sources et volumes sont conservés sur cet appareil pour le mois en cours et le précédent. Au-delà de $limit groupes par jour ou par rapport, les groupes supplémentaires sont réunis dans « Autre ».';
   }
 
   @override
@@ -5123,4 +5123,77 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get httpMapLocalChanged =>
       'Les règles ont changé pendant la modification. Rouvrez la règle et réessayez.';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      'Suit le réglage de mise à jour automatique des ressources et les vérifications périodiques. La valeur 0 actualise à chaque vérification. L’actualisation manuelle reste disponible si cette option est désactivée.';
+
+  @override
+  String get trafficSourceScope =>
+      'Plusieurs appareils peuvent partager une IP source. Les connexions sans adresse source enregistrée figurent sous « Inconnu ».';
+
+  @override
+  String get trafficReportExport => 'Exporter le rapport de trafic (JSON)';
+
+  @override
+  String get surgeSubscription => 'Abonnement Surge';
+
+  @override
+  String get surgeSubscriptionTip =>
+      'La synchronisation remplace le profil converti et ses jeux de règles. Utilisez Extension pour vos modifications locales.';
+
+  @override
+  String get surgeSourceMismatch =>
+      'L’URL de #!MANAGED-CONFIG doit correspondre à celle de l’abonnement.';
+
+  @override
+  String get surgeStrictUnsupported =>
+      'FlClash garde le dernier profil valide si la mise à jour échoue et ne peut donc pas appliquer strict=true.';
+
+  @override
+  String get surgeConfigRejected =>
+      'Le moteur a rejeté le profil Surge converti.';
+
+  @override
+  String get httpUrlRewrite => 'Réécriture d’URL HTTP';
+
+  @override
+  String get httpUrlRewriteDescription =>
+      'Redirigez ou bloquez les requêtes selon leur URL HTTP.';
+
+  @override
+  String get httpUrlRewriteScope =>
+      'La première règle qui correspond prime sur le mappage local. Seules les requêtes GET et HEAD sans corps via le proxy HTTP de cet appareil sont traitées. Les paramètres de requête sont ignorés. HTTPS reste chiffré.';
+
+  @override
+  String get httpUrlRewriteHint =>
+      'Terminez le chemin par * pour accepter toute suite de caractères. Ajoutez \$1 à la fin d’une destination de confiance pour lui transmettre cette suite, y compris les éventuelles données privées du chemin.';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      'Jusqu’à 64 règles et 4 096 caractères ASCII par URL. Utilisez le codage en pourcentage pour les autres caractères.';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return 'Rediriger ($code)';
+  }
+
+  @override
+  String get httpUrlRewriteReject => 'Bloquer (403)';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      'Saisissez une URL HTTP sans identifiants, paramètres ni fragment. Un seul * est autorisé, à la fin du chemin.';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      'Saisissez une URL HTTP ou HTTPS sans identifiants, paramètres ni fragment. La destination ne peut se terminer par \$1 que si la source finit par *.';
+
+  @override
+  String get httpUrlRewriteLoop =>
+      'La destination correspond à cette règle. Choisissez-en une autre pour éviter une boucle de redirection.';
+
+  @override
+  String get httpUrlRewriteTooManyRules =>
+      'Vous pouvez enregistrer jusqu’à 64 règles de réécriture d’URL.';
 }

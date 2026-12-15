@@ -71,7 +71,7 @@ class Database extends _$Database {
   static Future<String> _appDatabasePath() => appPath.databasePath;
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 29;
 
   static QueryExecutor _openFile(File file) {
     return NativeDatabase.createInBackground(
@@ -187,12 +187,26 @@ class Database extends _$Database {
           await _createTableIfMissing(m, clashProviders);
         }
         // The v8 table rebuild reads every column in today's schema.
-        if (from < 27) {
+        if (from < 29) {
+          await _addColumnIfMissing(m, profiles, profiles.surgeSource);
           await _addColumnIfMissing(
             m,
             clashProviders,
-            clashProviders.surgeSource,
+            clashProviders.surgeType,
           );
+          await _addColumnIfMissing(
+            m,
+            clashProviders,
+            clashProviders.updateInterval,
+          );
+          final columns = await _columnsOf(clashProviders.actualTableName);
+          if (columns.contains('surge_source')) {
+            await customStatement(
+              'UPDATE clash_providers SET surge_type = ? '
+              'WHERE surge_source = 1 AND surge_type IS NULL',
+              [SurgeRuleSetType.ruleSet.name],
+            );
+          }
         }
         if (from < 8) {
           await m.alterTable(TableMigration(clashProviders));

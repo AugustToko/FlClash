@@ -8,6 +8,7 @@ export 'connection_log.dart';
 export 'connection_query.dart';
 export 'core.dart';
 export 'http_map_local.dart';
+export 'http_url_rewrite.dart';
 export 'ip_quality.dart';
 export 'profile.dart';
 export 'record_filter.dart';

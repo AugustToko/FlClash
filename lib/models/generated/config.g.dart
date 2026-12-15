@@ -286,6 +286,14 @@ _NetworkProps _$NetworkPropsFromJson(Map<String, dynamic> json) =>
               ?.map((e) => HttpMapLocalRule.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
+      httpUrlRewriteEnabled: json['httpUrlRewriteEnabled'] as bool? ?? false,
+      httpUrlRewriteRules:
+          (json['httpUrlRewriteRules'] as List<dynamic>?)
+              ?.map(
+                (e) => HttpUrlRewriteRule.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [],
     );
 
 Map<String, dynamic> _$NetworkPropsToJson(_NetworkProps instance) =>
@@ -299,6 +307,8 @@ Map<String, dynamic> _$NetworkPropsToJson(_NetworkProps instance) =>
       'authentication': instance.authentication,
       'httpMapLocalEnabled': instance.httpMapLocalEnabled,
       'httpMapLocalRules': instance.httpMapLocalRules,
+      'httpUrlRewriteEnabled': instance.httpUrlRewriteEnabled,
+      'httpUrlRewriteRules': instance.httpUrlRewriteRules,
     };
 
 _ProxiesStyleProps _$ProxiesStylePropsFromJson(Map<String, dynamic> json) =>

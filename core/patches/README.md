@@ -46,12 +46,21 @@ the HTTP and mixed listeners. It runs after authentication and the CONNECT and
 Upgrade branches, before the proxy merges the two possible authorities or
 contacts an upstream. Returning nil keeps the normal forwarding path.
 
-The wrapper installs the callback once. `CoreOptions.http-map-local` supplies
-the complete list of local responses. An empty list disables it. Only bodyless
-GET and HEAD requests from loopback to absolute HTTP URLs qualify. A rule
-matches a host, a port and the exact escaped path, ignoring the query. Responses
-use inline text and fixed safety headers. The callback reads no local files and
-does not inspect tunnel or TLS payloads.
+The wrapper installs the callback once. Only bodyless GET and HEAD requests
+from loopback to absolute HTTP URLs qualify. The request target and Host must
+agree. The wrapper validates and atomically publishes two lists, each disabled
+by sending an empty list. Both ignore the request query.
+
+- `CoreOptions.http-url-rewrite` checks up to 64 rules in order. The first
+  matching host, port and escaped path returns a 302 or 307 redirect with a
+  fixed HTTP(S) origin, or a 403 rejection. A terminal path `*` captures the
+  suffix for an optional final `$1` in the destination. A redirect exceeding
+  4096 bytes after expansion returns 414 locally.
+- If no rewrite matches, `CoreOptions.http-map-local` looks up the exact host,
+  port and escaped path and returns an inline text response when present.
+
+Responses carry fixed safety headers. The callback never follows a redirect,
+opens local files or inspects tunnel or TLS payloads.
 
 ## Updating patches
 

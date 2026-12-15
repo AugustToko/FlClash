@@ -98,7 +98,7 @@ func handleShutdown() {
 
 	configMu.Lock()
 	setRunning(false)
-	currentHTTPMapLocal.Store(nil)
+	currentHTTPRules.Store(nil)
 	listener.StopListener()
 	updater.StopGeoUpdater()
 	executor.Shutdown()

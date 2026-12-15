@@ -43,6 +43,13 @@ CoreOptions coreOptions(Ref ref) {
             : const <HttpMapLocalRule>[],
       ),
     ),
+    httpUrlRewrite: ref.watch(
+      networkSettingProvider.select(
+        (state) => state.httpUrlRewriteEnabled
+            ? state.httpUrlRewriteRules
+            : const <HttpUrlRewriteRule>[],
+      ),
+    ),
   );
 }
 

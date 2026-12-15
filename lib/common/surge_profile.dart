@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fl_clash/enum/enum.dart' show SurgeRuleSetType;
+
 import 'cidr.dart';
 import 'mitm_network.dart';
 import 'surge_rules.dart';
@@ -10,6 +12,8 @@ enum SurgeProfileIssue {
   invalid,
   unsupported,
   unsupportedRule,
+  strictManaged,
+  sourceMismatch,
   invalidUrl,
   invalidHost,
   invalidPort,
@@ -59,6 +63,7 @@ const _unsupportedSections = {
 
 const _builtIns = {'DIRECT', 'REJECT', 'REJECT-DROP'};
 const maxSurgeRuleSetBytes = 16 * 1024 * 1024;
+const maxSurgeProfileBytes = 16 * 1024 * 1024;
 const _maxLines = 100000;
 const _maxLineLength = 65536;
 const _reserved = {..._builtIns, 'GLOBAL', 'PASS', 'PASS-RULE', 'COMPATIBLE'};
@@ -66,26 +71,99 @@ final _control = RegExp(r'[\x00-\x08\x0b-\x1f\x7f]');
 final _host = RegExp(r'^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.?$');
 final _domain = RegExp(r'^[a-zA-Z0-9*?_.-]+$');
 final _decimal = RegExp(r'^[0-9]+$');
+final _signedDecimal = RegExp(r'^-?[0-9]+$');
+final _hostServer = RegExp(r'=\s*server:', caseSensitive: false);
 final _space = RegExp(r'\s');
 final _uuid = RegExp(r'^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$');
 
 bool _isComment(String line) =>
     line.startsWith('#') || line.startsWith(';') || line.startsWith('//');
 
-String _content(_Line line, String raw) {
+String _content(_Line line, String raw, {bool domainSet = false}) {
   if (line.number > _maxLines || raw.length > _maxLineLength) line.fail(.limit);
   final text = raw.trim();
-  if (text.startsWith('#!') || text.startsWith('//!')) line.fail(.unsupported);
-  if (_isComment(text)) return '';
+  if (domainSet) {
+    if (text.startsWith('#') || text.startsWith('//')) return '';
+  } else {
+    if (text.startsWith('#!') || text.startsWith('//!')) {
+      line.fail(.unsupported);
+    }
+    if (_isComment(text)) return '';
+  }
   if (_control.hasMatch(raw)) line.fail();
   return text;
 }
 
 String surgeRuleSetUrl(String url) => const _Line(1, 'Ruleset').url(url);
 
+bool isSurgeProfileUrl(String text) {
+  try {
+    const _Line(1, 'Surge').url(text);
+    return true;
+  } on SurgeProfileException {
+    return false;
+  }
+}
+
+({Map<String, Object?> config, Duration interval}) readManagedSurgeProfile(
+  Uint8List bytes,
+  String source,
+) {
+  const first = _Line(1, 'Surge');
+  if (bytes.length > maxSurgeProfileBytes) first.fail(.limit);
+  first.url(source);
+  final String content;
+  try {
+    content = utf8.decode(bytes);
+  } on FormatException {
+    first.fail();
+  }
+  final lines = LineSplitter.split(content);
+  final header = lines.firstOrNull?.trim() ?? '';
+  if (header.length > _maxLineLength) first.fail(.limit);
+  const marker = '#!MANAGED-CONFIG';
+  var interval = const Duration(days: 1);
+  final managed = header.startsWith(marker);
+  if (managed) {
+    final tokens = header.split(RegExp(r'\s+'));
+    if (tokens.first != marker || tokens.length < 2) first.fail();
+    if (Uri.parse(first.url(tokens[1])) != Uri.parse(source)) {
+      first.fail(.sourceMismatch);
+    }
+    final options = first.options(tokens.skip(2));
+    if (options.remove('interval') case final seconds?) {
+      interval = Duration(seconds: first.numberIn(seconds, 1, 2147483647));
+    }
+    if (first.flag(options.remove('strict') ?? 'false')) {
+      first.fail(.strictManaged);
+    }
+    if (options.isNotEmpty) first.fail(.unsupported);
+  }
+  if (header.isEmpty && content.trim().isEmpty) first.fail();
+  final config = _SurgeProfile().read(
+    managed ? const [''].followedBy(lines.skip(1)) : lines,
+  );
+  return (config: config, interval: interval);
+}
+
+int? parseSurgeUpdateInterval(String text) {
+  final raw = text.trim();
+  if (!_signedDecimal.hasMatch(raw)) return null;
+  final seconds = int.tryParse(raw);
+  if (seconds == null || seconds > 2147483647) return null;
+  return seconds < 0 ? -1 : seconds;
+}
+
+Uint8List convertSurgeDomainSet(Uint8List bytes) =>
+    _convertSet(bytes, domainSet: true);
+
+Uint8List convertSurgeRuleSet(Uint8List bytes) =>
+    _convertSet(bytes, domainSet: false);
+
 /// Keep one line per source line so a Core validation error points at the same row.
-Uint8List convertSurgeRuleSet(Uint8List bytes) {
-  const first = _Line(1, 'Ruleset');
+Uint8List _convertSet(Uint8List bytes, {required bool domainSet}) {
+  final section = domainSet ? 'DOMAIN-SET' : 'Ruleset';
+  final first = _Line(1, section);
   if (bytes.length > maxSurgeRuleSetBytes) first.fail(.limit);
   final String content;
   try {
@@ -97,13 +175,19 @@ Uint8List convertSurgeRuleSet(Uint8List bytes) {
   final result = StringBuffer();
   var empty = true;
   for (final (index, raw) in LineSplitter.split(content).indexed) {
-    final line = _Line(index + 1, 'Ruleset');
-    final text = _content(line, raw);
+    final line = _Line(index + 1, section);
+    final text = _content(line, raw, domainSet: domainSet);
     if (text.isNotEmpty) {
-      final fields = line.fields(text, nested: true);
-      result.write(
-        parser._rule(line, fields.map(line.value).toList(), inline: true),
-      );
+      if (domainSet) {
+        final suffix = text.startsWith('.');
+        final domain = line.domain(suffix ? text.substring(1) : text);
+        result.write(suffix ? 'DOMAIN-SUFFIX,$domain' : 'DOMAIN,$domain');
+      } else {
+        final fields = line.fields(text, nested: true);
+        result.write(
+          parser._rule(line, fields.map(line.value).toList(), inline: true),
+        );
+      }
       empty = false;
     }
     result.writeln();
@@ -119,7 +203,7 @@ Map<String, Object?>? tryParseSurgeProfile(String text) {
     final line = raw.trim();
     if (line.isEmpty || _isComment(line)) continue;
     if (!line.startsWith('[')) return null;
-    if (text.length > 16 * 1024 * 1024) {
+    if (text.length > maxSurgeProfileBytes) {
       throw const SurgeProfileException(1, 'Surge', .limit);
     }
     return _SurgeProfile().read(lines);
@@ -165,12 +249,40 @@ final class _Line {
     return text;
   }
 
+  String domain(String text) {
+    final name = text.endsWith('.') ? text.substring(0, text.length - 1) : text;
+    if (name.length > 253 ||
+        !_host.hasMatch(name) ||
+        name.endsWith('.') ||
+        name
+            .split('.')
+            .any(
+              (part) =>
+                  part.length > 63 ||
+                  part.startsWith('-') ||
+                  part.endsWith('-'),
+            )) {
+      fail(.invalidHost);
+    }
+    return name.toLowerCase();
+  }
+
+  String dnsPattern(String text) {
+    final wildcard = text.startsWith('*.');
+    final name = wildcard ? text.substring(2) : text;
+    if (name.contains('*') || name.contains('?') || name.startsWith('-')) {
+      fail(.unsupported);
+    }
+    return wildcard ? '.${domain(name)}' : domain(name);
+  }
+
   String url(String text, {bool dns = false}) {
     final schemes = dns
         ? const {'https', 'h3', 'tls', 'quic', 'tcp'}
         : const {'https', 'http'};
     final uri = Uri.tryParse(text);
     if (text.length > 2048 ||
+        _control.hasMatch(text) ||
         _space.hasMatch(text) ||
         text.contains(r'\') ||
         uri == null ||
@@ -189,7 +301,7 @@ final class _Line {
   }
 
   String dnsServer(String value) {
-    if (value == 'system') return 'system://';
+    if (value == 'system' || value == 'syslib') return 'system://';
     if (value.contains('://')) {
       return mitmDnsServer(url(value, dns: true)) ?? fail(.invalidUrl);
     }
@@ -294,9 +406,9 @@ final class _SurgeProfile {
   final _rules = <_Statement>[];
   final _inline = <String, List<String>>{};
   final _providers = <String, _Definition>{};
-  final _remoteNames = <String, String>{};
+  final _remoteNames = <Uri, String>{};
   final _general = <String, _Statement>{};
-  final _resolverPolicy = <String, String>{};
+  final _hosts = <_Statement>[];
 
   Map<String, Object?> read(Iterable<String> lines) {
     var section = 'Surge';
@@ -320,6 +432,7 @@ final class _SurgeProfile {
           section = 'Ruleset';
           ruleSet = header.substring('ruleset '.length).trim();
           if (ruleSet.isEmpty ||
+              ruleSet == '<<' ||
               ruleSet.length > 64 ||
               ruleSet.contains(RegExp(r'[,/:*()]')) ||
               surgeBuiltInRuleSets.containsKey(ruleSet.toUpperCase()) ||
@@ -351,7 +464,9 @@ final class _SurgeProfile {
           _inline[ruleSet]!.add(
             _rule(line, fields.map(line.value).toList(), inline: true),
           );
-        case 'Proxy' || 'Proxy Group' || 'General' || 'Host':
+        case 'Host':
+          _hosts.add((line: line, fields: fields));
+        case 'Proxy' || 'Proxy Group' || 'General':
           _assignment(line, fields);
         default:
           line.fail();
@@ -362,13 +477,46 @@ final class _SurgeProfile {
     }
     final settings = _settings();
     final groups = _policies(settings);
+    final rules = [for (final (:line, :fields) in _rules) _rule(line, fields)];
+    if (_hosts.isNotEmpty) settings.dns['nameserver-policy'] = _hostPolicies();
     return {
       'proxies': _proxies.values.toList(),
       'proxy-groups': groups,
-      'rules': [for (final (:line, :fields) in _rules) _rule(line, fields)],
+      'rules': rules,
       'rule-providers': _providers,
       if (settings.dns.isNotEmpty) 'dns': settings.dns,
     };
+  }
+
+  Map<String, String> _hostPolicies() {
+    const prefix = 'DOMAIN-SET:';
+    final policies = <String, String>{};
+    for (final (:line, :fields) in _hosts) {
+      final split = _hostServer.firstMatch(fields.first);
+      if (split == null) line.fail(.unsupported);
+      final key = line.value(fields.first.substring(0, split.start));
+      final name = key.toUpperCase().startsWith(prefix)
+          ? 'rule-set:${_provider(line, key.substring(prefix.length).trim(), .domainSet, null)}'
+          : line.dnsPattern(key);
+      if (policies.containsKey(name)) line.fail(.duplicate);
+      // Mihomo prefers the most specific key, while Surge takes the first.
+      for (
+        var dot = name.indexOf('.', 1);
+        dot >= 0;
+        dot = name.indexOf('.', dot + 1)
+      ) {
+        if (policies.containsKey(name.substring(dot))) line.fail(.unsupported);
+      }
+      final servers = [
+        line.dnsServer(line.value(fields.first.substring(split.end))),
+        for (final field in fields.skip(1)) line.dnsServer(line.value(field)),
+      ];
+      if (servers.any((s) => s.contains(';') || s.contains(','))) {
+        line.fail(.unsupported);
+      }
+      policies[name] = servers.join(', ');
+    }
+    return policies;
   }
 
   void _assignment(_Line line, List<String> fields) {
@@ -381,14 +529,6 @@ final class _SurgeProfile {
         final key = name.toLowerCase();
         if (_general.containsKey(key)) line.fail();
         _general[key] = statement;
-      case 'Host':
-        if (!_domain.hasMatch(name) ||
-            fields.length != 1 ||
-            !first.startsWith('server:')) {
-          line.fail(.unsupported);
-        }
-        if (_resolverPolicy.containsKey(name)) line.fail();
-        _resolverPolicy[name] = line.dnsServer(first.substring(7).trim());
       default:
         if (name.length > (section == 'Proxy' ? 255 : 64) ||
             name != name.trim() ||
@@ -438,8 +578,8 @@ final class _SurgeProfile {
             }
           }
         case 'always-real-ip':
-          if (!values.every(_domain.hasMatch)) line.fail(.invalidHost);
-          dns['fake-ip-filter'] = values;
+          dns['fake-ip-filter'] = values.map(line.dnsPattern).toList();
+          dns['fake-ip-filter-mode'] = 'blacklist';
         case 'proxy-test-url':
           testUrl = line.url(single());
         case 'test-timeout':
@@ -448,7 +588,6 @@ final class _SurgeProfile {
           line.fail(.unsupported);
       }
     }
-    if (_resolverPolicy.isNotEmpty) dns['nameserver-policy'] = _resolverPolicy;
     if (encrypted.isNotEmpty) {
       dns['nameserver'] = encrypted.toList();
       dns['default-nameserver'] = plain.isEmpty
@@ -612,11 +751,16 @@ final class _SurgeProfile {
     );
   }
 
-  String _provider(_Line line, String reference) {
+  String _provider(
+    _Line line,
+    String reference,
+    SurgeRuleSetType type,
+    int? interval,
+  ) {
     final builtin = reference.toUpperCase();
     final payload = surgeBuiltInRuleSets[builtin] ?? _inline[reference];
-    if (payload != null) {
-      if (payload.isEmpty) line.fail();
+    if (payload != null && type == SurgeRuleSetType.ruleSet) {
+      if (payload.isEmpty || interval != null) line.fail();
       final name = surgeBuiltInRuleSets.containsKey(builtin)
           ? builtin
           : reference;
@@ -624,15 +768,25 @@ final class _SurgeProfile {
       return name;
     }
     final url = line.url(reference);
-    return _remoteNames.putIfAbsent(url, () {
-      if (_remoteNames.length >= 128) line.fail(.limit);
-      var name = 'Surge ${_remoteNames.length + 1}';
-      while (_inline.containsKey(name)) {
-        name += '-';
+    final key = Uri.parse(url);
+    if (_remoteNames[key] case final existing?) {
+      if (_providers[existing]!['surge-type'] != type.name) {
+        line.fail(.duplicate);
       }
-      _providers[name] = {'type': 'http', 'url': url};
-      return name;
-    });
+      return existing;
+    }
+    if (_remoteNames.length >= 128) line.fail(.limit);
+    var name = 'Surge ${_remoteNames.length + 1}';
+    while (_inline.containsKey(name)) {
+      name += '-';
+    }
+    _providers[name] = {
+      'type': 'http',
+      'url': url,
+      'surge-type': type.name,
+      'update-interval': interval ?? Duration.secondsPerDay,
+    };
+    return _remoteNames[key] = name;
   }
 
   String _rule(
@@ -648,18 +802,30 @@ final class _SurgeProfile {
       return 'MATCH,${_target(line, parts[1])}';
     }
     final count = hasTarget ? 3 : 2;
-    if (parts.length != count && parts.length != count + 1) line.fail();
-    final noResolve = parts.length > count;
-    if (noResolve &&
-        (parts.last.toLowerCase() != 'no-resolve' ||
-            !const {
-              'IP-CIDR',
-              'IP-CIDR6',
-              'IP-ASN',
-              'GEOIP',
-              'RULE-SET',
-            }.contains(type))) {
-      line.fail(.unsupported);
+    if (parts.length < count) line.fail();
+    var noResolve = false;
+    int? interval;
+    for (final option in parts.skip(count)) {
+      if (option.toLowerCase() == 'no-resolve' &&
+          const {
+            'IP-CIDR',
+            'IP-CIDR6',
+            'IP-ASN',
+            'GEOIP',
+            'RULE-SET',
+          }.contains(type)) {
+        if (noResolve) line.fail(.duplicate);
+        noResolve = true;
+      } else if (!inline &&
+          (type == 'RULE-SET' || type == 'DOMAIN-SET') &&
+          option.contains('=')) {
+        final (key, value) = line.assignment(option);
+        if (key.toLowerCase() != 'update-interval') line.fail(.unsupported);
+        if (interval != null) line.fail(.duplicate);
+        interval = parseSurgeUpdateInterval(value) ?? line.fail();
+      } else {
+        line.fail(.unsupported);
+      }
     }
     var value = parts[1];
     if (!const {'AND', 'OR', 'NOT'}.contains(type) &&
@@ -689,7 +855,9 @@ final class _SurgeProfile {
           children.add('($child)');
         }
         value = '(${children.join(',')})';
-      case 'DOMAIN' || 'DOMAIN-SUFFIX' || 'DOMAIN-KEYWORD' || 'DOMAIN-WILDCARD':
+      case 'DOMAIN' || 'DOMAIN-SUFFIX':
+        value = line.domain(value);
+      case 'DOMAIN-KEYWORD' || 'DOMAIN-WILDCARD':
         if (!_domain.hasMatch(value)) line.fail(.invalidHost);
       case 'IP-CIDR' || 'IP-CIDR6':
         if (!isCidr(value) || (type == 'IP-CIDR6') != value.contains(':')) {
@@ -715,8 +883,14 @@ final class _SurgeProfile {
         line.numberIn(value, 1, 4294967295);
       case 'GEOIP':
         if (!RegExp(r'^[a-zA-Z]{2}$').hasMatch(value)) line.fail();
-      case 'RULE-SET' when !inline:
-        value = _provider(line, value);
+      case 'RULE-SET' || 'DOMAIN-SET' when !inline:
+        action = 'RULE-SET';
+        value = _provider(
+          line,
+          value,
+          type == 'DOMAIN-SET' ? .domainSet : .ruleSet,
+          interval,
+        );
       default:
         line.fail(.unsupportedRule);
     }

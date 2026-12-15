@@ -100,6 +100,14 @@ class Request {
   }
 
   Future<Uint8List> getRuleSetBytes(String url, {required int maxBytes}) async {
+    final response = await getBoundedFileResponse(url, maxBytes: maxBytes);
+    return response.data ?? Uint8List(0);
+  }
+
+  Future<Response<Uint8List>> getBoundedFileResponse(
+    String url, {
+    required int maxBytes,
+  }) async {
     final response = await _download<Uint8List>(
       url,
       ResponseType.bytes,
@@ -112,7 +120,10 @@ class Request {
         response: response,
       );
     }
-    return response.data ?? Uint8List(0);
+    if ((response.data?.length ?? 0) > maxBytes) {
+      throw const FormatException();
+    }
+    return response;
   }
 
   Future<Response<Uint8List>> getFileResponseForUrl(String url) async {

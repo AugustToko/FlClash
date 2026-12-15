@@ -41,12 +41,13 @@ void main() {
     String host = 'home.test',
     String policy = 'Work',
     String process = 'browser',
+    String sourceIP = '',
     int up = 0,
     int down = 0,
   }) => TrackerInfo(
     id: id,
     start: start ?? now,
-    metadata: Metadata(host: host, process: process),
+    metadata: Metadata(host: host, process: process, sourceIP: sourceIP),
     chains: policy.isEmpty ? const [] : ['leaf', policy],
     rule: 'Match',
     rulePayload: '',
@@ -171,6 +172,129 @@ void main() {
   });
 
   test(
+    'a poll that noticed a close cannot swallow the final traffic event',
+    () async {
+      await history.setEnabled(true);
+      final polled = row('brief').copyWith(closedAt: now);
+      history
+        ..changed({'brief': (upload: 3, download: 25)}, lookup: (_) => polled)
+        ..changed({'brief': (upload: 5, download: 30)}, lookup: (_) => polled)
+        ..closed(['brief'])
+        ..changed({'brief': (upload: 5, download: 30)}, lookup: (_) => polled)
+        ..closed(['brief']);
+      expect((await read()).totals.total, 35);
+    },
+  );
+
+  test(
+    'turning off stops sampling while an earlier write is blocked',
+    () async {
+      final store = _BlockedStore()..fail = false;
+      history = TrafficHistory.withStorage(store, now: () => now);
+      await history.setEnabled(true);
+      history.opened(row('active', up: 6));
+      final writing = history.flush();
+      await store.entered.future;
+      final disabling = history.setEnabled(false);
+      history
+        ..changed({'active': (upload: 42, download: 300)})
+        ..opened(row('after', down: 900));
+      store.resume.complete();
+      await Future.wait([writing, disabling]);
+      expect(history.enabled, isFalse);
+      expect((await read()).totals.total, 6);
+    },
+  );
+
+  test('reconnecting invalidates a queued opt-in snapshot', () async {
+    final existing = row('old', down: 10);
+    final enabling = history.setEnabled(true, baseline: [existing]);
+    now = now.add(const Duration(seconds: 1));
+    history
+      ..setAvailable(false)
+      ..setAvailable(true);
+    await enabling;
+    history
+      ..changed({'old': (upload: 0, download: 200)}, lookup: (_) => existing)
+      ..changed({'old': (upload: 0, download: 205)});
+    expect((await read()).totals.download, 5);
+  });
+
+  test(
+    'late rule matches refine subsequent traffic without replaying the opening',
+    () async {
+      await history.setEnabled(true);
+      final snapshot = row('a', up: 20);
+      final opening = snapshot.copyWith(
+        upload: 5,
+        ruleMatch: connectionRuleMatchFromJson({
+          'index': 4,
+          'table': '',
+          'type': 'Domain',
+          'payload': 'home.test',
+          'target': 'Matched',
+        }),
+      );
+      history
+        ..changed({'a': (upload: 20, download: 0)}, lookup: (_) => snapshot)
+        ..opened(opening)
+        ..changed({'a': (upload: 22, download: 8)})
+        ..opened(opening)
+        ..changed({'a': (upload: 3, download: 12)})
+        ..changed({'a': (upload: 25, download: 1)});
+      final policies = await read(by: TrafficDimension.policy);
+      expect(policies.totals.total, 37);
+      expect(
+        {for (final g in policies.groups) g.key: g.totals.total},
+        {'Work': 20, 'Matched': 17},
+      );
+    },
+  );
+
+  test('an ID reused after a missing opening starts a new sequence', () async {
+    await history.setEnabled(true);
+    history
+      ..changed({'unknown': (upload: 100, download: 0)})
+      ..closed(['unknown'])
+      ..opened(row('known', up: 5))
+      ..closed(['known']);
+    now = now.add(const Duration(seconds: 1));
+    final replacement = row('known', host: 'replacement.test');
+    history
+      ..opened(row('unknown', down: 3))
+      ..changed({'unknown': (upload: 0, download: 5)})
+      ..changed({'known': (upload: 1, download: 5)}, lookup: (_) => replacement)
+      ..closed(['known'])
+      ..changed({
+        'known': (upload: 900, download: 900),
+      }, lookup: (_) => replacement);
+    final report = await read();
+    expect(report.totals.total, 16);
+    expect(report.groups.last.key, 'replacement.test');
+    expect(report.groups.last.totals.total, 6);
+  });
+
+  test(
+    'a falling count needs a newer start to establish an ID reuse',
+    () async {
+      await history.setEnabled(true);
+      final first = row('id', up: 100, down: 20);
+      history.opened(first);
+      now = now.add(const Duration(seconds: 1));
+      final second = row('id', host: 'replacement.test');
+      history
+        ..changed({'id': (upload: 50, download: 22)}, lookup: (_) => first)
+        ..changed({'id': (upload: 2, download: 1)}, lookup: (_) => second)
+        ..changed({'id': (upload: 3, download: 4)})
+        ..opened(first);
+      final report = await read();
+      expect(report.totals.total, 129);
+      expect(report.groups.last.key, 'replacement.test');
+      expect(report.groups.last.totals.total, 7);
+    },
+  );
+
+  test(
     'the receipt day owns the increment, including New Year and leap day',
     () async {
       now = DateTime.utc(2027, 12, 31, 23, 59, 59);
@@ -206,6 +330,7 @@ void main() {
             'host',
             'policy',
             'process',
+            'sourceIP',
             'overflow',
             'upload',
             'download',
@@ -216,6 +341,78 @@ void main() {
       }
     },
   );
+
+  test('version one keeps its setting, previous totals and overflow', () async {
+    final old = sqlite3.open(file.path);
+    try {
+      old.execute('''
+        PRAGMA user_version = 1;
+        CREATE TABLE settings (id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL);
+        INSERT INTO settings VALUES (1, 1);
+        CREATE TABLE daily (
+          day INTEGER NOT NULL,
+          host TEXT NOT NULL,
+          policy TEXT NOT NULL,
+          process TEXT NOT NULL,
+          overflow INTEGER NOT NULL,
+          upload INTEGER NOT NULL,
+          download INTEGER NOT NULL,
+          PRIMARY KEY (day, overflow, host, policy, process)
+        ) WITHOUT ROWID;
+        CREATE TRIGGER bound_daily_groups AFTER INSERT ON daily BEGIN SELECT 1; END;
+        INSERT INTO daily VALUES
+          (20261130, 'last.test', 'Work', 'browser', 0, 1, 2),
+          (20261201, 'home.test', 'Work', 'browser', 0, 5, 7),
+          (20261201, '', '', '', 1, 9, 11);
+      ''');
+    } finally {
+      old.close();
+    }
+    await history.start();
+    expect(history.enabled, isTrue);
+    history
+      ..opened(row('first', sourceIP: '192.0.2.1', up: 3))
+      ..opened(row('second', sourceIP: '2001:db8::1', down: 4));
+    await history.close();
+    history = open();
+    final byIP = await read(by: TrafficDimension.sourceIP);
+    expect(byIP.totals.total, 39);
+    expect(
+      {for (final group in byIP.groups) group.key: group.totals.total},
+      {'': 12, '192.0.2.1': 3, '2001:db8::1': 4, null: 20},
+    );
+    expect((await read(period: TrafficPeriod.lastMonth)).totals.total, 3);
+    final unknown = await read(filters: {TrafficDimension.sourceIP: ''});
+    expect(unknown.groups.single.key, 'home.test');
+    expect(unknown.totals.total, 12);
+    final one = await read(
+      by: TrafficDimension.process,
+      filters: {
+        TrafficDimension.host: 'home.test',
+        TrafficDimension.policy: 'Work',
+        TrafficDimension.sourceIP: '2001:db8::1',
+      },
+    );
+    expect(one.groups.single.key, 'browser');
+    expect(one.totals.download, 4);
+    expect(one.totals.upload, 0);
+  });
+
+  test('late source metadata applies only to subsequent increments', () async {
+    await history.setEnabled(true);
+    final initial = row('a', up: 4);
+    history
+      ..changed({'a': (upload: 4, download: 0)}, lookup: (_) => initial)
+      ..opened(row('a', sourceIP: '192.0.2.9', up: 2))
+      ..changed({'a': (upload: 9, download: 8)})
+      ..opened(initial)
+      ..changed({'a': (upload: 9, download: 10)});
+    final report = await read(by: TrafficDimension.sourceIP);
+    expect(
+      {for (final g in report.groups) g.key: g.totals.total},
+      {'': 4, '192.0.2.9': 15},
+    );
+  });
 
   test(
     'a report partitions traffic into exact host, policy and process groups',
@@ -245,6 +442,62 @@ void main() {
       );
       expect(apps.groups.map((g) => g.key), ['browser', 'Mail']);
       expect(apps.totals.total, 7);
+    },
+  );
+
+  test(
+    'rolling the local day back hides later bytes without deleting them',
+    () async {
+      now = DateTime(2028, 2, 29, 0, 10);
+      await history.setEnabled(true);
+      history.opened(row('saved', up: 15));
+      await history.flush();
+      history.opened(row('pending', down: 10));
+      now = DateTime(2028, 2, 28, 23, 55);
+      history.changed({'saved': (upload: 18, download: 0)});
+      expect((await read()).totals.total, 3);
+      expect((await read(period: TrafficPeriod.thisMonth)).totals.total, 3);
+      now = DateTime(2028, 2, 29, 0, 15);
+      expect((await read()).totals.total, 25);
+      expect((await read(period: TrafficPeriod.thisMonth)).totals.total, 28);
+    },
+  );
+
+  test('unknown groups can be filtered without pulling in Other', () async {
+    await history.setEnabled(true);
+    history
+      ..opened(row('unknown', host: '', process: 'app', up: 4))
+      ..opened(row('full', host: 'h' * historyKeyLimit, down: 8))
+      ..opened(row('overflow', host: 'h' * (historyKeyLimit + 1), down: 30));
+    final all = await read();
+    expect(all.groups.map((g) => g.key), ['h' * historyKeyLimit, '', null]);
+    expect(all.totals.total, 42);
+    final filtered = await read(
+      by: TrafficDimension.process,
+      filters: {TrafficDimension.host: ''},
+    );
+    expect(filtered.groups.single.key, 'app');
+    expect(filtered.totals.total, 4);
+  });
+
+  test(
+    'a full batch cannot displace an already saved group after restart',
+    () async {
+      await history.setEnabled(true);
+      history.opened(row('first', up: 3));
+      await history.close();
+      history = open();
+      await history.start();
+      for (var i = 0; i < historyGroupLimit; i++) {
+        history.opened(row('id-$i', host: '$i.test', up: 1));
+      }
+      history.opened(row('repeat', down: 20));
+      final report = await read();
+      expect(report.groups.first.key, 'home.test');
+      expect(report.groups.first.totals.total, 23);
+      expect(report.groups.last.key, isNull);
+      expect(report.groups.last.totals.total, 1);
+      expect(report.totals.total, historyGroupLimit + 23);
     },
   );
 
@@ -349,6 +602,22 @@ void main() {
     },
   );
 
+  test('a failed final write is retried without resuming recording', () async {
+    final store = _BlockedStore()..resume.complete();
+    history = TrafficHistory.withStorage(store, now: () => now);
+    await history.setEnabled(true);
+    history.opened(row('before', up: 8, down: 1));
+    await history.setEnabled(false);
+    expect(history.enabled, isFalse);
+    expect(history.failed, isTrue);
+    history.opened(row('after', up: 999));
+    store.fail = false;
+    await history.flush();
+    expect(history.failed, isFalse);
+    expect(await store.isEnabled(), isFalse);
+    expect((await read()).totals.total, 9);
+  });
+
   test(
     'clear after an in-flight failure and pause cannot restore the old batch',
     () async {
@@ -401,6 +670,55 @@ void main() {
   );
 
   test(
+    'a rejected SQL clear preserves the setting, saved bytes and pending bytes',
+    () async {
+      await history.setEnabled(true);
+      history.opened(row('old', up: 25));
+      await history.flush();
+      final raw = sqlite3.open(file.path);
+      try {
+        raw.execute('''
+        CREATE TRIGGER reject_clear BEFORE DELETE ON daily
+        BEGIN
+          SELECT RAISE(ABORT, 'blocked');
+        END
+      ''');
+        history.changed({'old': (upload: 40, download: 5)});
+        await history.clear();
+        expect(history.failed, isTrue);
+        expect(history.enabled, isTrue);
+        expect(raw.select('SELECT enabled FROM settings').single['enabled'], 1);
+        expect(raw.select('SELECT upload FROM daily').single['upload'], 25);
+        raw.execute('DROP TRIGGER reject_clear');
+      } finally {
+        raw.close();
+      }
+      expect((await read()).totals.total, 45);
+      expect(history.enabled, isTrue);
+      await history.clear();
+      expect((await read()).groups, isEmpty);
+      expect(history.enabled, isTrue);
+    },
+  );
+
+  test(
+    'an unavailable path is retried without deleting unrelated files',
+    () async {
+      final blocked = await Directory(file.path).create();
+      final untouched = await File('${file.path}/other').writeAsString('keep');
+      await history.start();
+      expect(history.failed, isTrue);
+      await history.clear();
+      expect(history.failed, isTrue);
+      expect(await untouched.readAsString(), 'keep');
+      await blocked.delete(recursive: true);
+      await history.setEnabled(true);
+      expect(history.enabled, isTrue);
+      expect((await read()).groups, isEmpty);
+    },
+  );
+
+  test(
     'clearing a damaged file repairs the opt-in store without touching other data',
     () async {
       await file.writeAsString('invalid database');
@@ -416,6 +734,41 @@ void main() {
       await history.clear();
       expect(history.enabled, isTrue);
       expect((await read()).totals.total, 0);
+    },
+  );
+
+  test(
+    'clearing before startup preserves the persisted recording choice',
+    () async {
+      await history.setEnabled(true);
+      history.opened(row('old', down: 35));
+      await history.close();
+      history = open();
+      await history.clear();
+      expect(history.enabled, isTrue);
+      expect((await read()).groups, isEmpty);
+      await history.close();
+      history = open();
+      await history.start();
+      expect(history.enabled, isTrue);
+      history.opened(row('new', up: 5));
+      expect((await read()).totals.total, 5);
+    },
+  );
+
+  test(
+    'a replaced database can be reopened after the original failed to load',
+    () async {
+      await file.writeAsString('not a database');
+      await history.start();
+      expect(history.failed, isTrue);
+      await file.delete();
+      final replacement = open();
+      await replacement.setEnabled(true);
+      replacement.opened(row('saved', up: 7));
+      await replacement.close();
+      expect((await read()).totals.total, 7);
+      expect(history.enabled, isTrue);
     },
   );
 }

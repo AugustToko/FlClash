@@ -2,11 +2,13 @@ part of '../action.dart';
 
 enum _SetupTaskResult { completed, handoffToCoreRestart, failed }
 
-typedef _SetupInputs = (
+typedef _ProfileInputs = (
   SetupState,
-  PatchClashConfig,
-  NetworkProps,
-  SetupParams,
+  ({
+    PatchClashConfig patchConfig,
+    bool appendSystemDns,
+    bool bypassPrivateRoute,
+  }),
 );
 
 typedef BuiltProfile = ({
@@ -49,6 +51,9 @@ class SetupAction extends _$SetupAction {
 
   Timer? _runtimeTimer;
   final _setupScheduler = SerialTaskScheduler();
+  // Keep profile preparation off the write queue. Go handles the two RPCs
+  // concurrently, so sending them in order alone cannot order their effects.
+  final _configWrites = SerialTaskScheduler();
   final _listenerScheduler = SerialTaskScheduler();
   _RunRequest? _latestRunRequest;
   Future<void>? _initialRun;
@@ -56,7 +61,7 @@ class SetupAction extends _$SetupAction {
   DateTime? _runTimeMovedAt;
   var _resumeOnRestart = false;
   ({String digest, Set<String> names})? _outboundNames;
-  _SetupInputs? _appliedInputs;
+  ({_ProfileInputs profile, UpdateParams? live})? _appliedInputs;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
 
@@ -81,9 +86,14 @@ class SetupAction extends _$SetupAction {
     options: ref.read(coreOptionsProvider),
   );
 
-  // The selection reaches the Core through changeProxy, not through an apply.
-  SetupParams get _appliedParams =>
-      _setupParams.copyWith(selectedMap: const {});
+  UpdateParams get _updateParams =>
+      _effectivePatchConfig(ref.read(patchClashConfigProvider)).toUpdateParams(
+        authentication: ref
+            .read(networkSettingProvider)
+            .authentication
+            .credentials,
+        options: ref.read(coreOptionsProvider),
+      );
 
   Future<bool> fullSetup() async {
     if (!ref.read(initProvider)) return true;
@@ -400,21 +410,30 @@ class SetupAction extends _$SetupAction {
   @visibleForTesting
   Future<void> updateConfig() async {
     await globalState.safeRun(() async {
+      if (!ref.mounted) return;
       final patchConfig = ref.read(patchClashConfigProvider);
       final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
+      if (!ref.mounted) return;
       if (!shouldContinueSetup) {
         await _restartCoreAfterAuthorization();
         return;
       }
-      final networkSetting = ref.read(networkSettingProvider);
-      final params = _effectivePatchConfig(patchConfig).toUpdateParams(
-        authentication: networkSetting.authentication.credentials,
-        options: ref.read(coreOptionsProvider),
-      );
+      await _updateRunningConfig();
+    });
+  }
+
+  Future<void> _updateRunningConfig() {
+    return _configWrites.run(() async {
+      if (!ref.mounted) return;
+      final params = _updateParams;
       await _recordConfigCall(
         ref.read(currentProfileIdProvider),
         () => _core.updateConfig(params),
       );
+      final profile = _appliedInputs?.profile;
+      if (profile != null && ref.mounted) {
+        _appliedInputs = (profile: profile, live: params);
+      }
     });
   }
 
@@ -507,8 +526,7 @@ class SetupAction extends _$SetupAction {
 
   /// Whether the Core runs what the current profile and settings make now.
   Future<bool> inputsApplied() async {
-    final applied = _appliedInputs;
-    if (applied == null) {
+    if (_appliedInputs == null) {
       return false;
     }
     final profileId = ref.read(currentProfileIdProvider);
@@ -518,13 +536,12 @@ class SetupAction extends _$SetupAction {
     } catch (_) {
       return false;
     }
-    return applied ==
-        (
-          setupState,
-          _effectivePatchConfig(ref.read(patchClashConfigProvider)),
-          ref.read(networkSettingProvider),
-          _appliedParams,
-        );
+    return ref.mounted &&
+        _appliedInputs ==
+            (
+              profile: (setupState, ref.read(setupPatchProvider)),
+              live: _updateParams,
+            );
   }
 
   // False means building the profile, the config write, or the Core setup
@@ -549,7 +566,8 @@ class SetupAction extends _$SetupAction {
     bool force = false,
     Future<void> Function()? preloadInvoke,
   }) async {
-    final result = await _setupScheduler.run(() {
+    final result = await _setupScheduler.run(() async {
+      if (!ref.mounted) return _SetupTaskResult.failed;
       return _setupConfig(
         force: force,
         silence: silence,
@@ -857,9 +875,12 @@ class SetupAction extends _$SetupAction {
     return fallback;
   }
 
-  Future<void> _saveAndroidState() async {
+  Future<CoreOptions?> _saveAndroidState() async {
     await ref.read(vpnOptionsProvider.future);
-    await preferences.saveShareState(ref.read(sharedStateProvider));
+    if (!ref.mounted) return null;
+    final state = ref.read(sharedStateProvider);
+    await preferences.saveShareState(state);
+    return state.setupParams?.options;
   }
 
   Future<_SetupTaskResult> _setupConfig({
@@ -878,21 +899,34 @@ class SetupAction extends _$SetupAction {
       profile = ref.read(currentProfileProvider) ?? recoverMissingProfile();
     }
     commonPrint.log('setup ===> ${profile?.realLabel}');
-    final patchConfig = ref.read(patchClashConfigProvider);
-    final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
+    final shouldContinueSetup = await requestAdmin(
+      ref.read(patchClashConfigProvider).tun.enable,
+    );
+    if (!ref.mounted) return _SetupTaskResult.failed;
     if (!shouldContinueSetup) {
       return _SetupTaskResult.handoffToCoreRestart;
     }
     final pushWatch = Stopwatch()..start();
-    final realPatchConfig = _effectivePatchConfig(patchConfig);
-    final networkSetting = ref.read(networkSettingProvider);
-    SetupState? setupState;
-    final realProfile = await globalState.safeRun(() async {
+    final prepared = await globalState.safeRun(() async {
       final state = await ref.read(setupStateProvider(profile?.id).future);
-      setupState = state;
-      return getProfile(setupState: state, patchConfig: realPatchConfig);
+      if (!ref.mounted) return null;
+      final patch = _effectivePatchConfig(ref.read(patchClashConfigProvider));
+      final inputs = (state, ref.read(setupPatchProvider));
+      final authentication = ref
+          .read(networkSettingProvider)
+          .authentication
+          .credentials;
+      final built = await getProfile(setupState: state, patchConfig: patch);
+      return (
+        built: built,
+        inputs: inputs,
+        patch: patch,
+        authentication: authentication,
+      );
     }, title: 'build profile');
-    final profileFailed = realProfile == null;
+    if (!ref.mounted) return _SetupTaskResult.failed;
+    final realProfile = prepared?.built;
+    final profileFailed = prepared == null;
     final profileId = profile?.id;
     void recordPreparationFailure() {
       networkLogbook.record(
@@ -904,26 +938,18 @@ class SetupAction extends _$SetupAction {
     if (profileFailed) {
       recordPreparationFailure();
     }
-    final setupParams = _setupParams.copyWith(base: realProfile?.base);
-    final inputs = switch (setupState) {
-      final state? when !profileFailed => (
-        state,
-        realPatchConfig,
-        networkSetting,
-        _appliedParams,
-      ),
-      _ => null,
-    };
     final yamlString = realProfile?.yaml ?? '';
     final yamlMd5 = realProfile?.md5 ?? '';
-    if (!profileFailed && yamlMd5 == globalState.lastConfigMd5 && !force) {
-      _appliedInputs = inputs;
-      globalState.lastConfigCounts = realProfile.counts;
+    if (prepared != null && yamlMd5 == globalState.lastConfigMd5 && !force) {
+      _appliedInputs = (profile: prepared.inputs, live: _appliedInputs?.live);
+      globalState.lastConfigCounts = prepared.built.counts;
       await preloadInvoke?.call();
+      if (!ref.mounted) return _SetupTaskResult.failed;
       // Only an existing Android service can be resumed. Its cached options
       // can lag behind the app's settings even when the YAML still matches.
       if (preloadInvoke != null && _latestRunRequest?.resume == true) {
-        await updateConfig();
+        await globalState.safeRun(_updateRunningConfig);
+        if (!ref.mounted) return _SetupTaskResult.failed;
         await globalState.safeRun(_saveAndroidState);
       }
       return _SetupTaskResult.completed;
@@ -933,10 +959,13 @@ class SetupAction extends _$SetupAction {
     _appliedInputs = null;
     globalState.lastConfigMd5 = null;
     globalState.lastConfigCounts = null;
+    CoreOptions? savedOptions;
     if (system.isAndroid) {
       try {
-        await _saveAndroidState();
+        savedOptions = await _saveAndroidState();
+        if (!ref.mounted) return _SetupTaskResult.failed;
         await preferences.saveAppliedConfigMd5(null);
+        if (!ref.mounted) return _SetupTaskResult.failed;
       } catch (_) {
         if (!profileFailed) recordPreparationFailure();
         rethrow;
@@ -949,8 +978,12 @@ class SetupAction extends _$SetupAction {
       () async {
         var submitting = false;
         try {
-          if (setupParams.base == null) {
+          if (realProfile?.base == null) {
             final configFilePath = await appPath.configFilePath;
+            if (!ref.mounted) {
+              setupFailed = true;
+              return;
+            }
             await File(configFilePath).writeAsStringAtomically(yamlString);
           }
           if (profileId != null) {
@@ -966,16 +999,29 @@ class SetupAction extends _$SetupAction {
             }
           }
           try {
-            Future<void> apply() => _core.setupConfig(
-              params: setupParams,
-              preloadInvoke: preloadInvoke,
-            );
-            submitting = true;
-            if (profileFailed) {
-              await apply();
-            } else {
-              await _recordConfigCall(profileId, apply);
-            }
+            await _configWrites.run(() async {
+              if (!ref.mounted) return;
+              final params = _setupParams.copyWith(base: realProfile?.base);
+              Future<void> apply() => _core.setupConfig(
+                params: params,
+                preloadInvoke: preloadInvoke,
+              );
+              submitting = true;
+              if (profileFailed) {
+                await apply();
+              } else {
+                await _recordConfigCall(profileId, apply);
+              }
+              if (prepared != null && ref.mounted) {
+                _appliedInputs = (
+                  profile: prepared.inputs,
+                  live: prepared.patch.toUpdateParams(
+                    authentication: prepared.authentication,
+                    options: params.options,
+                  ),
+                );
+              }
+            });
           } on CoreMethodException catch (error) {
             if (error.code != 'config_rejected') {
               rethrow;
@@ -992,12 +1038,18 @@ class SetupAction extends _$SetupAction {
           }
           rethrow;
         }
+        if (!ref.mounted) {
+          setupFailed = true;
+          return;
+        }
         globalState.lastConfigMd5 = yamlMd5;
         ref.invalidate(activeRulesProvider);
         globalState.lastConfigCounts =
             realProfile?.counts ?? configCountsOf(const {});
-        _appliedInputs = inputs;
         if (system.isAndroid) {
+          if (savedOptions != ref.read(coreOptionsProvider)) {
+            await _saveAndroidState();
+          }
           await preferences.saveAppliedConfigMd5(yamlMd5);
         }
         await onUpdated?.call();

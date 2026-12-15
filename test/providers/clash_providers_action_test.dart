@@ -62,6 +62,8 @@ void main() {
   late List<String> reloads;
   late Exception? reloadError;
   late List<String> converted;
+  late RuleSetInfo indexInfo;
+  late bool writeIndex;
   Completer<void>? validating;
 
   setUpAll(() async {
@@ -101,6 +103,8 @@ void main() {
       behavior: RuleProviderBehavior.domain,
       format: RuleProviderFormat.text,
     );
+    indexInfo = (behavior: .domain, format: .mrs);
+    writeIndex = true;
     compileError = null;
     compileGate = null;
     validating = null;
@@ -140,13 +144,15 @@ void main() {
       await compileGate?.future;
       compiles.add((name: name, url: url));
       if (compileError case final error?) throw error;
+      if (name.endsWith('.new.mrs')) return indexInfo;
       final source = File(await appPath.getProviderCachePath(name));
       if (url.isNotEmpty) {
         source
           ..createSync(recursive: true)
           ..writeAsStringSync('downloaded');
       }
-      if (compiled.behavior != RuleProviderBehavior.classical &&
+      if (writeIndex &&
+          compiled.behavior != RuleProviderBehavior.classical &&
           compiled.format != RuleProviderFormat.mrs) {
         File(
           '${source.path}.mrs',
@@ -423,7 +429,7 @@ void main() {
       id: 51,
       label: 'Surge 1',
       url: 'https://rules.test/list?token=signed-secret',
-      surgeSource: true,
+      surgeType: .ruleSet,
       format: RuleProviderFormat.text,
     );
     const original = 'NETWORK,TCP\n';
@@ -469,6 +475,115 @@ void main() {
         expect(converted, ['DST-PORT,53\n', 'DST-PORT,54\n', 'DST-PORT,55\n']);
         expect(compiles, isEmpty);
         expect(await stored(provider.id), provider);
+      },
+    );
+
+    test(
+      'domain sets publish only a verified domain index on every path',
+      () async {
+        final domain = provider.copyWith(
+          surgeType: .domainSet,
+          updateInterval: -1,
+          behavior: .domain,
+          format: .mrs,
+        );
+        var body = 'single.test\n.ads.test';
+        useRuleSetDownloads((_) => ResponseBody.fromString(body, 200));
+        expect(await action().putProvider(domain, previous: provider), domain);
+        await pumpEventQueue();
+        expect(await read(provider.path), isNull);
+        expect(
+          await read(domain.path),
+          'mrs of DOMAIN,single.test\nDOMAIN-SUFFIX,ads.test\n',
+        );
+        expect(await stored(domain.id), domain);
+        expect(await domain.corePath, await domain.path);
+        expect(domain.definition(await domain.corePath)['format'], 'mrs');
+        expect(
+          compiles.singleWhere((call) => call.name.endsWith('.new')).url,
+          isEmpty,
+        );
+        expect(compiles.last.name, '${compiles.first.name}.mrs');
+
+        body = 'direct.test';
+        await container
+            .read(resourcesActionProvider.notifier)
+            .updateRuleProvider(domain);
+        await pumpEventQueue();
+        expect(await read(domain.path), 'mrs of DOMAIN,direct.test\n');
+        expect(reloads, [domain.label]);
+        body = '.third.test';
+        expect(await action().syncRemote(domain), isTrue);
+        expect(await read(domain.path), 'mrs of DOMAIN-SUFFIX,third.test\n');
+        await File(await domain.path).delete();
+        expect(await action().prepare(domain), domain);
+        expect(await read(domain.path), 'mrs of DOMAIN-SUFFIX,third.test\n');
+        expect(await stored(domain.id), domain);
+        expect(compiles, hasLength(8));
+        expect(compiles.every((call) => call.url.isEmpty), isTrue);
+        expect(converted, isEmpty);
+      },
+    );
+
+    test(
+      'malformed domains and unverified indexes keep the previous source',
+      () async {
+        final domain = provider.copyWith(surgeType: .domainSet);
+        var body = 'good.test\n*.bad.test';
+        useRuleSetDownloads((_) => ResponseBody.fromString(body, 200));
+        Future<void> expectRejected() async {
+          await expectLater(
+            action().putProvider(domain, previous: provider),
+            throwsA(isA<MessageException>()),
+          );
+          await checkOnlyCache(original);
+          expect(await stored(provider.id), provider);
+        }
+
+        await expectRejected();
+        expect(compiles, isEmpty);
+        body = 'good.test';
+        writeIndex = false;
+        await expectRejected();
+        writeIndex = true;
+        indexInfo = (behavior: .ipcidr, format: .mrs);
+        await expectRejected();
+        indexInfo = (behavior: .domain, format: .text);
+        await expectRejected();
+        compiled = (behavior: .classical, format: .text);
+        await expectRejected();
+        expect(reloads, isEmpty);
+        expect(setup.applies, 0);
+      },
+    );
+
+    test(
+      'an interval edit neither fetches nor resets an active refresh',
+      () async {
+        final seen = Completer<void>();
+        final pending = Completer<ResponseBody>();
+        useRuleSetDownloads((_) {
+          seen.complete();
+          return pending.future;
+        });
+        final loading = refresh();
+        await seen.future;
+        final changed = provider.copyWith(updateInterval: -1);
+        expect(
+          await action().putProvider(changed, previous: provider),
+          changed,
+        );
+        await pumpEventQueue();
+        await checkOnlyCache(original);
+        expect(setup.applies, 0);
+        expect(reloads, isEmpty);
+        pending.complete(ResponseBody.fromString('PROTOCOL,UDP', 200));
+        await loading;
+        await pumpEventQueue();
+        expect(await stored(provider.id), changed);
+        await checkOnlyCache('NETWORK,UDP\n');
+        expect(reloads, [provider.label]);
+        expect(setup.applies, 0);
       },
     );
 

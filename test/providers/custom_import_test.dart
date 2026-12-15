@@ -52,11 +52,10 @@ CustomImportApp _app({
     ...ruleProviders.values,
     ...surgeRuleProviders.values,
   },
-  ruleProviderSources: {
-    for (final MapEntry(:key, :value) in ruleProviders.entries)
-      (url: key, surgeSource: false): value,
+  ruleProviderSources: ruleProviders,
+  surgeRuleProviderSources: {
     for (final MapEntry(:key, :value) in surgeRuleProviders.entries)
-      (url: key, surgeSource: true): value,
+      (url: key, type: SurgeRuleSetType.ruleSet, updateInterval: 86400): value,
   },
   proxies: proxies,
   groupNames: groupNames,
@@ -94,6 +93,18 @@ rules:
         _app(ruleProviders: {url: 'Native'}),
       );
       expect(separate.ruleProviders.single.url, url);
+      final domain = _read('[Rule]\nDOMAIN-SET,$url,REJECT\nFINAL,DIRECT', app);
+      expect(domain.ruleProviders.single.url, url);
+      expect(
+        domain.surgeRuleSets.values.single.type,
+        SurgeRuleSetType.domainSet,
+      );
+      final manual = _read(
+        '[Rule]\nRULE-SET,$url,DIRECT,update-interval=-1\nFINAL,REJECT',
+        app,
+      );
+      expect(manual.ruleProviders.single.url, url);
+      expect(manual.surgeRuleSets.values.single.updateInterval, -1);
     });
 
     test('maps collisions across policies, dialers and rule providers', () {
@@ -141,9 +152,7 @@ DOMAIN-SUFFIX,example.test
       final added = config.ruleProviders.single;
       expect(added.label, 'Local-01');
       expect(config.rules[1].ruleSets, [added.label]);
-      expect(loadYaml(added.content), {
-        'payload': ['DOMAIN-SUFFIX,example.test'],
-      });
+      expect(added.content, 'DOMAIN-SUFFIX,example.test');
       expect(config.rules.map((rule) => rule.rawValue), [
         'RULE-SET,${added.label},Auto-01',
         'AND,((RULE-SET,${added.label}),(NETWORK,TCP)),Edge-01',
@@ -889,6 +898,7 @@ tun:
     late ProviderContainer container;
     late List<String> compiledUrls;
     late List<String> validated;
+    late bool rejectInline;
 
     setUp(() async {
       loadAppLocalizations(const Locale('en'));
@@ -920,6 +930,7 @@ tun:
       );
       compiledUrls = [];
       validated = [];
+      rejectInline = false;
       final core = _MockCoreHandlerInterface();
       when(() => core.validateConfig(any())).thenAnswer((_) async => null);
       when(
@@ -928,6 +939,9 @@ tun:
         final name = invocation.positionalArguments.single as String;
         final path = await appPath.getProviderCachePath(name);
         validated.add(await File(path).readAsString());
+        if (rejectInline && validated.last.contains('DOMAIN,inline.test')) {
+          throw const MessageException('invalid local rule');
+        }
         return (
           behavior: RuleProviderBehavior.classical,
           format: RuleProviderFormat.text,
@@ -936,6 +950,24 @@ tun:
       when(() => core.compileRuleSet(any(), url: any(named: 'url'))).thenAnswer(
         (invocation) async {
           compiledUrls.add(invocation.namedArguments[#url] as String);
+          final name = invocation.positionalArguments.single as String;
+          if (name.endsWith('.new.mrs')) {
+            return (
+              behavior: RuleProviderBehavior.domain,
+              format: RuleProviderFormat.mrs,
+            );
+          }
+          if (name.endsWith('.new')) {
+            final file = File(await appPath.getProviderCachePath(name));
+            final text = await file.readAsString();
+            if (text.startsWith('DOMAIN,')) {
+              await File('${file.path}.mrs').writeAsString('mrs of $text');
+              return (
+                behavior: RuleProviderBehavior.domain,
+                format: RuleProviderFormat.text,
+              );
+            }
+          }
           return (
             behavior: RuleProviderBehavior.classical,
             format: RuleProviderFormat.text,
@@ -1009,6 +1041,152 @@ FINAL,DIRECT
       expect(await testDatabase.clashProvidersDao.query().get(), [provider]);
       expect(compiledUrls, isEmpty);
     });
+
+    test(
+      'host and routing entries share an indexed domain source and its schedule',
+      () async {
+        var requests = 0;
+        useRuleSetDownloads((uri) {
+          requests++;
+          return ResponseBody.fromString('exact.test\n.ads.test', 200);
+        });
+        final action = container.read(profilesActionProvider.notifier);
+        final bytes = utf8.encode('''
+[Host]
+DOMAIN-SET:https://rules.test/list = server:syslib
+[Rule]
+DOMAIN-SET,https://rules.test/list,REJECT,update-interval=3600
+FINAL,DIRECT
+''');
+        final config = await action.readCustomImport(profileId, bytes);
+        await action.importCustomProfile(profileId, config);
+        await pumpEventQueue();
+        final saved =
+            (await testDatabase.clashProvidersDao.query().get()).single;
+        expect(saved.surgeType, SurgeRuleSetType.domainSet);
+        expect(saved.updateInterval, 3600);
+        expect(saved.behavior, RuleProviderBehavior.domain);
+        expect(saved.format, RuleProviderFormat.mrs);
+        expect(
+          await File(await saved.corePath).readAsString(),
+          'mrs of DOMAIN,exact.test\nDOMAIN-SUFFIX,ads.test\n',
+        );
+        final again = await action.readCustomImport(profileId, bytes);
+        expect(again.ruleProviders, isEmpty);
+        expect(again.rules.first.ruleProvider, saved.label);
+        expect(again.overrides.dns.nameserverPolicy, {
+          'rule-set:${saved.label}': 'system://',
+        });
+        await action.importCustomProfile(profileId, again);
+        await pumpEventQueue();
+        expect(requests, 1);
+        expect(compiledUrls, ['', '']);
+        expect(await testDatabase.clashProvidersDao.query().get(), [saved]);
+      },
+    );
+
+    test(
+      'inline sets also pass Core validation before replacing a profile',
+      () async {
+        rejectInline = true;
+        final action = container.read(profilesActionProvider.notifier);
+        final config = _read('''
+[Rule]
+RULE-SET,Local,DIRECT
+RULE-SET,LAN,DIRECT,no-resolve
+FINAL,REJECT
+[Ruleset Local]
+DOMAIN,inline.test
+''');
+        await expectLater(
+          action.importCustomProfile(profileId, config),
+          throwsA(isA<MessageException>()),
+        );
+        expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
+        final original = await testDatabase.rulesDao
+            .queryProfileRules(profileId)
+            .get();
+        expect(original.single.rawValue, 'MATCH,Old');
+        final cache = Directory(await appPath.ruleProviderCacheDirPath);
+        expect(await cache.list().toList(), isEmpty);
+        rejectInline = false;
+        await action.importCustomProfile(profileId, config);
+        await pumpEventQueue();
+        final providers = await testDatabase.clashProvidersDao.query().get();
+        expect(providers, hasLength(2));
+        for (final provider in providers) {
+          expect(provider.isRemote, isFalse);
+          expect(provider.surgeSource, isFalse);
+          expect(provider.format, RuleProviderFormat.text);
+          expect(await File(await provider.path).exists(), isTrue);
+        }
+      },
+    );
+
+    test(
+      'a failed provider batch restores the list, cache and profile',
+      () async {
+        const kept = ClashProvider(
+          id: 51,
+          label: 'Kept',
+          url: 'https://rules.test/kept',
+          surgeType: .ruleSet,
+          format: .text,
+        );
+        await testDatabase.clashProviders.put(kept.toCompanion());
+        final cache = await File(
+          await kept.path,
+        ).safeWriteAsString('NETWORK,TCP\n');
+        await testDatabase.customStatement(
+          'CREATE TRIGGER refuse_last BEFORE INSERT ON clash_providers '
+          "WHEN NEW.url = 'https://rules.test/last' "
+          "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        );
+        await pumpEventQueue();
+        useRuleSetDownloads(
+          (uri) => ResponseBody.fromString(
+            uri.path == '/domains' ? 'exact.test\n.ads.test' : 'PROTOCOL,UDP',
+            200,
+          ),
+        );
+        final action = container.read(profilesActionProvider.notifier);
+        final config = await action.readCustomImport(
+          profileId,
+          utf8.encode('''
+[Rule]
+RULE-SET,https://rules.test/kept,DIRECT
+DOMAIN-SET,https://rules.test/domains,REJECT
+RULE-SET,https://rules.test/last,DIRECT
+FINAL,REJECT
+'''),
+        );
+        await expectLater(
+          action.importCustomProfile(profileId, config),
+          throwsA(
+            isA<MessageException>().having(
+              (error) => error.message,
+              'message',
+              currentAppLocalizations.databaseWriteFailedTip,
+            ),
+          ),
+        );
+        await pumpEventQueue();
+        expect(container.read(clashProvidersProvider).value, [kept]);
+        expect(await testDatabase.clashProvidersDao.query().get(), [kept]);
+        expect((await cache.parent.list().toList()).single.path, cache.path);
+        expect(await cache.readAsString(), 'NETWORK,TCP\n');
+        final original = await testDatabase.rulesDao
+            .queryProfileRules(profileId)
+            .get();
+        expect(original.single.rawValue, 'MATCH,Old');
+        expect(
+          (await testDatabase.proxyGroupsDao.query(profileId).get())
+              .single
+              .name,
+          'Old',
+        );
+      },
+    );
 
     test('a rejected source leaves old rows and no sibling cache', () async {
       useRuleSetDownloads(

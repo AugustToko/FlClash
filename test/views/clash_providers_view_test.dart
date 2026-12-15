@@ -104,6 +104,33 @@ Finder _formField(String title) => find.descendant(
   matching: find.byType(TextFormField),
 );
 
+Future<void> _openProviderOptions(
+  WidgetTester tester,
+  ClashProvider provider,
+  _RecordingClashProvidersAction action,
+) async {
+  final container = _containerFor(
+    tester,
+    overrides: [
+      clashProvidersProvider.overrideWith(
+        () => _TestClashProviders([provider]),
+      ),
+      clashProvidersActionProvider.overrideWith(() => action),
+    ],
+  );
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const TestApp(child: ClashProvidersView()),
+    ),
+  );
+  await tester.pump();
+  await rightClick(tester, find.byType(DecorationListItem));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Options'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   late Directory home;
 
@@ -252,7 +279,7 @@ void main() {
       id: 3,
       label: 'Converted',
       url: 'https://a.example/cn.list',
-      surgeSource: true,
+      surgeType: .ruleSet,
       format: RuleProviderFormat.text,
     );
     final action = _RecordingClashProvidersAction();
@@ -274,7 +301,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.widgetWithText(TonalChip, 'Surge'), findsOneWidget);
+    expect(find.widgetWithText(TonalChip, 'Surge RULE-SET'), findsOneWidget);
     await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import from URL'));
@@ -482,6 +509,62 @@ void main() {
       appRules.copyWith(url: 'https://example.com/ads.list'),
     );
   });
+
+  for (final interval in [0, 1800]) {
+    testWidgets(
+      'a Surge domain set saves a validated $interval second interval',
+      (tester) async {
+        const provider = ClashProvider(
+          id: 49,
+          label: 'Domain list',
+          url: 'https://example.com/domains.list',
+          surgeType: SurgeRuleSetType.domainSet,
+          behavior: RuleProviderBehavior.domain,
+          format: RuleProviderFormat.mrs,
+        );
+        final action = _RecordingClashProvidersAction();
+        await _openProviderOptions(tester, provider, action);
+
+        final field = _rowField('Auto-update interval');
+        expect(find.text('seconds'), findsOneWidget);
+        await tester.enterText(field, '2147483648');
+        await tester.tap(find.widgetWithText(TextButton, 'Save'));
+        await tester.pumpAndSettle();
+        expect(action.put, isEmpty);
+        expect(find.text('Please enter a valid interval'), findsOneWidget);
+
+        await tester.enterText(field, '$interval');
+        await tester.tap(find.widgetWithText(TextButton, 'Save'));
+        await tester.pumpAndSettle();
+        expect(action.put.single, provider.copyWith(updateInterval: interval));
+        expect(
+          find.widgetWithText(TonalChip, 'Surge DOMAIN-SET'),
+          findsOneWidget,
+        );
+      },
+    );
+  }
+
+  testWidgets(
+    'a Surge source can disable auto updates without losing its URL',
+    (tester) async {
+      const provider = ClashProvider(
+        id: 50,
+        label: 'Surge rules',
+        url: 'https://example.com/rules.list',
+        surgeType: SurgeRuleSetType.ruleSet,
+        updateInterval: 3600,
+      );
+      final action = _RecordingClashProvidersAction();
+      await _openProviderOptions(tester, provider, action);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(_rowField('Auto-update interval'), findsNothing);
+      await tester.tap(find.widgetWithText(TextButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(action.put.single, provider.copyWith(updateInterval: -1));
+    },
+  );
 
   testWidgets('deleting a provider goes through the action after confirming', (
     tester,

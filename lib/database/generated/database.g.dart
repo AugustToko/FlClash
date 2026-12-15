@@ -56,6 +56,21 @@ class $ProfilesTable extends Profiles
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _surgeSourceMeta = const VerificationMeta(
+    'surgeSource',
+  );
+  @override
+  late final GeneratedColumn<bool> surgeSource = GeneratedColumn<bool>(
+    'surge_source',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("surge_source" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _ageSecretKeyMeta = const VerificationMeta(
     'ageSecretKey',
   );
@@ -198,6 +213,7 @@ class $ProfilesTable extends Profiles
     label,
     currentGroupName,
     url,
+    surgeSource,
     ageSecretKey,
     lastUpdateDate,
     extendType,
@@ -251,6 +267,15 @@ class $ProfilesTable extends Profiles
       );
     } else if (isInserting) {
       context.missing(_urlMeta);
+    }
+    if (data.containsKey('surge_source')) {
+      context.handle(
+        _surgeSourceMeta,
+        surgeSource.isAcceptableOrUnknown(
+          data['surge_source']!,
+          _surgeSourceMeta,
+        ),
+      );
     }
     if (data.containsKey('age_secret_key')) {
       context.handle(
@@ -349,6 +374,10 @@ class $ProfilesTable extends Profiles
         DriftSqlType.string,
         data['${effectivePrefix}url'],
       )!,
+      surgeSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}surge_source'],
+      )!,
       ageSecretKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}age_secret_key'],
@@ -441,6 +470,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
   final String label;
   final String? currentGroupName;
   final String url;
+  final bool surgeSource;
   final String? ageSecretKey;
   final DateTime? lastUpdateDate;
 
@@ -464,6 +494,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     required this.label,
     this.currentGroupName,
     required this.url,
+    required this.surgeSource,
     this.ageSecretKey,
     this.lastUpdateDate,
     required this.extendType,
@@ -490,6 +521,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       map['current_group_name'] = Variable<String>(currentGroupName);
     }
     map['url'] = Variable<String>(url);
+    map['surge_source'] = Variable<bool>(surgeSource);
     if (!nullToAbsent || ageSecretKey != null) {
       map['age_secret_key'] = Variable<String>(ageSecretKey);
     }
@@ -547,6 +579,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ? const Value.absent()
           : Value(currentGroupName),
       url: Value(url),
+      surgeSource: Value(surgeSource),
       ageSecretKey: ageSecretKey == null && nullToAbsent
           ? const Value.absent()
           : Value(ageSecretKey),
@@ -592,6 +625,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       label: serializer.fromJson<String>(json['label']),
       currentGroupName: serializer.fromJson<String?>(json['currentGroupName']),
       url: serializer.fromJson<String>(json['url']),
+      surgeSource: serializer.fromJson<bool>(json['surgeSource']),
       ageSecretKey: serializer.fromJson<String?>(json['ageSecretKey']),
       lastUpdateDate: serializer.fromJson<DateTime?>(json['lastUpdateDate']),
       extendType: serializer.fromJson<String>(json['extendType']),
@@ -626,6 +660,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       'label': serializer.toJson<String>(label),
       'currentGroupName': serializer.toJson<String?>(currentGroupName),
       'url': serializer.toJson<String>(url),
+      'surgeSource': serializer.toJson<bool>(surgeSource),
       'ageSecretKey': serializer.toJson<String?>(ageSecretKey),
       'lastUpdateDate': serializer.toJson<DateTime?>(lastUpdateDate),
       'extendType': serializer.toJson<String>(extendType),
@@ -652,6 +687,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     String? label,
     Value<String?> currentGroupName = const Value.absent(),
     String? url,
+    bool? surgeSource,
     Value<String?> ageSecretKey = const Value.absent(),
     Value<DateTime?> lastUpdateDate = const Value.absent(),
     String? extendType,
@@ -673,6 +709,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         ? currentGroupName.value
         : this.currentGroupName,
     url: url ?? this.url,
+    surgeSource: surgeSource ?? this.surgeSource,
     ageSecretKey: ageSecretKey.present ? ageSecretKey.value : this.ageSecretKey,
     lastUpdateDate: lastUpdateDate.present
         ? lastUpdateDate.value
@@ -701,6 +738,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ? data.currentGroupName.value
           : this.currentGroupName,
       url: data.url.present ? data.url.value : this.url,
+      surgeSource: data.surgeSource.present
+          ? data.surgeSource.value
+          : this.surgeSource,
       ageSecretKey: data.ageSecretKey.present
           ? data.ageSecretKey.value
           : this.ageSecretKey,
@@ -743,6 +783,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ..write('label: $label, ')
           ..write('currentGroupName: $currentGroupName, ')
           ..write('url: $url, ')
+          ..write('surgeSource: $surgeSource, ')
           ..write('ageSecretKey: $ageSecretKey, ')
           ..write('lastUpdateDate: $lastUpdateDate, ')
           ..write('extendType: $extendType, ')
@@ -767,6 +808,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     label,
     currentGroupName,
     url,
+    surgeSource,
     ageSecretKey,
     lastUpdateDate,
     extendType,
@@ -790,6 +832,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           other.label == this.label &&
           other.currentGroupName == this.currentGroupName &&
           other.url == this.url &&
+          other.surgeSource == this.surgeSource &&
           other.ageSecretKey == this.ageSecretKey &&
           other.lastUpdateDate == this.lastUpdateDate &&
           other.extendType == this.extendType &&
@@ -811,6 +854,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
   final Value<String> label;
   final Value<String?> currentGroupName;
   final Value<String> url;
+  final Value<bool> surgeSource;
   final Value<String?> ageSecretKey;
   final Value<DateTime?> lastUpdateDate;
   final Value<String> extendType;
@@ -830,6 +874,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.label = const Value.absent(),
     this.currentGroupName = const Value.absent(),
     this.url = const Value.absent(),
+    this.surgeSource = const Value.absent(),
     this.ageSecretKey = const Value.absent(),
     this.lastUpdateDate = const Value.absent(),
     this.extendType = const Value.absent(),
@@ -850,6 +895,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     required String label,
     this.currentGroupName = const Value.absent(),
     required String url,
+    this.surgeSource = const Value.absent(),
     this.ageSecretKey = const Value.absent(),
     this.lastUpdateDate = const Value.absent(),
     required String extendType,
@@ -877,6 +923,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Expression<String>? label,
     Expression<String>? currentGroupName,
     Expression<String>? url,
+    Expression<bool>? surgeSource,
     Expression<String>? ageSecretKey,
     Expression<DateTime>? lastUpdateDate,
     Expression<String>? extendType,
@@ -897,6 +944,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       if (label != null) 'label': label,
       if (currentGroupName != null) 'current_group_name': currentGroupName,
       if (url != null) 'url': url,
+      if (surgeSource != null) 'surge_source': surgeSource,
       if (ageSecretKey != null) 'age_secret_key': ageSecretKey,
       if (lastUpdateDate != null) 'last_update_date': lastUpdateDate,
       if (extendType != null) 'extend_type': extendType,
@@ -920,6 +968,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Value<String>? label,
     Value<String?>? currentGroupName,
     Value<String>? url,
+    Value<bool>? surgeSource,
     Value<String?>? ageSecretKey,
     Value<DateTime?>? lastUpdateDate,
     Value<String>? extendType,
@@ -940,6 +989,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       label: label ?? this.label,
       currentGroupName: currentGroupName ?? this.currentGroupName,
       url: url ?? this.url,
+      surgeSource: surgeSource ?? this.surgeSource,
       ageSecretKey: ageSecretKey ?? this.ageSecretKey,
       lastUpdateDate: lastUpdateDate ?? this.lastUpdateDate,
       extendType: extendType ?? this.extendType,
@@ -976,6 +1026,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     }
     if (url.present) {
       map['url'] = Variable<String>(url.value);
+    }
+    if (surgeSource.present) {
+      map['surge_source'] = Variable<bool>(surgeSource.value);
     }
     if (ageSecretKey.present) {
       map['age_secret_key'] = Variable<String>(ageSecretKey.value);
@@ -1039,6 +1092,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           ..write('label: $label, ')
           ..write('currentGroupName: $currentGroupName, ')
           ..write('url: $url, ')
+          ..write('surgeSource: $surgeSource, ')
           ..write('ageSecretKey: $ageSecretKey, ')
           ..write('lastUpdateDate: $lastUpdateDate, ')
           ..write('extendType: $extendType, ')
@@ -3439,20 +3493,26 @@ class $ClashProvidersTable extends ClashProviders
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _surgeSourceMeta = const VerificationMeta(
-    'surgeSource',
+  @override
+  late final GeneratedColumnWithTypeConverter<SurgeRuleSetType?, String>
+  surgeType = GeneratedColumn<String>(
+    'surge_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<SurgeRuleSetType?>($ClashProvidersTable.$convertersurgeTypen);
+  static const VerificationMeta _updateIntervalMeta = const VerificationMeta(
+    'updateInterval',
   );
   @override
-  late final GeneratedColumn<bool> surgeSource = GeneratedColumn<bool>(
-    'surge_source',
+  late final GeneratedColumn<int> updateInterval = GeneratedColumn<int>(
+    'update_interval',
     aliasedName,
     false,
-    type: DriftSqlType.bool,
+    type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("surge_source" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
+    defaultValue: const Constant(Duration.secondsPerDay),
   );
   @override
   late final GeneratedColumnWithTypeConverter<RuleProviderBehavior?, String>
@@ -3490,7 +3550,8 @@ class $ClashProvidersTable extends ClashProviders
     kind,
     label,
     url,
-    surgeSource,
+    surgeType,
+    updateInterval,
     behavior,
     format,
     order,
@@ -3526,12 +3587,12 @@ class $ClashProvidersTable extends ClashProviders
     } else if (isInserting) {
       context.missing(_urlMeta);
     }
-    if (data.containsKey('surge_source')) {
+    if (data.containsKey('update_interval')) {
       context.handle(
-        _surgeSourceMeta,
-        surgeSource.isAcceptableOrUnknown(
-          data['surge_source']!,
-          _surgeSourceMeta,
+        _updateIntervalMeta,
+        updateInterval.isAcceptableOrUnknown(
+          data['update_interval']!,
+          _updateIntervalMeta,
         ),
       );
     }
@@ -3568,9 +3629,15 @@ class $ClashProvidersTable extends ClashProviders
         DriftSqlType.string,
         data['${effectivePrefix}url'],
       )!,
-      surgeSource: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}surge_source'],
+      surgeType: $ClashProvidersTable.$convertersurgeTypen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}surge_type'],
+        ),
+      ),
+      updateInterval: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}update_interval'],
       )!,
       behavior: $ClashProvidersTable.$converterbehaviorn.fromSql(
         attachedDatabase.typeMapping.read(
@@ -3598,6 +3665,12 @@ class $ClashProvidersTable extends ClashProviders
 
   static JsonTypeConverter2<ProviderKind, String, String> $converterkind =
       const EnumNameConverter<ProviderKind>(ProviderKind.values);
+  static JsonTypeConverter2<SurgeRuleSetType, String, String>
+  $convertersurgeType = const EnumNameConverter<SurgeRuleSetType>(
+    SurgeRuleSetType.values,
+  );
+  static JsonTypeConverter2<SurgeRuleSetType?, String?, String?>
+  $convertersurgeTypen = JsonTypeConverter2.asNullable($convertersurgeType);
   static JsonTypeConverter2<RuleProviderBehavior, String, String>
   $converterbehavior = const EnumNameConverter<RuleProviderBehavior>(
     RuleProviderBehavior.values,
@@ -3618,7 +3691,8 @@ class RawClashProvider extends DataClass
   final ProviderKind kind;
   final String label;
   final String url;
-  final bool surgeSource;
+  final SurgeRuleSetType? surgeType;
+  final int updateInterval;
   final RuleProviderBehavior? behavior;
   final RuleProviderFormat? format;
   final int? order;
@@ -3627,7 +3701,8 @@ class RawClashProvider extends DataClass
     required this.kind,
     required this.label,
     required this.url,
-    required this.surgeSource,
+    this.surgeType,
+    required this.updateInterval,
     this.behavior,
     this.format,
     this.order,
@@ -3643,7 +3718,12 @@ class RawClashProvider extends DataClass
     }
     map['label'] = Variable<String>(label);
     map['url'] = Variable<String>(url);
-    map['surge_source'] = Variable<bool>(surgeSource);
+    if (!nullToAbsent || surgeType != null) {
+      map['surge_type'] = Variable<String>(
+        $ClashProvidersTable.$convertersurgeTypen.toSql(surgeType),
+      );
+    }
+    map['update_interval'] = Variable<int>(updateInterval);
     if (!nullToAbsent || behavior != null) {
       map['behavior'] = Variable<String>(
         $ClashProvidersTable.$converterbehaviorn.toSql(behavior),
@@ -3666,7 +3746,10 @@ class RawClashProvider extends DataClass
       kind: Value(kind),
       label: Value(label),
       url: Value(url),
-      surgeSource: Value(surgeSource),
+      surgeType: surgeType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(surgeType),
+      updateInterval: Value(updateInterval),
       behavior: behavior == null && nullToAbsent
           ? const Value.absent()
           : Value(behavior),
@@ -3691,7 +3774,10 @@ class RawClashProvider extends DataClass
       ),
       label: serializer.fromJson<String>(json['label']),
       url: serializer.fromJson<String>(json['url']),
-      surgeSource: serializer.fromJson<bool>(json['surgeSource']),
+      surgeType: $ClashProvidersTable.$convertersurgeTypen.fromJson(
+        serializer.fromJson<String?>(json['surgeType']),
+      ),
+      updateInterval: serializer.fromJson<int>(json['updateInterval']),
       behavior: $ClashProvidersTable.$converterbehaviorn.fromJson(
         serializer.fromJson<String?>(json['behavior']),
       ),
@@ -3711,7 +3797,10 @@ class RawClashProvider extends DataClass
       ),
       'label': serializer.toJson<String>(label),
       'url': serializer.toJson<String>(url),
-      'surgeSource': serializer.toJson<bool>(surgeSource),
+      'surgeType': serializer.toJson<String?>(
+        $ClashProvidersTable.$convertersurgeTypen.toJson(surgeType),
+      ),
+      'updateInterval': serializer.toJson<int>(updateInterval),
       'behavior': serializer.toJson<String?>(
         $ClashProvidersTable.$converterbehaviorn.toJson(behavior),
       ),
@@ -3727,7 +3816,8 @@ class RawClashProvider extends DataClass
     ProviderKind? kind,
     String? label,
     String? url,
-    bool? surgeSource,
+    Value<SurgeRuleSetType?> surgeType = const Value.absent(),
+    int? updateInterval,
     Value<RuleProviderBehavior?> behavior = const Value.absent(),
     Value<RuleProviderFormat?> format = const Value.absent(),
     Value<int?> order = const Value.absent(),
@@ -3736,7 +3826,8 @@ class RawClashProvider extends DataClass
     kind: kind ?? this.kind,
     label: label ?? this.label,
     url: url ?? this.url,
-    surgeSource: surgeSource ?? this.surgeSource,
+    surgeType: surgeType.present ? surgeType.value : this.surgeType,
+    updateInterval: updateInterval ?? this.updateInterval,
     behavior: behavior.present ? behavior.value : this.behavior,
     format: format.present ? format.value : this.format,
     order: order.present ? order.value : this.order,
@@ -3747,9 +3838,10 @@ class RawClashProvider extends DataClass
       kind: data.kind.present ? data.kind.value : this.kind,
       label: data.label.present ? data.label.value : this.label,
       url: data.url.present ? data.url.value : this.url,
-      surgeSource: data.surgeSource.present
-          ? data.surgeSource.value
-          : this.surgeSource,
+      surgeType: data.surgeType.present ? data.surgeType.value : this.surgeType,
+      updateInterval: data.updateInterval.present
+          ? data.updateInterval.value
+          : this.updateInterval,
       behavior: data.behavior.present ? data.behavior.value : this.behavior,
       format: data.format.present ? data.format.value : this.format,
       order: data.order.present ? data.order.value : this.order,
@@ -3763,7 +3855,8 @@ class RawClashProvider extends DataClass
           ..write('kind: $kind, ')
           ..write('label: $label, ')
           ..write('url: $url, ')
-          ..write('surgeSource: $surgeSource, ')
+          ..write('surgeType: $surgeType, ')
+          ..write('updateInterval: $updateInterval, ')
           ..write('behavior: $behavior, ')
           ..write('format: $format, ')
           ..write('order: $order')
@@ -3772,8 +3865,17 @@ class RawClashProvider extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, kind, label, url, surgeSource, behavior, format, order);
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    label,
+    url,
+    surgeType,
+    updateInterval,
+    behavior,
+    format,
+    order,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3782,7 +3884,8 @@ class RawClashProvider extends DataClass
           other.kind == this.kind &&
           other.label == this.label &&
           other.url == this.url &&
-          other.surgeSource == this.surgeSource &&
+          other.surgeType == this.surgeType &&
+          other.updateInterval == this.updateInterval &&
           other.behavior == this.behavior &&
           other.format == this.format &&
           other.order == this.order);
@@ -3793,7 +3896,8 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
   final Value<ProviderKind> kind;
   final Value<String> label;
   final Value<String> url;
-  final Value<bool> surgeSource;
+  final Value<SurgeRuleSetType?> surgeType;
+  final Value<int> updateInterval;
   final Value<RuleProviderBehavior?> behavior;
   final Value<RuleProviderFormat?> format;
   final Value<int?> order;
@@ -3802,7 +3906,8 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     this.kind = const Value.absent(),
     this.label = const Value.absent(),
     this.url = const Value.absent(),
-    this.surgeSource = const Value.absent(),
+    this.surgeType = const Value.absent(),
+    this.updateInterval = const Value.absent(),
     this.behavior = const Value.absent(),
     this.format = const Value.absent(),
     this.order = const Value.absent(),
@@ -3812,7 +3917,8 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     required ProviderKind kind,
     required String label,
     required String url,
-    this.surgeSource = const Value.absent(),
+    this.surgeType = const Value.absent(),
+    this.updateInterval = const Value.absent(),
     this.behavior = const Value.absent(),
     this.format = const Value.absent(),
     this.order = const Value.absent(),
@@ -3824,7 +3930,8 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     Expression<String>? kind,
     Expression<String>? label,
     Expression<String>? url,
-    Expression<bool>? surgeSource,
+    Expression<String>? surgeType,
+    Expression<int>? updateInterval,
     Expression<String>? behavior,
     Expression<String>? format,
     Expression<int>? order,
@@ -3834,7 +3941,8 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
       if (kind != null) 'kind': kind,
       if (label != null) 'label': label,
       if (url != null) 'url': url,
-      if (surgeSource != null) 'surge_source': surgeSource,
+      if (surgeType != null) 'surge_type': surgeType,
+      if (updateInterval != null) 'update_interval': updateInterval,
       if (behavior != null) 'behavior': behavior,
       if (format != null) 'format': format,
       if (order != null) 'order': order,
@@ -3846,7 +3954,8 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     Value<ProviderKind>? kind,
     Value<String>? label,
     Value<String>? url,
-    Value<bool>? surgeSource,
+    Value<SurgeRuleSetType?>? surgeType,
+    Value<int>? updateInterval,
     Value<RuleProviderBehavior?>? behavior,
     Value<RuleProviderFormat?>? format,
     Value<int?>? order,
@@ -3856,7 +3965,8 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
       kind: kind ?? this.kind,
       label: label ?? this.label,
       url: url ?? this.url,
-      surgeSource: surgeSource ?? this.surgeSource,
+      surgeType: surgeType ?? this.surgeType,
+      updateInterval: updateInterval ?? this.updateInterval,
       behavior: behavior ?? this.behavior,
       format: format ?? this.format,
       order: order ?? this.order,
@@ -3880,8 +3990,13 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
     if (url.present) {
       map['url'] = Variable<String>(url.value);
     }
-    if (surgeSource.present) {
-      map['surge_source'] = Variable<bool>(surgeSource.value);
+    if (surgeType.present) {
+      map['surge_type'] = Variable<String>(
+        $ClashProvidersTable.$convertersurgeTypen.toSql(surgeType.value),
+      );
+    }
+    if (updateInterval.present) {
+      map['update_interval'] = Variable<int>(updateInterval.value);
     }
     if (behavior.present) {
       map['behavior'] = Variable<String>(
@@ -3906,7 +4021,8 @@ class ClashProvidersCompanion extends UpdateCompanion<RawClashProvider> {
           ..write('kind: $kind, ')
           ..write('label: $label, ')
           ..write('url: $url, ')
-          ..write('surgeSource: $surgeSource, ')
+          ..write('surgeType: $surgeType, ')
+          ..write('updateInterval: $updateInterval, ')
           ..write('behavior: $behavior, ')
           ..write('format: $format, ')
           ..write('order: $order')
@@ -5630,6 +5746,7 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       required String label,
       Value<String?> currentGroupName,
       required String url,
+      Value<bool> surgeSource,
       Value<String?> ageSecretKey,
       Value<DateTime?> lastUpdateDate,
       required String extendType,
@@ -5651,6 +5768,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<String> label,
       Value<String?> currentGroupName,
       Value<String> url,
+      Value<bool> surgeSource,
       Value<String?> ageSecretKey,
       Value<DateTime?> lastUpdateDate,
       Value<String> extendType,
@@ -5776,6 +5894,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<String> get url => $composableBuilder(
     column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get surgeSource => $composableBuilder(
+    column: $table.surgeSource,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5992,6 +6115,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get surgeSource => $composableBuilder(
+    column: $table.surgeSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get ageSecretKey => $composableBuilder(
     column: $table.ageSecretKey,
     builder: (column) => ColumnOrderings(column),
@@ -6083,6 +6211,11 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<String> get url =>
       $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<bool> get surgeSource => $composableBuilder(
+    column: $table.surgeSource,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get ageSecretKey => $composableBuilder(
     column: $table.ageSecretKey,
@@ -6283,6 +6416,7 @@ class $$ProfilesTableTableManager
                 Value<String> label = const Value.absent(),
                 Value<String?> currentGroupName = const Value.absent(),
                 Value<String> url = const Value.absent(),
+                Value<bool> surgeSource = const Value.absent(),
                 Value<String?> ageSecretKey = const Value.absent(),
                 Value<DateTime?> lastUpdateDate = const Value.absent(),
                 Value<String> extendType = const Value.absent(),
@@ -6303,6 +6437,7 @@ class $$ProfilesTableTableManager
                 label: label,
                 currentGroupName: currentGroupName,
                 url: url,
+                surgeSource: surgeSource,
                 ageSecretKey: ageSecretKey,
                 lastUpdateDate: lastUpdateDate,
                 extendType: extendType,
@@ -6324,6 +6459,7 @@ class $$ProfilesTableTableManager
                 required String label,
                 Value<String?> currentGroupName = const Value.absent(),
                 required String url,
+                Value<bool> surgeSource = const Value.absent(),
                 Value<String?> ageSecretKey = const Value.absent(),
                 Value<DateTime?> lastUpdateDate = const Value.absent(),
                 required String extendType,
@@ -6344,6 +6480,7 @@ class $$ProfilesTableTableManager
                 label: label,
                 currentGroupName: currentGroupName,
                 url: url,
+                surgeSource: surgeSource,
                 ageSecretKey: ageSecretKey,
                 lastUpdateDate: lastUpdateDate,
                 extendType: extendType,
@@ -8316,7 +8453,8 @@ typedef $$ClashProvidersTableCreateCompanionBuilder =
       required ProviderKind kind,
       required String label,
       required String url,
-      Value<bool> surgeSource,
+      Value<SurgeRuleSetType?> surgeType,
+      Value<int> updateInterval,
       Value<RuleProviderBehavior?> behavior,
       Value<RuleProviderFormat?> format,
       Value<int?> order,
@@ -8327,7 +8465,8 @@ typedef $$ClashProvidersTableUpdateCompanionBuilder =
       Value<ProviderKind> kind,
       Value<String> label,
       Value<String> url,
-      Value<bool> surgeSource,
+      Value<SurgeRuleSetType?> surgeType,
+      Value<int> updateInterval,
       Value<RuleProviderBehavior?> behavior,
       Value<RuleProviderFormat?> format,
       Value<int?> order,
@@ -8363,8 +8502,14 @@ class $$ClashProvidersTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get surgeSource => $composableBuilder(
-    column: $table.surgeSource,
+  ColumnWithTypeConverterFilters<SurgeRuleSetType?, SurgeRuleSetType, String>
+  get surgeType => $composableBuilder(
+    column: $table.surgeType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get updateInterval => $composableBuilder(
+    column: $table.updateInterval,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8423,8 +8568,13 @@ class $$ClashProvidersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get surgeSource => $composableBuilder(
-    column: $table.surgeSource,
+  ColumnOrderings<String> get surgeType => $composableBuilder(
+    column: $table.surgeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updateInterval => $composableBuilder(
+    column: $table.updateInterval,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -8465,8 +8615,11 @@ class $$ClashProvidersTableAnnotationComposer
   GeneratedColumn<String> get url =>
       $composableBuilder(column: $table.url, builder: (column) => column);
 
-  GeneratedColumn<bool> get surgeSource => $composableBuilder(
-    column: $table.surgeSource,
+  GeneratedColumnWithTypeConverter<SurgeRuleSetType?, String> get surgeType =>
+      $composableBuilder(column: $table.surgeType, builder: (column) => column);
+
+  GeneratedColumn<int> get updateInterval => $composableBuilder(
+    column: $table.updateInterval,
     builder: (column) => column,
   );
 
@@ -8516,7 +8669,8 @@ class $$ClashProvidersTableTableManager
                 Value<ProviderKind> kind = const Value.absent(),
                 Value<String> label = const Value.absent(),
                 Value<String> url = const Value.absent(),
-                Value<bool> surgeSource = const Value.absent(),
+                Value<SurgeRuleSetType?> surgeType = const Value.absent(),
+                Value<int> updateInterval = const Value.absent(),
                 Value<RuleProviderBehavior?> behavior = const Value.absent(),
                 Value<RuleProviderFormat?> format = const Value.absent(),
                 Value<int?> order = const Value.absent(),
@@ -8525,7 +8679,8 @@ class $$ClashProvidersTableTableManager
                 kind: kind,
                 label: label,
                 url: url,
-                surgeSource: surgeSource,
+                surgeType: surgeType,
+                updateInterval: updateInterval,
                 behavior: behavior,
                 format: format,
                 order: order,
@@ -8536,7 +8691,8 @@ class $$ClashProvidersTableTableManager
                 required ProviderKind kind,
                 required String label,
                 required String url,
-                Value<bool> surgeSource = const Value.absent(),
+                Value<SurgeRuleSetType?> surgeType = const Value.absent(),
+                Value<int> updateInterval = const Value.absent(),
                 Value<RuleProviderBehavior?> behavior = const Value.absent(),
                 Value<RuleProviderFormat?> format = const Value.absent(),
                 Value<int?> order = const Value.absent(),
@@ -8545,7 +8701,8 @@ class $$ClashProvidersTableTableManager
                 kind: kind,
                 label: label,
                 url: url,
-                surgeSource: surgeSource,
+                surgeType: surgeType,
+                updateInterval: updateInterval,
                 behavior: behavior,
                 format: format,
                 order: order,

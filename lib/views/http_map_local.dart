@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,47 +18,62 @@ class HttpMapLocalView extends ConsumerStatefulWidget {
   ConsumerState<HttpMapLocalView> createState() => _HttpMapLocalViewState();
 }
 
-class _HttpMapLocalViewState extends ConsumerState<HttpMapLocalView> {
+class _HttpMapLocalViewState extends ConsumerState<HttpMapLocalView>
+    with ArrivalCacheExtentMixin<HttpMapLocalView> {
   List<HttpMapLocalRule> get _rules =>
       ref.read(networkSettingProvider).httpMapLocalRules;
 
-  void _save(List<HttpMapLocalRule> rules) {
-    final issue = validateHttpMapLocalRules(rules);
-    if (issue != null) {
-      dialogs.showBanner(issue.label, level: BannerLevel.error);
-      return;
-    }
-    ref
-        .read(networkSettingProvider.notifier)
-        .update((state) => state.copyWith(httpMapLocalRules: rules));
-  }
-
-  Future<void> _edit([HttpMapLocalRule? rule]) async {
-    final result = await showFormSheet<HttpMapLocalRule>(
-      context: context,
-      builder: (_) => _HttpMapLocalForm(
-        rule: rule,
-        otherRules: _rules.where((item) => item != rule).toList(),
-      ),
-    );
-    if (!mounted || result == null) return;
-    final rules = _rules;
-    if (rule == null) {
-      _save([...rules, result]);
-      return;
-    }
-    final index = rules.indexOf(rule);
-    if (index < 0) {
+  void _replace(
+    List<HttpMapLocalRule> original,
+    List<HttpMapLocalRule> next, {
+    bool repairing = false,
+  }) {
+    final current = ref.read(networkSettingProvider);
+    if (!listEquals(original, current.httpMapLocalRules)) {
       dialogs.showBanner(
         context.appLocalizations.httpMapLocalChanged,
         level: BannerLevel.error,
       );
       return;
     }
-    _save([...rules]..[index] = result);
+    if (current.httpMapLocalEnabled || !repairing) {
+      final issue = validateHttpMapLocalRules(next);
+      if (issue != null) {
+        dialogs.showBanner(issue.label, level: BannerLevel.error);
+        return;
+      }
+    }
+    ref
+        .read(networkSettingProvider.notifier)
+        .update((state) => state.copyWith(httpMapLocalRules: next));
   }
 
-  Future<void> _delete(HttpMapLocalRule rule) async {
+  Future<void> _edit(List<HttpMapLocalRule> original, [int? index]) async {
+    final others = [...original];
+    final rule = index == null ? null : others.removeAt(index);
+    final repairing =
+        rule != null &&
+        !ref.read(networkSettingProvider).httpMapLocalEnabled &&
+        validateHttpMapLocalRules(original) != null;
+    final result = await showFormSheet<HttpMapLocalRule>(
+      context: context,
+      builder: (_) => _HttpMapLocalForm(
+        rule: rule,
+        otherRules: others,
+        repairing: repairing,
+      ),
+    );
+    if (!mounted || result == null) return;
+    final next = [...original];
+    if (index == null) {
+      next.add(result);
+    } else {
+      next[index] = result;
+    }
+    _replace(original, next, repairing: repairing);
+  }
+
+  Future<void> _delete(List<HttpMapLocalRule> original, int index) async {
     final l = context.appLocalizations;
     final confirmed = await dialogs.showMessage(
       context: context,
@@ -65,15 +83,73 @@ class _HttpMapLocalViewState extends ConsumerState<HttpMapLocalView> {
       destructive: true,
     );
     if (!mounted || confirmed != true) return;
-    ref
-        .read(networkSettingProvider.notifier)
-        .update(
-          (state) => state.copyWith(
-            httpMapLocalRules: state.httpMapLocalRules
-                .where((item) => item != rule)
-                .toList(),
-          ),
-        );
+    _replace(original, [...original]..removeAt(index), repairing: true);
+  }
+
+  Widget _header(HttpMapLocalIssue? issue) {
+    final l = context.appLocalizations;
+    return Column(
+      children: [
+        ErrorBanner(message: issue?.label),
+        generateSection(
+          footer: l.httpMapLocalScope,
+          items: [
+            ConfigToggleItem(
+              selector: networkSettingProvider.select(
+                (state) => state.httpMapLocalEnabled,
+              ),
+              title: (l) => l.enabled,
+              subtitle: (l) => l.httpMapLocalDescription,
+              onChanged: (ref, enabled) {
+                final issue = enabled
+                    ? validateHttpMapLocalRules(_rules)
+                    : null;
+                if (issue != null) {
+                  dialogs.showBanner(issue.label, level: BannerLevel.error);
+                  return;
+                }
+                ref
+                    .read(networkSettingProvider.notifier)
+                    .update(
+                      (state) => state.copyWith(httpMapLocalEnabled: enabled),
+                    );
+              },
+            ),
+          ],
+        ),
+        ListHeader(title: l.rules),
+      ],
+    );
+  }
+
+  Widget _item(List<HttpMapLocalRule> rules, int index) {
+    final l = context.appLocalizations;
+    final rule = rules[index];
+    return ContextMenuRegion(
+      menuItems: [
+        PopupMenuItem(
+          glyph: AppGlyphs.compose,
+          label: l.edit,
+          onPressed: () => _edit(rules, index),
+        ),
+        PopupMenuItem(
+          glyph: AppGlyphs.delete,
+          label: l.delete,
+          danger: true,
+          onPressed: () => _delete(rules, index),
+        ),
+      ],
+      child: ListItem(
+        title: Text(rule.url, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          rule.contentType,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: Text('${rule.status}'),
+        onTap: () => _edit(rules, index),
+      ),
+    );
   }
 
   @override
@@ -83,89 +159,38 @@ class _HttpMapLocalViewState extends ConsumerState<HttpMapLocalView> {
       networkSettingProvider.select((state) => state.httpMapLocalRules),
     );
     final issue = validateHttpMapLocalRules(rules);
+    final count = rules.isEmpty ? 1 : rules.length;
     return Scaffold(
       title: l.httpMapLocal,
       iconActions: [
         IconButtonData(
           glyph: AppGlyphs.addCircle,
           tooltip: l.add,
-          onPressed: rules.length < maxHttpMapLocalRules ? _edit : null,
+          onPressed: rules.length < maxHttpMapLocalRules
+              ? () => _edit(rules)
+              : null,
         ),
       ],
       body: Builder(
-        builder: (context) => ListView(
+        builder: (context) => PrismListView(
+          scrollCacheExtent: arrivalCacheExtent,
           padding: context.listInsets.page(
             top: context.sectionsTopPadding,
             bottom: 20 + context.bottomInset,
           ),
-          children: [
-            ErrorBanner(message: issue?.label),
-            generateSection(
-              items: [
-                ConfigToggleItem(
-                  selector: networkSettingProvider.select(
-                    (state) => state.httpMapLocalEnabled,
-                  ),
-                  title: (l) => l.enabled,
-                  subtitle: (l) => l.httpMapLocalDescription,
-                  onChanged: (ref, enabled) {
-                    final issue = enabled
-                        ? validateHttpMapLocalRules(_rules)
-                        : null;
-                    if (issue != null) {
-                      dialogs.showBanner(issue.label, level: BannerLevel.error);
-                      return;
-                    }
-                    ref
-                        .read(networkSettingProvider.notifier)
-                        .update(
-                          (state) =>
-                              state.copyWith(httpMapLocalEnabled: enabled),
-                        );
-                  },
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(l.httpMapLocalScope),
-            ),
-            generateSection(
-              title: l.rules,
-              items: [
-                if (rules.isEmpty) ListItem(title: Text(l.nullTip(l.rules))),
-                for (final rule in rules)
-                  ContextMenuRegion(
-                    menuItems: [
-                      PopupMenuItem(
-                        glyph: AppGlyphs.compose,
-                        label: l.edit,
-                        onPressed: () => _edit(rule),
-                      ),
-                      PopupMenuItem(
-                        glyph: AppGlyphs.delete,
-                        label: l.delete,
-                        danger: true,
-                        onPressed: () => _delete(rule),
-                      ),
-                    ],
-                    child: ListItem(
-                      title: Text(
-                        rule.url,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text('${rule.status} · ${rule.contentType}'),
-                      onTap: () => _edit(rule),
-                    ),
-                  ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(l.httpMapLocalLimits),
-            ),
-          ],
+          itemCount: count + 2,
+          itemBuilder: (_, index) {
+            if (index == 0) return _header(issue);
+            if (index > count) {
+              return ListFooter(text: l.httpMapLocalLimits, last: true);
+            }
+            return ItemPositionProvider(
+              position: ItemPosition.get(index - 1, count),
+              child: rules.isEmpty
+                  ? ListItem(title: Text(l.nullTip(l.rules)))
+                  : _item(rules, index - 1),
+            );
+          },
         ),
       ),
     );
@@ -176,7 +201,13 @@ class _HttpMapLocalForm extends StatefulWidget {
   final HttpMapLocalRule? rule;
   final List<HttpMapLocalRule> otherRules;
 
-  const _HttpMapLocalForm({required this.rule, required this.otherRules});
+  final bool repairing;
+
+  const _HttpMapLocalForm({
+    required this.rule,
+    required this.otherRules,
+    required this.repairing,
+  });
 
   @override
   State<_HttpMapLocalForm> createState() => _HttpMapLocalFormState();
@@ -219,13 +250,40 @@ class _HttpMapLocalFormState extends State<_HttpMapLocalForm> {
     body: _body.text,
   );
 
+  late final _otherKeys = {
+    for (final rule in widget.otherRules) httpMapLocalUrlKey(rule.url),
+  };
+  late final _otherBytes = widget.otherRules.fold<int>(
+    0,
+    (bytes, rule) => bytes + utf8.encode(rule.body).length,
+  );
+
+  HttpMapLocalIssue? _validate(HttpMapLocalRule candidate) {
+    if (!widget.repairing) {
+      return validateHttpMapLocalRules([...widget.otherRules, candidate]);
+    }
+    // A disabled backup can have several broken rows. Repair one at a time
+    // without introducing a collision or increasing an oversized total.
+    final issue = validateHttpMapLocalRules([candidate]);
+    if (issue != null) return issue;
+    if (_otherKeys.contains(httpMapLocalUrlKey(candidate.url))) {
+      return HttpMapLocalIssue.duplicateUrl;
+    }
+    final bytes = utf8.encode(candidate.body).length;
+    if (_otherBytes + bytes > maxHttpMapLocalTotalBytes &&
+        bytes > utf8.encode(widget.rule!.body).length) {
+      return HttpMapLocalIssue.totalTooLarge;
+    }
+    return null;
+  }
+
   void _changed(String _) {
     if (_attempted) setState(() {});
   }
 
   void _save() {
     final rule = _rule;
-    if (validateHttpMapLocalRules([...widget.otherRules, rule]) != null) {
+    if (_validate(rule) != null) {
       setState(() => _attempted = true);
       FocusScope.of(context).unfocus();
       final bodyContext = _bodySectionKey.currentContext;
@@ -241,9 +299,7 @@ class _HttpMapLocalFormState extends State<_HttpMapLocalForm> {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final issue = _attempted
-        ? validateHttpMapLocalRules([...widget.otherRules, _rule])
-        : null;
+    final issue = _attempted ? _validate(_rule) : null;
     return FormPage(
       title: widget.rule == null ? l.add : l.edit,
       onSave: _save,

@@ -13,6 +13,67 @@ Matcher _error(int line, SurgeProfileIssue issue) =>
 
 void main() {
   group('standalone Surge rule sets', () {
+    test('accepts decimal seconds and normalizes disabled schedules', () {
+      expect(parseSurgeUpdateInterval('  2147483647 '), 2147483647);
+      expect(parseSurgeUpdateInterval('00030'), 30);
+      expect(parseSurgeUpdateInterval('0'), 0);
+      expect(parseSurgeUpdateInterval('-0'), 0);
+      expect(parseSurgeUpdateInterval('-9223372036854775808'), -1);
+      for (final invalid in [
+        '  ',
+        '+123',
+        '1 2',
+        '2147483648',
+        '-9223372036854775809',
+      ]) {
+        expect(parseSurgeUpdateInterval(invalid), isNull, reason: invalid);
+      }
+    });
+
+    test('maps exact and suffix domains and skips whole comment lines', () {
+      final source = utf8.encode(
+        '\ufeff# exact\r\n  WWW.Example.Test.  \r\n'
+        '\r\n // includes the root\r\n.Ads.example.test',
+      );
+      expect(
+        utf8.decode(convertSurgeDomainSet(source)),
+        '\nDOMAIN,www.example.test\n\n\nDOMAIN-SUFFIX,ads.example.test\n',
+      );
+    });
+
+    test('a malformed domain cannot be silently dropped or broadened', () {
+      for (final invalid in [
+        'DOMAIN,private.test',
+        'example..test',
+        '..example.test',
+        '.',
+        '*.example.test',
+        '+.example.test',
+        '192.0.2.0/24',
+        'https://example.test/',
+        'host.test # inline',
+        '; not a domain',
+        '-bad.test',
+        '${'x' * 64}.test',
+      ]) {
+        expect(
+          () => convertSurgeDomainSet(
+            utf8.encode('# ok\nexample.test\n$invalid'),
+          ),
+          throwsA(_error(3, .invalidHost)),
+          reason: invalid,
+        );
+      }
+      expect(
+        () => convertSurgeDomainSet(utf8.encode('// blank\n # empty')),
+        throwsA(_error(1, .emptyRuleSet)),
+      );
+      expect(
+        () => convertSurgeDomainSet(Uint8List.fromList([0xff])),
+        throwsA(_error(1, .invalid)),
+      );
+    });
+
     test('preserves source line numbers while translating every condition', () {
       final source = utf8.encode(
         '\ufeff# first line\r\n'
@@ -257,7 +318,76 @@ Local = direct
     expect(providers['Surge 1'], {
       'type': 'http',
       'url': 'https://a.test/rules?token=opaque',
+      'surge-type': 'ruleSet',
+      'update-interval': 86400,
     });
+  });
+
+  test(
+    'first declaration owns the interval and no-resolve stays on each rule',
+    () {
+      final profile = _read('''
+[Rule]
+DOMAIN-SET,https://a.test/domains,REJECT,update-interval=-10
+DOMAIN-SET,https://a.test/domains,DIRECT,update-interval=20
+RULE-SET,https://a.test/rules,DIRECT,update-interval=900,no-resolve
+RULE-SET,https://a.test/rules,REJECT
+RULE-SET,https://a.test/other,REJECT,no-resolve,UPDATE-INTERVAL = 0
+AND,((PROTOCOL,TCP),(DOMAIN-SET,https://a.test/more)),DIRECT
+FINAL,DIRECT
+''');
+      final providers = profile['rule-providers']! as Map;
+      expect(providers, hasLength(4));
+      expect(providers['Surge 1']['surge-type'], 'domainSet');
+      expect(providers['Surge 1']['update-interval'], -1);
+      expect(providers['Surge 2']['update-interval'], 900);
+      expect(providers['Surge 3']['update-interval'], 0);
+      expect(providers['Surge 4']['update-interval'], 86400);
+      expect(profile['rules'], [
+        'RULE-SET,Surge 1,REJECT',
+        'RULE-SET,Surge 1,DIRECT',
+        'RULE-SET,Surge 2,DIRECT,no-resolve',
+        'RULE-SET,Surge 2,REJECT',
+        'RULE-SET,Surge 3,REJECT,no-resolve',
+        'AND,((NETWORK,TCP),(RULE-SET,Surge 4)),DIRECT',
+        'MATCH,DIRECT',
+      ]);
+    },
+  );
+
+  test('rejects mixed formats for the same URL in either order', () {
+    for (final (first, second) in [
+      ('RULE-SET', 'DOMAIN-SET'),
+      ('DOMAIN-SET', 'RULE-SET'),
+    ]) {
+      expect(
+        () => _read('''
+[Rule]
+$first,https://A.test:443/rules,REJECT
+$second,https://a.test/rules,DIRECT
+FINAL,DIRECT
+'''),
+        throwsA(_error(3, .duplicate)),
+      );
+    }
+  });
+
+  test('rejects unsupported rule-set fields and malformed intervals', () {
+    for (final rule in [
+      'DOMAIN-SET,LAN,REJECT',
+      'RULE-SET,LAN,DIRECT,update-interval=2',
+      'DOMAIN-SET,https://a.test/list,DIRECT,no-resolve',
+      'RULE-SET,https://a.test/list,DIRECT,no-resolve,no-resolve',
+      'RULE-SET,https://a.test/list,DIRECT,update-interval=1,update-interval=1',
+      for (final value in ['', '3.5', '1h', '1e9', '0x10', '+1', '2147483648'])
+        'DOMAIN-SET,https://a.test/list,DIRECT,update-interval=$value',
+    ]) {
+      expect(
+        () => _read('[Rule]\n$rule\nFINAL,DIRECT'),
+        throwsA(isA<SurgeProfileException>()),
+        reason: rule,
+      );
+    }
   });
 
   test('recognizes a Windows profile with a byte-order mark', () {
@@ -337,9 +467,67 @@ FINAL,DIRECT
         'tls://dot.test',
       ],
       'default-nameserver': ['system://', '192.0.2.1:5353'],
-      'fake-ip-filter': ['*.test'],
+      'fake-ip-filter': ['.test'],
+      'fake-ip-filter-mode': 'blacklist',
       'nameserver-policy': {'corp.test': 'system://'},
     });
+  });
+
+  test('keeps multi-label host wildcards separate from the root', () {
+    final profile = _read('''
+[Host]
+api.example.test = server:syslib
+*.Example.test = server:192.0.2.3, tls://dns.test
+example.test = server:system
+DOMAIN-SET:https://rules.test/list?key=opaque = server:192.0.2.6
+[Rule]
+DOMAIN-SET,https://rules.test/list?key=opaque,REJECT,update-interval=300
+FINAL,DIRECT
+''');
+    expect(profile['dns'], {
+      'nameserver-policy': {
+        'api.example.test': 'system://',
+        '.example.test': '192.0.2.3, tls://dns.test',
+        'example.test': 'system://',
+        'rule-set:Surge 1': '192.0.2.6',
+      },
+    });
+    final providers = profile['rule-providers']! as Map;
+    expect(providers, hasLength(1));
+    expect(providers['Surge 1']['update-interval'], 300);
+  });
+
+  test('rejects unsupported patterns and conflicting resolver priorities', () {
+    for (final host in [
+      'api.example.test',
+      '*.api.example.test',
+      'a.b.example.test',
+      'a*.example.test',
+      'api?.test',
+      '*example.test',
+    ]) {
+      expect(
+        () => _read('''
+[Host]
+*.example.test = server:syslib
+$host = server:192.0.2.2
+[Rule]
+FINAL,DIRECT
+'''),
+        throwsA(_error(3, .unsupported)),
+        reason: host,
+      );
+    }
+    expect(
+      () => _read('''
+[Host]
+DOMAIN-SET:https://rules.test/list = server:system
+[Rule]
+RULE-SET,https://rules.test/list,REJECT
+FINAL,DIRECT
+'''),
+      throwsA(_error(2, .duplicate)),
+    );
   });
 
   test('rejects unsupported sections, includes and conditional execution', () {

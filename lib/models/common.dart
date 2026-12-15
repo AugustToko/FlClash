@@ -979,7 +979,8 @@ abstract class ClashProvider with _$ClashProvider {
     required int id,
     required String label,
     @Default('') String url,
-    @Default(false) bool surgeSource,
+    SurgeRuleSetType? surgeType,
+    @Default(Duration.secondsPerDay) int updateInterval,
     @Default(RuleProviderBehavior.classical) RuleProviderBehavior behavior,
     @Default(RuleProviderFormat.yaml) RuleProviderFormat format,
     int? order,
@@ -988,13 +989,15 @@ abstract class ClashProvider with _$ClashProvider {
   factory ClashProvider.create({
     required String label,
     String url = '',
-    bool surgeSource = false,
+    SurgeRuleSetType? surgeType,
+    int updateInterval = Duration.secondsPerDay,
   }) {
     return ClashProvider(
       id: snowflake.id,
       label: label,
       url: url,
-      surgeSource: surgeSource,
+      surgeType: surgeType,
+      updateInterval: updateInterval,
     );
   }
 }
@@ -1004,10 +1007,17 @@ typedef RuleSetInfo = ({
   RuleProviderFormat format,
 });
 
+String ruleProviderFileName(int id, String url, String? surgeType) {
+  final key = '$id@$url';
+  if (surgeType == null) return key.toMd5();
+  if (surgeType == SurgeRuleSetType.ruleSet.name) return 'surge:$key'.toMd5();
+  return 'surge:$surgeType:$key'.toMd5();
+}
+
 extension ClashProviderExt on ClashProvider {
-  /// Keyed by url so an edited url downloads afresh instead of reusing the
-  /// cached body the old one left behind.
-  String get fileName => (surgeSource ? 'surge:$id@$url' : '$id@$url').toMd5();
+  String get fileName => ruleProviderFileName(id, url, surgeType?.name);
+
+  bool get surgeSource => surgeType != null;
 
   bool get isRemote => url.isNotEmpty;
 

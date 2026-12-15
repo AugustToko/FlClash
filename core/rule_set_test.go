@@ -11,9 +11,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/metacubex/mihomo/component/resource"
 	"github.com/metacubex/mihomo/constant"
 	cp "github.com/metacubex/mihomo/constant/provider"
 	rp "github.com/metacubex/mihomo/rules/provider"
+	"github.com/metacubex/mihomo/tunnel"
 )
 
 func TestClassifyRuleSetPicksTheBehaviorTheEntriesFit(t *testing.T) {
@@ -101,6 +103,44 @@ func TestCompileRuleSetRejectsUnusableSources(t *testing.T) {
 	for name, c := range cases {
 		if _, _, err := compileRuleSet([]byte(c.source), false); err != c.err {
 			t.Errorf("%s: err = %v, want %v", name, err, c.err)
+		}
+	}
+}
+
+func TestConvertedDomainSetMrsPreservesExactAndSuffixMatching(t *testing.T) {
+	info, mrs, err := compileRuleSet([]byte("DOMAIN,exact.example.test\n\nDOMAIN-SUFFIX,ads.example.test\n"), false)
+	if err != nil || info == nil || info.Behavior != "domain" || len(mrs) == 0 {
+		t.Fatalf("compile = %+v, %v, %d bytes", info, err, len(mrs))
+	}
+	path := filepath.Join(t.TempDir(), "domains.mrs")
+	if err := os.WriteFile(path, mrs, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rp.SetTunnel(tunnel.Tunnel)
+	set := rp.NewRuleSetProvider("converted-domains", cp.Domain, cp.MrsRule, 0,
+		resource.NewFileVehicle(path), nil, nil, nil).(*rp.RuleSetProvider)
+	t.Cleanup(func() {
+		_ = set.Close()
+		settleMessageBatcher()
+	})
+	if err := set.Initial(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		host string
+		want bool
+	}{
+		{"exact.example.test", true},
+		{"child.exact.example.test", false},
+		{"ads.example.test", true},
+		{"a.ads.example.test", true},
+		{"a.b.ads.example.test", true},
+		{"notads.example.test", false},
+		{"example.test", false},
+		{"ads.example.test.invalid", false},
+	} {
+		if got := set.Match(&constant.Metadata{Host: tc.host}, constant.RuleMatchHelper{}); got != tc.want {
+			t.Errorf("Match(%q) = %t, want %t", tc.host, got, tc.want)
 		}
 	}
 }

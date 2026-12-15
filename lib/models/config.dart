@@ -419,6 +419,8 @@ abstract class NetworkProps with _$NetworkProps {
     @Default(defaultAuthenticationProps) AuthenticationProps authentication,
     @Default(false) bool httpMapLocalEnabled,
     @Default([]) List<HttpMapLocalRule> httpMapLocalRules,
+    @Default(false) bool httpUrlRewriteEnabled,
+    @Default([]) List<HttpUrlRewriteRule> httpUrlRewriteRules,
   }) = _NetworkProps;
 
   factory NetworkProps.fromJson(Map<String, Object?>? json) =>
@@ -427,19 +429,48 @@ abstract class NetworkProps with _$NetworkProps {
 
 NetworkProps _decodeNetworkProps(Map<String, Object?>? json) {
   if (json == null) return const NetworkProps();
+  final settings = Map<String, Object?>.of(json);
   if (!_hasMapLocalTypes(json)) {
-    return _$NetworkPropsFromJson(
-      Map<String, Object?>.of(json)
-        ..remove('httpMapLocalEnabled')
-        ..remove('httpMapLocalRules'),
-    );
+    settings
+      ..remove('httpMapLocalEnabled')
+      ..remove('httpMapLocalRules');
   }
-  final value = _$NetworkPropsFromJson(json);
+  if (!_hasUrlRewriteTypes(json)) {
+    settings
+      ..remove('httpUrlRewriteEnabled')
+      ..remove('httpUrlRewriteRules');
+  }
+  var value = _$NetworkPropsFromJson(settings);
   if (value.httpMapLocalEnabled &&
       validateHttpMapLocalRules(value.httpMapLocalRules) != null) {
-    return value.copyWith(httpMapLocalEnabled: false);
+    value = value.copyWith(httpMapLocalEnabled: false);
+  }
+  if (value.httpUrlRewriteEnabled &&
+      validateHttpUrlRewriteRules(value.httpUrlRewriteRules) != null) {
+    value = value.copyWith(httpUrlRewriteEnabled: false);
   }
   return value;
+}
+
+bool _hasUrlRewriteTypes(Map<String, Object?> json) {
+  if (json.containsKey('httpUrlRewriteEnabled') &&
+      json['httpUrlRewriteEnabled'] is! bool) {
+    return false;
+  }
+  if (!json.containsKey('httpUrlRewriteRules')) return true;
+  final rules = json['httpUrlRewriteRules'];
+  if (rules is! List<Object?> || rules.length > maxHttpUrlRewriteRules) {
+    return false;
+  }
+  for (final rule in rules) {
+    if (rule is! Map<String, Object?> ||
+        rule['pattern'] is! String ||
+        !HttpUrlRewriteAction.values.any((a) => a.wire == rule['action']) ||
+        rule.containsKey('destination') && rule['destination'] is! String) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // A field-by-field recovery could turn a damaged response into a live 200.

@@ -587,7 +587,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String trafficHistoryRetention(Object limit) {
-    return 'Hosts, policies, processes and byte totals stay on this device for this month and last month. Extra groups beyond $limit per day or report are combined under Other.';
+    return 'This device keeps hosts, policies, processes, source IPs and byte totals for this month and last month. Groups beyond $limit per day or report are combined under Other.';
   }
 
   @override
@@ -5060,4 +5060,77 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get httpMapLocalChanged =>
       'The rules changed while you were editing. Reopen the rule and try again.';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      'Uses the resource auto-update switch and scheduled checks. Set 0 to update at every check. Manual refresh remains available when this is off.';
+
+  @override
+  String get trafficSourceScope =>
+      'Several devices can share a source IP. Unknown includes connections with no recorded source address.';
+
+  @override
+  String get trafficReportExport => 'Export traffic report (JSON)';
+
+  @override
+  String get surgeSubscription => 'Surge subscription';
+
+  @override
+  String get surgeSubscriptionTip =>
+      'Sync replaces the converted profile and its rule sets. Use Extend for local changes.';
+
+  @override
+  String get surgeSourceMismatch =>
+      'The URL in #!MANAGED-CONFIG must match the subscription URL.';
+
+  @override
+  String get surgeStrictUnsupported =>
+      'FlClash keeps the last valid profile if an update fails, so it cannot enforce strict=true.';
+
+  @override
+  String get surgeConfigRejected =>
+      'The Core rejected the converted Surge profile.';
+
+  @override
+  String get httpUrlRewrite => 'HTTP URL Rewrite';
+
+  @override
+  String get httpUrlRewriteDescription =>
+      'Redirect or block requests by HTTP URL.';
+
+  @override
+  String get httpUrlRewriteScope =>
+      'The first matching rule takes priority over Map Local. Only bodyless GET and HEAD requests through this device’s HTTP proxy qualify. Queries are ignored. HTTPS stays encrypted.';
+
+  @override
+  String get httpUrlRewriteHint =>
+      'End the path with * to match any suffix. End a trusted destination with \$1 to forward that suffix, including any private data in the path.';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      'Up to 64 rules. Each URL can contain up to 4,096 ASCII characters. Use percent encoding for other characters.';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return 'Redirect ($code)';
+  }
+
+  @override
+  String get httpUrlRewriteReject => 'Block (403)';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      'Enter an HTTP URL without credentials, query or fragment. Only one * is allowed, at the end of the path.';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      'Enter an HTTP or HTTPS URL without credentials, query or fragment. A final \$1 requires a source ending in *.';
+
+  @override
+  String get httpUrlRewriteLoop =>
+      'The destination matches this rule. Choose another destination to avoid a redirect loop.';
+
+  @override
+  String get httpUrlRewriteTooManyRules =>
+      'Up to 64 URL rewrite rules can be saved.';
 }

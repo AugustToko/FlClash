@@ -11,7 +11,7 @@ import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
 
-const _currentVersion = 27;
+const _currentVersion = 29;
 
 /// Rebuilds [raw] into the shape schema version 1 left behind: no
 /// `proxy_groups`, no `icon_records`, and a `rules` table that still stores the
@@ -87,7 +87,8 @@ void _downgradeToV8(Database raw) {
 /// Schema version 7 still carried the per-use options on `clash_providers`.
 void _downgradeToV7(Database raw) {
   _downgradeToV8(raw);
-  raw.execute('ALTER TABLE clash_providers DROP COLUMN surge_source');
+  raw.execute('ALTER TABLE clash_providers DROP COLUMN surge_type');
+  raw.execute('ALTER TABLE clash_providers DROP COLUMN update_interval');
   raw.execute('ALTER TABLE clash_providers ADD COLUMN interval INTEGER');
   raw.execute('ALTER TABLE clash_providers ADD COLUMN filter TEXT');
   raw.execute('ALTER TABLE clash_providers ADD COLUMN exclude_filter TEXT');
@@ -294,8 +295,33 @@ void main() {
     return database;
   }
 
+  test('existing subscriptions never opt into Surge conversion', () async {
+    raw.execute('ALTER TABLE profiles DROP COLUMN surge_source');
+    raw.execute('PRAGMA user_version = 28');
+    raw.execute(
+      'INSERT INTO profiles (id, type, label, url, extend_type, '
+      'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
+      "VALUES (4, 'url', 'Keep', 'https://example.com/sub', 'standard', "
+      "60000, 1, '{}', '[]')",
+    );
+    final database = await openAndMigrate();
+    final profile = (await database.profilesDao.query().get()).single;
+    expect(profile.surgeSource, isFalse);
+    expect(profile.realAutoUpdate, isTrue);
+    expect(profile.autoUpdateDuration, const Duration(minutes: 1));
+    final managed = profile.copyWith(
+      id: 5,
+      label: 'Managed',
+      surgeSource: true,
+    );
+    await database.profilesDao.setAll([profile, managed]);
+    expect(await database.profilesDao.get(5), managed.copyWith(order: 1));
+    expect(_userVersion(raw), _currentVersion);
+  });
+
   test('existing rule providers retain their format and cache key', () async {
-    raw.execute('ALTER TABLE clash_providers DROP COLUMN surge_source');
+    raw.execute('ALTER TABLE clash_providers DROP COLUMN surge_type');
+    raw.execute('ALTER TABLE clash_providers DROP COLUMN update_interval');
     raw.execute('PRAGMA user_version = 26');
     raw.execute(
       'INSERT INTO clash_providers (id, kind, label, url, behavior, format) '
@@ -304,6 +330,7 @@ void main() {
     final database = await openAndMigrate();
     final kept = (await database.clashProvidersDao.query().get()).single;
     expect(kept.surgeSource, isFalse);
+    expect(kept.updateInterval, 86400);
     expect(kept.behavior, RuleProviderBehavior.domain);
     expect(kept.format, RuleProviderFormat.mrs);
     expect(kept.fileName, '4@https://rules.test/list'.toMd5());
@@ -311,19 +338,75 @@ void main() {
   });
 
   test(
-    'reopening an upgraded table preserves its Surge source marker',
+    'v27 markers retain the Surge converter and both original cache keys',
+    () async {
+      raw.execute('ALTER TABLE clash_providers DROP COLUMN surge_type');
+      raw.execute('ALTER TABLE clash_providers DROP COLUMN update_interval');
+      raw.execute(
+        'ALTER TABLE clash_providers ADD COLUMN surge_source '
+        'INTEGER NOT NULL DEFAULT 0 CHECK (surge_source IN (0, 1))',
+      );
+      raw.execute('PRAGMA user_version = 27');
+      const url = 'https://rules.test/list';
+      raw.execute(
+        'INSERT INTO clash_providers (id, kind, label, url, behavior, format, surge_source) '
+        "VALUES (4, 'rule', 'Surge', ?, 'classical', 'text', 1), "
+        "(5, 'rule', 'Native', ?, 'domain', 'mrs', 0)",
+        [url, url],
+      );
+      final database = await openAndMigrate();
+      final [surge, native] = await database.clashProvidersDao.query().get();
+      expect(surge.surgeType, SurgeRuleSetType.ruleSet);
+      expect(surge.updateInterval, Duration.secondsPerDay);
+      expect(surge.behavior, RuleProviderBehavior.classical);
+      expect(surge.format, RuleProviderFormat.text);
+      expect(surge.fileName, 'surge:4@$url'.toMd5());
+      expect(native.surgeType, isNull);
+      expect(native.fileName, '5@$url'.toMd5());
+      expect(await database.clashProvidersDao.fileNames().get(), [
+        surge.fileName,
+        native.fileName,
+      ]);
+      expect(_userVersion(raw), _currentVersion);
+    },
+  );
+
+  test(
+    'reopening an upgraded table preserves its format and update interval',
     () async {
       raw.execute('PRAGMA user_version = 26');
       raw.execute(
-        'INSERT INTO clash_providers (id, kind, label, url, surge_source) '
-        "VALUES (4, 'rule', 'Surge', 'https://rules.test/list', 1)",
+        'INSERT INTO clash_providers (id, kind, label, url, surge_type, update_interval) '
+        "VALUES (4, 'rule', 'Surge', 'https://rules.test/list', 'domainSet', -1)",
       );
       final database = await openAndMigrate();
       final kept = (await database.clashProvidersDao.query().get()).single;
       expect(kept.surgeSource, isTrue);
-      expect(kept.fileName, isNot(kept.copyWith(surgeSource: false).fileName));
+      expect(kept.surgeType, SurgeRuleSetType.domainSet);
+      expect(kept.updateInterval, -1);
+      expect({
+        kept.fileName,
+        kept.copyWith(surgeType: .ruleSet).fileName,
+        kept.copyWith(surgeType: null).fileName,
+      }, hasLength(3));
+      expect(kept.copyWith(updateInterval: 3600).fileName, kept.fileName);
       expect(await database.clashProvidersDao.fileNames().get(), [
         kept.fileName,
+      ]);
+    },
+  );
+
+  test(
+    'cleanup retains the cache of a source from an unknown version',
+    () async {
+      raw.execute(
+        'INSERT INTO clash_providers (id, kind, label, url, surge_type) '
+        "VALUES (4, 'rule', 'Unknown', 'https://rules.test/list', 'future')",
+      );
+      final database = await openAndMigrate();
+      expect(await database.clashProvidersDao.query().get(), isEmpty);
+      expect(await database.clashProvidersDao.fileNames().get(), [
+        ruleProviderFileName(4, 'https://rules.test/list', 'future'),
       ]);
     },
   );

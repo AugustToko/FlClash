@@ -7,6 +7,8 @@ TrackerInfo _row(
   String id, {
   String host = '',
   String address = '',
+  String sourceIP = '',
+  String sourcePort = '',
   String process = '',
   String forced = '',
   String? target,
@@ -19,6 +21,8 @@ TrackerInfo _row(
   metadata: Metadata(
     host: host,
     destinationIP: address,
+    sourceIP: sourceIP,
+    sourcePort: sourcePort,
     process: process,
     specialProxy: forced,
   ),
@@ -42,6 +46,21 @@ TrackerInfo _row(
 );
 
 void main() {
+  test('source groups use the reported address alone, including IPv6', () {
+    final sample = TrafficSnapshot.capture([
+      _row('a', sourceIP: '192.0.2.1', sourcePort: '8080', download: 4),
+      _row('b', sourceIP: '192.0.2.1', sourcePort: '443', upload: 5),
+      _row('c', sourceIP: '2001:db8::2', download: 10),
+      _row('d', address: '192.0.2.1', process: 'browser', upload: 1),
+      _row('e', sourceIP: '::', download: 2),
+      _row('f', sourceIP: '0.0.0.0', download: 3),
+    ]);
+    final ranked = sample.rank(TrafficDimension.sourceIP, TrafficMetric.total);
+    expect(ranked.map((g) => g.key), ['2001:db8::2', '192.0.2.1', '']);
+    expect(ranked.map((g) => g.sample.total), [10, 9, 6]);
+    expect(ranked.map((g) => g.sample.connections), [1, 2, 3]);
+  });
+
   test(
     'each ID contributes only its latest cumulative counters and metadata',
     () {

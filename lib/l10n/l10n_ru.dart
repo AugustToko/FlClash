@@ -585,7 +585,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String trafficHistoryRetention(Object limit) {
-    return 'Хосты, политики, процессы и объёмы трафика хранятся на устройстве за текущий и прошлый месяцы. Группы сверх лимита $limit за день или в отчёте объединяются в «Другое».';
+    return 'Хосты, политики, процессы, IP-адреса источников и объёмы трафика хранятся на устройстве за текущий и прошлый месяцы. Группы сверх лимита $limit за день или в отчёте объединяются в «Другое».';
   }
 
   @override
@@ -5059,4 +5059,77 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get httpMapLocalChanged =>
       'Правила изменились во время редактирования. Откройте правило заново.';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      'Использует общий переключатель автообновления ресурсов и периодические проверки. Значение 0 обновляет при каждой проверке. После отключения доступно ручное обновление.';
+
+  @override
+  String get trafficSourceScope =>
+      'У нескольких устройств может быть один IP-адрес источника. Соединения без записанного адреса источника попадают в группу «Неизвестно».';
+
+  @override
+  String get trafficReportExport => 'Экспортировать отчёт о трафике (JSON)';
+
+  @override
+  String get surgeSubscription => 'Подписка Surge';
+
+  @override
+  String get surgeSubscriptionTip =>
+      'Синхронизация заменит преобразованный профиль и его наборы правил. Вносите локальные изменения в разделе «Расширение».';
+
+  @override
+  String get surgeSourceMismatch =>
+      'URL в #!MANAGED-CONFIG должен совпадать с URL подписки.';
+
+  @override
+  String get surgeStrictUnsupported =>
+      'При ошибке обновления FlClash сохраняет последний рабочий профиль, поэтому strict=true не поддерживается.';
+
+  @override
+  String get surgeConfigRejected =>
+      'Ядро отклонило преобразованный профиль Surge.';
+
+  @override
+  String get httpUrlRewrite => 'Перезапись URL HTTP';
+
+  @override
+  String get httpUrlRewriteDescription =>
+      'Перенаправляйте или блокируйте запросы по URL HTTP.';
+
+  @override
+  String get httpUrlRewriteScope =>
+      'Первое совпавшее правило имеет приоритет над локальным ответом. Обрабатываются только GET и HEAD без тела через HTTP-прокси на этом устройстве. Параметры запроса игнорируются. HTTPS не расшифровывается.';
+
+  @override
+  String get httpUrlRewriteHint =>
+      'Звёздочка * в конце пути совпадает с любым окончанием. Если добавить \$1 в конец доверенного адреса, туда попадёт эта часть пути со всеми личными данными в ней.';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      'До 64 правил. В каждом URL до 4096 символов ASCII. Для других символов используйте процентное кодирование.';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return 'Перенаправить ($code)';
+  }
+
+  @override
+  String get httpUrlRewriteReject => 'Заблокировать (403)';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      'Введите URL HTTP без учётных данных, параметров запроса и фрагмента. Разрешён один знак * в конце пути.';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      'Введите URL HTTP или HTTPS без учётных данных, параметров запроса и фрагмента. Добавлять \$1 в конце можно, только если исходный путь заканчивается на *.';
+
+  @override
+  String get httpUrlRewriteLoop =>
+      'Адрес назначения подходит под это же правило. Выберите другой адрес, чтобы избежать циклического перенаправления.';
+
+  @override
+  String get httpUrlRewriteTooManyRules =>
+      'Можно сохранить до 64 правил перезаписи URL.';
 }

@@ -92,12 +92,15 @@ extension SubscriptionInfoExt on SubscriptionInfo {
 
 @freezed
 abstract class Profile with _$Profile {
+  const Profile._();
+
   const factory Profile({
     required int id,
     @Default(ProfileType.file) ProfileType type,
     @Default('') String label,
     String? currentGroupName,
     @Default('') String url,
+    @Default(false) bool surgeSource,
     @Default('') String ageSecretKey,
     DateTime? lastUpdateDate,
     required Duration autoUpdateDuration,
@@ -115,6 +118,10 @@ abstract class Profile with _$Profile {
 
   factory Profile.fromJson(Map<String, Object?> json) =>
       _$ProfileFromJson(json);
+
+  @override
+  String toString() =>
+      'Profile(id: $id, type: $type, surgeSource: $surgeSource)';
 
   factory Profile.normal({String? label, String url = ''}) {
     final id = snowflake.id;

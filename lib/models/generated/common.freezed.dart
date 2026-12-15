@@ -6107,7 +6107,7 @@ as DateTime,
 /// @nodoc
 mixin _$ClashProvider {
 
- int get id; String get label; String get url; bool get surgeSource; RuleProviderBehavior get behavior; RuleProviderFormat get format; int? get order;
+ int get id; String get label; String get url; SurgeRuleSetType? get surgeType; int get updateInterval; RuleProviderBehavior get behavior; RuleProviderFormat get format; int? get order;
 /// Create a copy of ClashProvider
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -6119,20 +6119,20 @@ $ClashProviderCopyWith<ClashProvider> get copyWith => _$ClashProviderCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as ClashProvider;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClashProvider&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.surgeSource, _this.surgeSource) || other.surgeSource == _this.surgeSource)&&(identical(other.behavior, _this.behavior) || other.behavior == _this.behavior)&&(identical(other.format, _this.format) || other.format == _this.format)&&(identical(other.order, _this.order) || other.order == _this.order));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClashProvider&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.surgeType, _this.surgeType) || other.surgeType == _this.surgeType)&&(identical(other.updateInterval, _this.updateInterval) || other.updateInterval == _this.updateInterval)&&(identical(other.behavior, _this.behavior) || other.behavior == _this.behavior)&&(identical(other.format, _this.format) || other.format == _this.format)&&(identical(other.order, _this.order) || other.order == _this.order));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ClashProvider;
-  return Object.hash(runtimeType,_this.id,_this.label,_this.url,_this.surgeSource,_this.behavior,_this.format,_this.order);
+  return Object.hash(runtimeType,_this.id,_this.label,_this.url,_this.surgeType,_this.updateInterval,_this.behavior,_this.format,_this.order);
 }
 
 @override
 String toString() {
   final _this = this as ClashProvider;
-  return 'ClashProvider(id: ${_this.id}, label: ${_this.label}, url: ${_this.url}, surgeSource: ${_this.surgeSource}, behavior: ${_this.behavior}, format: ${_this.format}, order: ${_this.order})';
+  return 'ClashProvider(id: ${_this.id}, label: ${_this.label}, url: ${_this.url}, surgeType: ${_this.surgeType}, updateInterval: ${_this.updateInterval}, behavior: ${_this.behavior}, format: ${_this.format}, order: ${_this.order})';
 }
 
 
@@ -6143,7 +6143,7 @@ abstract mixin class $ClashProviderCopyWith<$Res>  {
   factory $ClashProviderCopyWith(ClashProvider value, $Res Function(ClashProvider) _then) = _$ClashProviderCopyWithImpl;
 @useResult
 $Res call({
- int id, String label, String url, bool surgeSource, RuleProviderBehavior behavior, RuleProviderFormat format, int? order
+ int id, String label, String url, SurgeRuleSetType? surgeType, int updateInterval, RuleProviderBehavior behavior, RuleProviderFormat format, int? order
 });
 
 
@@ -6160,13 +6160,14 @@ class _$ClashProviderCopyWithImpl<$Res>
 
 /// Create a copy of ClashProvider
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? url = null,Object? surgeSource = null,Object? behavior = null,Object? format = null,Object? order = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? url = null,Object? surgeType = freezed,Object? updateInterval = null,Object? behavior = null,Object? format = null,Object? order = freezed,}) {
   return _then(ClashProvider(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String,surgeSource: null == surgeSource ? _self.surgeSource : surgeSource // ignore: cast_nullable_to_non_nullable
-as bool,behavior: null == behavior ? _self.behavior : behavior // ignore: cast_nullable_to_non_nullable
+as String,surgeType: freezed == surgeType ? _self.surgeType : surgeType // ignore: cast_nullable_to_non_nullable
+as SurgeRuleSetType?,updateInterval: null == updateInterval ? _self.updateInterval : updateInterval // ignore: cast_nullable_to_non_nullable
+as int,behavior: null == behavior ? _self.behavior : behavior // ignore: cast_nullable_to_non_nullable
 as RuleProviderBehavior,format: null == format ? _self.format : format // ignore: cast_nullable_to_non_nullable
 as RuleProviderFormat,order: freezed == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
 as int?,
@@ -6254,10 +6255,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String label,  String url,  bool surgeSource,  RuleProviderBehavior behavior,  RuleProviderFormat format,  int? order)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String label,  String url,  SurgeRuleSetType? surgeType,  int updateInterval,  RuleProviderBehavior behavior,  RuleProviderFormat format,  int? order)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ClashProvider() when $default != null:
-return $default(_that.id,_that.label,_that.url,_that.surgeSource,_that.behavior,_that.format,_that.order);case _:
+return $default(_that.id,_that.label,_that.url,_that.surgeType,_that.updateInterval,_that.behavior,_that.format,_that.order);case _:
   return orElse();
 
 }
@@ -6275,10 +6276,10 @@ return $default(_that.id,_that.label,_that.url,_that.surgeSource,_that.behavior,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String label,  String url,  bool surgeSource,  RuleProviderBehavior behavior,  RuleProviderFormat format,  int? order)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String label,  String url,  SurgeRuleSetType? surgeType,  int updateInterval,  RuleProviderBehavior behavior,  RuleProviderFormat format,  int? order)  $default,) {final _that = this;
 switch (_that) {
 case _ClashProvider():
-return $default(_that.id,_that.label,_that.url,_that.surgeSource,_that.behavior,_that.format,_that.order);case _:
+return $default(_that.id,_that.label,_that.url,_that.surgeType,_that.updateInterval,_that.behavior,_that.format,_that.order);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -6295,10 +6296,10 @@ return $default(_that.id,_that.label,_that.url,_that.surgeSource,_that.behavior,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String label,  String url,  bool surgeSource,  RuleProviderBehavior behavior,  RuleProviderFormat format,  int? order)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String label,  String url,  SurgeRuleSetType? surgeType,  int updateInterval,  RuleProviderBehavior behavior,  RuleProviderFormat format,  int? order)?  $default,) {final _that = this;
 switch (_that) {
 case _ClashProvider() when $default != null:
-return $default(_that.id,_that.label,_that.url,_that.surgeSource,_that.behavior,_that.format,_that.order);case _:
+return $default(_that.id,_that.label,_that.url,_that.surgeType,_that.updateInterval,_that.behavior,_that.format,_that.order);case _:
   return null;
 
 }
@@ -6310,13 +6311,14 @@ return $default(_that.id,_that.label,_that.url,_that.surgeSource,_that.behavior,
 
 
 class _ClashProvider implements ClashProvider {
-  const _ClashProvider({required this.id, required this.label, this.url = '', this.surgeSource = false, this.behavior = RuleProviderBehavior.classical, this.format = RuleProviderFormat.yaml, this.order});
+  const _ClashProvider({required this.id, required this.label, this.url = '', this.surgeType, this.updateInterval = Duration.secondsPerDay, this.behavior = RuleProviderBehavior.classical, this.format = RuleProviderFormat.yaml, this.order});
   
 
 @override final  int id;
 @override final  String label;
 @override@JsonKey() final  String url;
-@override@JsonKey() final  bool surgeSource;
+@override final  SurgeRuleSetType? surgeType;
+@override@JsonKey() final  int updateInterval;
 @override@JsonKey() final  RuleProviderBehavior behavior;
 @override@JsonKey() final  RuleProviderFormat format;
 @override final  int? order;
@@ -6331,18 +6333,18 @@ _$ClashProviderCopyWith<_ClashProvider> get copyWith => __$ClashProviderCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClashProvider&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.url, url) || other.url == url)&&(identical(other.surgeSource, surgeSource) || other.surgeSource == surgeSource)&&(identical(other.behavior, behavior) || other.behavior == behavior)&&(identical(other.format, format) || other.format == format)&&(identical(other.order, order) || other.order == order));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClashProvider&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.url, url) || other.url == url)&&(identical(other.surgeType, surgeType) || other.surgeType == surgeType)&&(identical(other.updateInterval, updateInterval) || other.updateInterval == updateInterval)&&(identical(other.behavior, behavior) || other.behavior == behavior)&&(identical(other.format, format) || other.format == format)&&(identical(other.order, order) || other.order == order));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,label,url,surgeSource,behavior,format,order);
+    return Object.hash(runtimeType,id,label,url,surgeType,updateInterval,behavior,format,order);
 }
 
 @override
 String toString() {
-    return 'ClashProvider(id: $id, label: $label, url: $url, surgeSource: $surgeSource, behavior: $behavior, format: $format, order: $order)';
+    return 'ClashProvider(id: $id, label: $label, url: $url, surgeType: $surgeType, updateInterval: $updateInterval, behavior: $behavior, format: $format, order: $order)';
 }
 
 
@@ -6353,7 +6355,7 @@ abstract mixin class _$ClashProviderCopyWith<$Res> implements $ClashProviderCopy
   factory _$ClashProviderCopyWith(_ClashProvider value, $Res Function(_ClashProvider) _then) = __$ClashProviderCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String label, String url, bool surgeSource, RuleProviderBehavior behavior, RuleProviderFormat format, int? order
+ int id, String label, String url, SurgeRuleSetType? surgeType, int updateInterval, RuleProviderBehavior behavior, RuleProviderFormat format, int? order
 });
 
 
@@ -6370,13 +6372,14 @@ class __$ClashProviderCopyWithImpl<$Res>
 
 /// Create a copy of ClashProvider
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? url = null,Object? surgeSource = null,Object? behavior = null,Object? format = null,Object? order = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? url = null,Object? surgeType = freezed,Object? updateInterval = null,Object? behavior = null,Object? format = null,Object? order = freezed,}) {
   return _then(_ClashProvider(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String,surgeSource: null == surgeSource ? _self.surgeSource : surgeSource // ignore: cast_nullable_to_non_nullable
-as bool,behavior: null == behavior ? _self.behavior : behavior // ignore: cast_nullable_to_non_nullable
+as String,surgeType: freezed == surgeType ? _self.surgeType : surgeType // ignore: cast_nullable_to_non_nullable
+as SurgeRuleSetType?,updateInterval: null == updateInterval ? _self.updateInterval : updateInterval // ignore: cast_nullable_to_non_nullable
+as int,behavior: null == behavior ? _self.behavior : behavior // ignore: cast_nullable_to_non_nullable
 as RuleProviderBehavior,format: null == format ? _self.format : format // ignore: cast_nullable_to_non_nullable
 as RuleProviderFormat,order: freezed == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
 as int?,

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/traffic_history.dart';
 import 'package:fl_clash/common/traffic_history_storage.dart';
@@ -6,6 +9,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/connection/traffic_history.dart';
 import 'package:fl_clash/views/connection/traffic_ranking.dart';
+import 'package:fl_clash/views/connection/traffic_widgets.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,11 +22,25 @@ class _RetryStore extends TrafficHistoryStorage {
   _RetryStore() : super(NativeDatabase.memory());
 
   var fail = true;
+  var failClear = false;
+  Completer<void>? reading;
 
   @override
   Future<bool> isEnabled() async {
     if (fail) throw StateError('unavailable');
     return super.isEnabled();
+  }
+
+  @override
+  Future<void> prune(DateTime now) async {
+    await reading?.future;
+    await super.prune(now);
+  }
+
+  @override
+  Future<void> clear() async {
+    if (failClear) throw StateError('failed to clear');
+    await super.clear();
   }
 }
 
@@ -53,12 +71,13 @@ void main() {
     String host = 'new.test',
     String policy = 'Work',
     String process = 'browser',
+    String sourceIP = '',
     int download = 0,
     int upload = 0,
   }) => TrackerInfo(
     id: id,
     start: now,
-    metadata: Metadata(host: host, process: process),
+    metadata: Metadata(host: host, process: process, sourceIP: sourceIP),
     chains: ['entry', policy],
     rule: 'Match',
     rulePayload: '',
@@ -99,6 +118,45 @@ void main() {
     await history.close();
   }
 
+  testWidgets('a saved source drilldown exports the displayed report only', (
+    tester,
+  ) async {
+    history = createHistory();
+    await history.setEnabled(true);
+    history
+      ..opened(row('a', sourceIP: '192.0.2.2', upload: 12))
+      ..opened(row('b', sourceIP: '2001:db8::2', download: 5))
+      ..opened(row('c', sourceIP: '192.0.2.2', host: 'old.test', download: 10));
+    await pump(tester);
+    await tap(tester, find.text('Source IP'));
+    expect(find.textContaining('Several devices'), findsOneWidget);
+    expect(find.text('22B'), findsOneWidget);
+    await tap(tester, find.text('192.0.2.2'));
+    expect(find.text('Source IP 192.0.2.2'), findsOneWidget);
+    expect(find.text('old.test'), findsOneWidget);
+    expect(find.text('new.test'), findsOneWidget);
+    expect(find.byTooltip('Export traffic report (JSON)'), findsOneWidget);
+    final saved = tester
+        .widget<TrafficSummary>(find.byType(TrafficSummary))
+        .exportReport!;
+    await tap(tester, find.text('Source IP 192.0.2.2'));
+    await tap(tester, find.text('Last month'));
+    expect(find.byTooltip('Export traffic report (JSON)'), findsNothing);
+    final data = await tester.runAsync(
+      () async => jsonDecode(utf8.decode(await saved().encode())) as Map,
+    );
+    expect(data!['dimension'], 'host');
+    expect(data['filters'], {'sourceIP': '192.0.2.2'});
+    expect(data['period'], 'today');
+    expect(data['localStartDate'], '2026-12-03');
+    expect(data['totals']['totalBytes'], 22);
+    expect((data['groups'] as List).map((g) => g['key']), [
+      'new.test',
+      'old.test',
+    ]);
+    await finish(tester);
+  });
+
   testWidgets('a failed read explains the gap once and can be retried', (
     tester,
   ) async {
@@ -113,6 +171,77 @@ void main() {
     expect(warning, findsNothing);
     expect(find.text('No traffic recorded for this period.'), findsOneWidget);
     await finish(tester);
+  });
+
+  testWidgets('a failed clear supersedes a slow filter read and allows retry', (
+    tester,
+  ) async {
+    final store = _RetryStore()
+      ..fail = false
+      ..failClear = true;
+    history = createHistory(store);
+    await history.setEnabled(true);
+    history.opened(row('saved', upload: 17));
+    await pump(tester);
+    final reading = store.reading = Completer<void>();
+    await tester.tap(find.text('This month'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Clear all').hitTestable().first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Clear all'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    reading.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Totals may be incomplete.'), findsOneWidget);
+    expect(find.text('No traffic recorded for this period.'), findsNothing);
+    await tap(tester, find.byTooltip('Retry'));
+    expect(find.text('new.test'), findsOneWidget);
+    expect(find.textContaining('Totals may be incomplete.'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('an open history page follows the local calendar over New Year', (
+    tester,
+  ) async {
+    now = DateTime(2026, 12, 31, 23, 59, 50);
+    history = createHistory();
+    await history.setEnabled(true);
+    history.opened(row('dec', host: 'dec.test', download: 9));
+    await pump(tester);
+    expect(find.text('dec.test'), findsOneWidget);
+    now = DateTime(2027, 1);
+    history.opened(row('jan', host: 'jan.test', upload: 3));
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(find.text('jan.test'), findsOneWidget);
+    expect(find.text('dec.test'), findsNothing);
+    await tap(tester, find.text('Last month'));
+    expect(find.text('dec.test'), findsOneWidget);
+    expect(find.text('jan.test'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('disposing during a refresh drops its pending response', (
+    tester,
+  ) async {
+    final store = _RetryStore()..fail = false;
+    history = createHistory(store);
+    await pump(tester);
+    final reading = store.reading = Completer<void>();
+    await tester.tap(find.byTooltip('Refresh totals').hitTestable().first);
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    reading.complete();
+    await history.close();
+    await tester.pump(const Duration(days: 1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

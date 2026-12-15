@@ -13,7 +13,10 @@ class ClashProviders extends Table {
 
   TextColumn get url => text()();
 
-  BoolColumn get surgeSource => boolean().withDefault(const Constant(false))();
+  TextColumn get surgeType => textEnum<SurgeRuleSetType>().nullable()();
+
+  IntColumn get updateInterval =>
+      integer().withDefault(const Constant(Duration.secondsPerDay))();
 
   TextColumn get behavior => textEnum<RuleProviderBehavior>().nullable()();
 
@@ -52,16 +55,15 @@ class ClashProvidersDao extends DatabaseAccessor<Database>
       ..addColumns([
         clashProviders.id,
         clashProviders.url,
-        clashProviders.surgeSource,
+        clashProviders.surgeType,
       ])
       ..where(_isRuleProvider(clashProviders));
     return query.map(
-      (row) => ClashProvider(
-        id: row.read(clashProviders.id)!,
-        label: '',
-        url: row.read(clashProviders.url)!,
-        surgeSource: row.read(clashProviders.surgeSource)!,
-      ).fileName,
+      (row) => ruleProviderFileName(
+        row.read(clashProviders.id)!,
+        row.read(clashProviders.url)!,
+        row.read(clashProviders.surgeType),
+      ),
     );
   }
 
@@ -94,7 +96,8 @@ extension RawClashProviderExt on RawClashProvider {
       id: id,
       label: label,
       url: url,
-      surgeSource: surgeSource,
+      surgeType: surgeType,
+      updateInterval: updateInterval,
       behavior: behavior ?? RuleProviderBehavior.classical,
       format: format ?? RuleProviderFormat.yaml,
       order: order,
@@ -109,7 +112,8 @@ extension ClashProvidersCompanionExt on ClashProvider {
       kind: ProviderKind.rule,
       label: label,
       url: url,
-      surgeSource: Value(surgeSource),
+      surgeType: Value(surgeType),
+      updateInterval: Value(updateInterval),
       behavior: Value(behavior),
       format: Value(format),
       order: Value(order ?? this.order),

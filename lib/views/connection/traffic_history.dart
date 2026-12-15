@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/traffic_history.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/connection/traffic_export.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/traffic_history.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -59,10 +60,19 @@ class _TrafficHistoryViewState extends ConsumerState<TrafficHistoryView>
     if (state == AppLifecycleState.resumed && !_busy) unawaited(_read());
   }
 
-  void _statusChanged() => setState(() {});
+  void _statusChanged() {
+    if (!_history.failed && !_busy && !_loading && _report == null) {
+      unawaited(_read());
+    } else {
+      setState(() {});
+    }
+  }
 
   Future<void> _read() async {
     final revision = ++_revision;
+    _midnight?.cancel();
+    _midnight = Timer(_history.untilTomorrow, () => unawaited(_read()));
+    if (!_loading) setState(() => _loading = true);
     final report = await _history.read(
       period: _period,
       dimension: _by,
@@ -70,10 +80,6 @@ class _TrafficHistoryViewState extends ConsumerState<TrafficHistoryView>
       filters: Map.unmodifiable(_filters),
     );
     if (!mounted || revision != _revision) return;
-    _midnight?.cancel();
-    final now = DateTime.now();
-    final next = DateTime(now.year, now.month, now.day + 1);
-    _midnight = Timer(next.difference(now), () => unawaited(_read()));
     setState(() {
       _report = report;
       _loading = false;
@@ -91,35 +97,39 @@ class _TrafficHistoryViewState extends ConsumerState<TrafficHistoryView>
     unawaited(_read());
   }
 
-  Future<void> _toggle(bool value) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    await _history.setEnabled(
+  Future<void> _toggle(bool value) => _update(
+    () => _history.setEnabled(
       value,
       baseline: value ? ref.read(requestsProvider).list : const [],
-    );
-    if (!mounted) return;
-    if (!_history.failed) await _read();
-    if (mounted) setState(() => _busy = false);
-  }
+    ),
+  );
 
   Future<void> _clear() async {
     if (_busy) return;
     final l = context.appLocalizations;
-    setState(() => _busy = true);
-    try {
-      final confirmed = await dialogs.showMessage(
-        context: context,
-        title: l.trafficHistory,
-        message: TextSpan(text: l.trafficHistoryClearPrompt),
-        confirmText: l.clearAll,
-        destructive: true,
-      );
-      if (!mounted || confirmed != true) return;
-      _revision++;
+    final confirmed = await dialogs.showMessage(
+      context: context,
+      title: l.trafficHistory,
+      message: TextSpan(text: l.trafficHistoryClearPrompt),
+      confirmText: l.clearAll,
+      destructive: true,
+    );
+    if (!mounted || _busy || confirmed != true) return;
+    _revision++;
+    _loading = false;
+    await _update(() async {
+      await _history.clear();
+      if (!mounted || _history.failed) return;
       _filters.clear();
       _report = null;
-      await _history.clear();
+    });
+  }
+
+  Future<void> _update(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
       if (mounted && !_history.failed) await _read();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -213,7 +223,7 @@ class _TrafficHistoryViewState extends ConsumerState<TrafficHistoryView>
                     color: context.colorScheme.error,
                   ),
                 ),
-              if (!_history.enabled)
+              if (!_history.failed && !_history.enabled)
                 Text(l.trafficHistoryOff, style: styles.primary),
               Text(l.trafficHistoryScope, style: styles.secondary),
               Text(
@@ -236,17 +246,33 @@ class _TrafficHistoryViewState extends ConsumerState<TrafficHistoryView>
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Center(
-          child: _loading
-              ? const ActivityIndicator()
+          child: _loading || _busy
+              ? const RepaintBoundary(child: ActivityIndicator())
               : Text(l.trafficHistoryEmpty),
         ),
       );
     }
     if (index == 1) {
+      final period = _period;
+      final by = _by;
+      final order = _order;
+      final filters = Map<TrafficDimension, String>.unmodifiable(_filters);
       return TrafficSummary(
         sample: report.totals,
         capturedAt: report.time,
-        metric: _order,
+        metric: order,
+        scope: by == TrafficDimension.sourceIP ? l.trafficSourceScope : null,
+        exportReport: _loading || _busy || _history.failed
+            ? null
+            : () => TrafficExport(
+                capturedAt: report.time,
+                period: period,
+                dimension: by,
+                order: order,
+                filters: filters,
+                totals: report.totals,
+                groups: report.groups,
+              ),
       );
     }
     final group = report.groups[index - 2];
@@ -291,17 +317,20 @@ class _TrafficHistoryViewState extends ConsumerState<TrafficHistoryView>
         ),
       ],
       body: Builder(
-        builder: (context) => PrismListView(
-          controller: _scroll,
-          scrollCacheExtent: arrivalCacheExtent,
-          gap: recordListGap,
-          estimatedItemExtent: recordListEstimatedExtent,
-          padding: context.listInsets.page(
-            top: context.contentTopPadding,
-            bottom: 16 + context.bottomInset,
+        builder: (context) => NullStatusSwitcher(
+          isLoading: _loading,
+          child: PrismListView(
+            controller: _scroll,
+            scrollCacheExtent: arrivalCacheExtent,
+            gap: recordListGap,
+            estimatedItemExtent: recordListEstimatedExtent,
+            padding: context.listInsets.page(
+              top: context.contentTopPadding,
+              bottom: 16 + context.bottomInset,
+            ),
+            itemCount: 2 + (_report?.groups.length ?? 0),
+            itemBuilder: _row,
           ),
-          itemCount: 2 + (_report?.groups.length ?? 0),
-          itemBuilder: _row,
         ),
       ),
     );

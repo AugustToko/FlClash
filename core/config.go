@@ -250,14 +250,14 @@ func updateConfig(params *UpdateParams) error {
 }
 
 func applyOptions(options CoreOptions) error {
-	rules, err := compileHTTPMapLocal(options.HTTPMapLocal)
+	rules, err := compileLocalHTTPRules(options)
 	if err != nil {
 		return err
 	}
 	setTestURL(options.TestURL)
 	provider.SetDefaultTestTimeout(timeoutFromMillis(options.DelayTestTimeout, 0))
 	skipCertVerify.Store(options.SkipCertVerify)
-	currentHTTPMapLocal.Store(rules)
+	currentHTTPRules.Store(rules)
 	return nil
 }
 

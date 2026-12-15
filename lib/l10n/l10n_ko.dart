@@ -570,7 +570,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String trafficHistoryRetention(Object limit) {
-    return '호스트, 정책, 프로세스 및 트래픽 합계는 이번 달과 지난달 데이터만 이 기기에 저장됩니다. 하루 또는 보고서당 $limit개를 넘는 그룹은 기타로 합칩니다.';
+    return '호스트, 정책, 프로세스, 출발지 IP 및 트래픽 합계는 이번 달과 지난달 데이터만 이 기기에 저장됩니다. 하루 또는 보고서당 $limit개를 넘는 그룹은 기타로 합칩니다.';
   }
 
   @override
@@ -4890,4 +4890,73 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get httpMapLocalChanged => '편집 중에 규칙이 변경되었습니다. 규칙을 다시 열고 시도하세요.';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      '리소스 자동 업데이트 설정과 정기 확인을 따릅니다. 0은 확인할 때마다 업데이트합니다. 꺼도 수동으로 새로 고칠 수 있습니다.';
+
+  @override
+  String get trafficSourceScope =>
+      '여러 기기가 같은 출발지 IP를 사용할 수 있습니다. 출발지 주소가 기록되지 않은 연결은 ‘알 수 없음’에 포함됩니다.';
+
+  @override
+  String get trafficReportExport => '트래픽 보고서 내보내기(JSON)';
+
+  @override
+  String get surgeSubscription => 'Surge 구독';
+
+  @override
+  String get surgeSubscriptionTip =>
+      '동기화하면 변환된 프로필과 규칙 세트가 교체됩니다. 로컬 변경 사항은 확장에서 설정하세요.';
+
+  @override
+  String get surgeSourceMismatch => '#!MANAGED-CONFIG의 URL은 구독 URL과 일치해야 합니다.';
+
+  @override
+  String get surgeStrictUnsupported =>
+      'FlClash는 업데이트가 실패하면 마지막으로 유효했던 프로필을 유지하므로 strict=true를 지원하지 않습니다.';
+
+  @override
+  String get surgeConfigRejected => '변환된 Surge 프로필이 코어 검증을 통과하지 못했습니다.';
+
+  @override
+  String get httpUrlRewrite => 'HTTP URL 재작성';
+
+  @override
+  String get httpUrlRewriteDescription => 'HTTP URL에 따라 요청을 리디렉션하거나 차단합니다.';
+
+  @override
+  String get httpUrlRewriteScope =>
+      '처음 일치하는 규칙이 로컬 매핑보다 우선합니다. 이 기기의 HTTP 프록시를 통과하는 본문 없는 GET 및 HEAD 요청에만 적용됩니다. 쿼리는 무시하며 HTTPS는 복호화하지 않습니다.';
+
+  @override
+  String get httpUrlRewriteHint =>
+      '경로 끝의 *는 뒤에 오는 모든 문자열과 일치합니다. 신뢰할 수 있는 대상 끝에 \$1을 붙이면 일치한 뒷부분이 경로 내의 비공개 정보와 함께 전송됩니다.';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      '최대 64개 규칙과 URL당 최대 4,096개의 ASCII 문자를 사용할 수 있습니다. 그 외의 문자는 퍼센트 인코딩하세요.';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return '리디렉션($code)';
+  }
+
+  @override
+  String get httpUrlRewriteReject => '차단(403)';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      '인증 정보, 쿼리, 프래그먼트 없이 HTTP URL을 입력하세요. *는 경로 끝에 한 번만 쓸 수 있습니다.';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      '인증 정보, 쿼리, 프래그먼트 없이 HTTP 또는 HTTPS URL을 입력하세요. 원본이 *로 끝나야 대상 끝에 \$1을 쓸 수 있습니다.';
+
+  @override
+  String get httpUrlRewriteLoop =>
+      '대상이 이 규칙과 일치합니다. 리디렉션이 반복되지 않도록 다른 대상을 선택하세요.';
+
+  @override
+  String get httpUrlRewriteTooManyRules => 'URL 재작성 규칙은 최대 64개까지 저장할 수 있습니다.';
 }

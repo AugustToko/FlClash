@@ -194,6 +194,132 @@ void main() {
     },
   );
 
+  testWidgets('repairs a disabled backup one row at a time before enabling', (
+    tester,
+  ) async {
+    const invalidUrl = HttpMapLocalRule(url: 'https://example.test/a');
+    const invalidStatus = HttpMapLocalRule(
+      url: 'http://example.test/b',
+      status: 304,
+    );
+    final first = invalidUrl.copyWith(url: 'http://example.test/a');
+    final second = invalidStatus.copyWith(status: 404);
+    await open(tester, rules: [invalidUrl, invalidStatus]);
+
+    await tap(tester, find.text(invalidUrl.url));
+    await fill(tester, 'url', 'http://EXAMPLE.test:80/b');
+    await tap(tester, find.byTooltip('Save'));
+    expect(find.textContaining('Another rule already matches'), findsOneWidget);
+    await fill(tester, 'url', first.url);
+    await tap(tester, find.byTooltip('Save'));
+    expect(container.read(networkSettingProvider).httpMapLocalRules, [
+      first,
+      invalidStatus,
+    ]);
+    await tap(tester, find.text('Enabled'));
+    expect(container.read(networkSettingProvider).httpMapLocalEnabled, isFalse);
+    expect(container.read(coreOptionsProvider).httpMapLocal, isEmpty);
+
+    await tap(tester, find.text(invalidStatus.url));
+    await fill(tester, 'status', '404');
+    await tap(tester, find.byTooltip('Save'));
+    expect(container.read(networkSettingProvider).httpMapLocalRules, [
+      first,
+      second,
+    ]);
+    expect(container.read(coreOptionsProvider).httpMapLocal, isEmpty);
+    await tap(tester, find.text('Enabled'));
+    expect(container.read(coreOptionsProvider).httpMapLocal, [first, second]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('editing an identical duplicate replaces only the selected row', (
+    tester,
+  ) async {
+    const duplicate = HttpMapLocalRule(url: 'http://example.test/a');
+    const middle = HttpMapLocalRule(url: 'http://example.test/b');
+    final changed = duplicate.copyWith(url: 'http://example.test/c');
+    await open(tester, rules: [duplicate, middle, duplicate]);
+    await tap(tester, find.text(duplicate.url).last);
+    await fill(tester, 'url', changed.url);
+    await tap(tester, find.byTooltip('Save'));
+    expect(container.read(networkSettingProvider).httpMapLocalRules, [
+      duplicate,
+      middle,
+      changed,
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleting an identical duplicate keeps the other occurrence', (
+    tester,
+  ) async {
+    const duplicate = HttpMapLocalRule(url: 'http://example.test/a');
+    const middle = HttpMapLocalRule(url: 'http://example.test/b');
+    await open(tester, rules: [duplicate, middle, duplicate]);
+    await tester.longPress(find.text(duplicate.url).last);
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Delete'));
+    await tap(tester, find.text('Delete').last);
+    expect(container.read(networkSettingProvider).httpMapLocalRules, [
+      duplicate,
+      middle,
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('confirming a stale deletion leaves a reordered list intact', (
+    tester,
+  ) async {
+    const first = HttpMapLocalRule(url: 'http://example.test/a');
+    const second = HttpMapLocalRule(url: 'http://example.test/b');
+    await open(tester, rules: [first, second]);
+    await tester.longPress(find.text(second.url));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Delete'));
+    container
+        .read(networkSettingProvider.notifier)
+        .update((state) => state.copyWith(httpMapLocalRules: [second, first]));
+    await tester.pump();
+    await tap(tester, find.text('Delete').last);
+    expect(container.read(networkSettingProvider).httpMapLocalRules, [
+      second,
+      first,
+    ]);
+    expect(find.textContaining('The rules changed while'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a full list builds visible rows and scrolls to the last one', (
+    tester,
+  ) async {
+    final rules = [
+      for (var index = 0; index < maxHttpMapLocalRules; index++)
+        HttpMapLocalRule(url: 'http://example.test/$index'),
+    ];
+    await open(tester, rules: rules, size: const Size(360, 800));
+    expect(find.text(rules.first.url), findsOneWidget);
+    expect(find.text(rules.last.url, skipOffstage: false), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text(rules.last.url),
+      450,
+      scrollable: find
+          .descendant(
+            of: find.byType(PrismListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.text(rules.last.url));
+    await fill(tester, 'status', '500');
+    await tap(tester, find.byTooltip('Save'));
+    final saved = container.read(networkSettingProvider).httpMapLocalRules;
+    expect(saved.take(rules.length - 1), rules.take(rules.length - 1));
+    expect(saved.last, rules.last.copyWith(status: 500));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Chinese settings and form fit a narrow phone', (tester) async {
     await open(tester, locale: const Locale('zh'), size: const Size(360, 800));
     expect(find.text('HTTP 本地映射'), findsOneWidget);

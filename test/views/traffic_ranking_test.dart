@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
@@ -5,6 +8,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/connection/requests.dart';
 import 'package:fl_clash/views/connection/traffic_ranking.dart';
+import 'package:fl_clash/views/connection/traffic_widgets.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +22,7 @@ TrackerInfo _row(
   String host = 'example.test',
   String process = 'browser',
   String policy = 'Work',
+  String sourceIP = '',
   int upload = 0,
   int download = 0,
 }) => TrackerInfo(
@@ -26,6 +31,7 @@ TrackerInfo _row(
   metadata: Metadata(
     host: host,
     process: process,
+    sourceIP: sourceIP,
     network: 'tcp',
     destinationPort: '443',
   ),
@@ -80,6 +86,121 @@ void main() {
     await tester.tap(finder.hitTestable().first);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('source ranking keeps the displayed filters and frozen bytes', (
+    tester,
+  ) async {
+    await pumpView(tester, [
+      _row('a', sourceIP: '192.0.2.1', download: 20),
+      _row('b', sourceIP: '192.0.2.1', upload: 15),
+      _row('c', sourceIP: '2001:db8::1', download: 10),
+    ]);
+    await tap(tester, find.text('Source IP'));
+    expect(find.textContaining('Several devices'), findsOneWidget);
+    expect(find.text('35B'), findsOneWidget);
+    expect(find.text('2001:db8::1'), findsOneWidget);
+    final saved = tester
+        .widget<TrafficSummary>(find.byType(TrafficSummary))
+        .exportReport!;
+    container.read(requestsProvider.notifier).updateTraffic({
+      'c': (upload: 30, download: 20),
+    });
+    await tap(tester, find.byTooltip('Refresh totals'));
+    await tap(tester, find.text('Process'));
+    final data = await tester.runAsync(
+      () async => jsonDecode(utf8.decode(await saved().encode())) as Map,
+    );
+    expect(data!['dimension'], 'sourceIP');
+    expect(data['totals']['totalBytes'], 45);
+    expect(data['totals']['connections'], 3);
+    await tap(tester, find.text('Source IP'));
+    await tap(tester, find.text('192.0.2.1'));
+    expect(inRanking(find.byType(TrackerInfoItem)), findsNWidgets(2));
+    await tap(tester, inRanking(find.text('Host')));
+    final child = tester
+        .widget<TrafficSummary>(inRanking(find.byType(TrafficSummary)))
+        .exportReport!;
+    final detail = await tester.runAsync(
+      () async => jsonDecode(utf8.decode(await child().encode())) as Map,
+    );
+    expect(detail!['filters'], {'sourceIP': '192.0.2.1'});
+    expect(detail['totals']['totalBytes'], 35);
+  });
+
+  testWidgets(
+    'export handles cancellation, failure and disposal while saving',
+    (tester) async {
+      await pumpView(tester, [_row('a', download: 25)]);
+      final summary = tester.widget<TrafficSummary>(
+        find.byType(TrafficSummary),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      var pending = Completer<bool>();
+      var attempts = 0;
+      final view = TrafficSummary(
+        sample: summary.sample,
+        capturedAt: summary.capturedAt,
+        metric: summary.metric,
+        exportReport: summary.exportReport,
+        saveReport: (report) async {
+          attempts++;
+          if (attempts == 1) return false;
+          if (attempts == 2) throw StateError('failed');
+          if (attempts == 3) return true;
+          return pending.future;
+        },
+      );
+      await pumpView(tester, const [], child: view);
+      final button = find.byTooltip('Export traffic report (JSON)');
+      final failure = find.text('Bad state: failed');
+      final success = find.text('Export successful');
+
+      Future<void> waitForBanner(Finder banner, BannerLevel level) async {
+        expect(banner, findsOneWidget);
+        await tester.pump(level.duration);
+        await tester.pumpAndSettle();
+        expect(banner, findsNothing);
+      }
+
+      await tap(tester, button);
+      expect(failure, findsNothing);
+      expect(success, findsNothing);
+      expect(tester.takeException(), isNull);
+      await tap(tester, button);
+      await waitForBanner(failure, BannerLevel.error);
+      expect(tester.takeException(), isNull);
+      await tap(tester, button);
+      await waitForBanner(success, BannerLevel.info);
+      expect(tester.takeException(), isNull);
+
+      Future<void> leaveWhileSaving(int count) async {
+        await tester.tap(button);
+        await tester.pump();
+        expect(attempts, count);
+        expect(
+          tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+          isNull,
+        );
+        await pumpView(tester, const [], child: const Text('Another page'));
+        expect(button, findsNothing);
+        expect(find.byType(BannerHost), findsOneWidget);
+      }
+
+      await leaveWhileSaving(4);
+      pending.complete(true);
+      await tester.pumpAndSettle();
+      expect(success, findsNothing);
+      expect(tester.takeException(), isNull);
+
+      pending = Completer<bool>();
+      await pumpView(tester, const [], child: view);
+      await leaveWhileSaving(5);
+      pending.completeError(StateError('failed'));
+      await tester.pumpAndSettle();
+      expect(failure, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('search and status carry into groups, connections and detail', (
     tester,
@@ -220,7 +341,7 @@ void main() {
       );
       expect(find.text('流量排行'), findsWidgets);
       expect(find.textContaining('最近 2000 条连接'), findsOneWidget);
-      for (final label in ['主机', '策略', '进程']) {
+      for (final label in ['主机', '策略', '进程', '源IP']) {
         await tap(tester, find.text(label));
         expect(find.text('未知'), findsOneWidget);
         expect(find.text('0%'), findsOneWidget);

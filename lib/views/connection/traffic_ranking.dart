@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/traffic_history.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/connection/connection_filters.dart';
+import 'package:fl_clash/features/connection/traffic_export.dart';
 import 'package:fl_clash/features/connection/traffic_ranking.dart';
 import 'package:fl_clash/features/connection/tracker_info_item.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -22,13 +23,15 @@ class TrafficRankingView extends ConsumerStatefulWidget {
     this.history,
     this.emptyStatus = ConnectionStatus.all,
   }) : _group = null,
-       _dimensions = TrafficDimension.values,
+       _filters = const {},
+       _filteredLog = matches != null,
        _order = TrafficMetric.total,
        _capturedAt = null;
 
   const TrafficRankingView._detail(
     this._group,
-    this._dimensions,
+    this._filters,
+    this._filteredLog,
     this._order,
     this._capturedAt,
   ) : matches = null,
@@ -39,7 +42,8 @@ class TrafficRankingView extends ConsumerStatefulWidget {
   final TrafficHistory? history;
   final ConnectionStatus? emptyStatus;
   final TrafficGroup? _group;
-  final List<TrafficDimension> _dimensions;
+  final Map<TrafficDimension, String> _filters;
+  final bool _filteredLog;
   final TrafficMetric _order;
   final DateTime? _capturedAt;
 
@@ -52,6 +56,10 @@ class _TrafficRankingViewState extends ConsumerState<TrafficRankingView>
   late final ScrollController _scroll;
   late TrafficSnapshot _sample;
   late DateTime _capturedAt;
+  late final _dimensions = [
+    for (final by in TrafficDimension.values)
+      if (!widget._filters.containsKey(by)) by,
+  ];
   late TrafficMetric _order = widget._order;
   late TrafficDimension? _by = widget._group == null
       ? TrafficDimension.host
@@ -93,10 +101,8 @@ class _TrafficRankingViewState extends ConsumerState<TrafficRankingView>
       context,
       TrafficRankingView._detail(
         group,
-        [
-          for (final dimension in widget._dimensions)
-            if (dimension != _by) dimension,
-        ],
+        {...widget._filters, _by!: group.key},
+        widget._filteredLog,
         _order,
         _capturedAt,
       ),
@@ -112,7 +118,7 @@ class _TrafficRankingViewState extends ConsumerState<TrafficRankingView>
       value: _by,
       segments: [
         if (widget._group != null) (null, l.connections),
-        for (final by in widget._dimensions) (by, by.label),
+        for (final by in _dimensions) (by, by.label),
       ],
       onChanged: (by) => setState(() {
         _by = by;
@@ -131,7 +137,7 @@ class _TrafficRankingViewState extends ConsumerState<TrafficRankingView>
           : group.key.isEmpty
           ? l.unknown
           : group.key,
-      header: widget._dimensions.isEmpty ? null : _switcher(l),
+      header: _dimensions.isEmpty ? null : _switcher(l),
       iconActions: [
         if (group == null)
           IconButtonData(
@@ -189,13 +195,33 @@ class _TrafficRankingViewState extends ConsumerState<TrafficRankingView>
   Widget _row(BuildContext context, int index) {
     final l = context.appLocalizations;
     if (index == 0) {
+      final by = _by;
+      final order = _order;
+      final sample = _sample;
+      final capturedAt = _capturedAt;
+      final groups = _groups;
+      final filters = widget._filters;
+      final filteredLog = widget._filteredLog;
       return TrafficSummary(
-        sample: _sample,
-        capturedAt: _capturedAt,
-        scope: widget._group == null
-            ? l.trafficRankingScope(TrafficSnapshot.limit)
-            : null,
-        metric: _by == null ? TrafficMetric.total : _order,
+        sample: sample,
+        capturedAt: capturedAt,
+        scope: [
+          if (widget._group == null)
+            l.trafficRankingScope(TrafficSnapshot.limit),
+          if (by == TrafficDimension.sourceIP) l.trafficSourceScope,
+        ].join('\n'),
+        metric: by == null ? TrafficMetric.total : order,
+        exportReport: by == null
+            ? null
+            : () => TrafficExport(
+                capturedAt: capturedAt,
+                dimension: by,
+                order: order,
+                filters: filters,
+                filteredLog: filteredLog,
+                totals: sample,
+                groups: groups.map((g) => (key: g.key, totals: g.sample)),
+              ),
       );
     }
     if (_by == null) {

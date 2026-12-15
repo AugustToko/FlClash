@@ -6,12 +6,14 @@ import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,7 +67,7 @@ class _Downloads implements HttpClientAdapter {
         body,
         200,
         headers: {
-          'subscription-userinfo': [userinfo],
+          if (userinfo.isNotEmpty) 'subscription-userinfo': [userinfo],
         },
       ),
     );
@@ -120,6 +122,267 @@ void main() {
   ProfilesAction action() => container.read(profilesActionProvider.notifier);
 
   Future<String> saved() async => (await profile.file).readAsString();
+
+  group('managed Surge', () {
+    const source = 'https://example.com/old?token=private';
+    const body = '#!MANAGED-CONFIG $source interval=125\n[Rule]\nFINAL,DIRECT';
+
+    void nextRound() {
+      downloads.received.clear();
+      downloads.pending.clear();
+    }
+
+    setUp(() {
+      profile = profile.copyWith(
+        surgeSource: true,
+        url: source,
+        lastUpdateDate: DateTime.utc(2020),
+        scriptId: 7,
+        autoUpdateDuration: const Duration(seconds: 90),
+        overrides: const ProfileOverrides(
+          dnsOverrideKeys: {DnsOverrideKey.enable},
+        ),
+      );
+      container.read(profilesProvider.notifier).put(profile);
+      when(
+        () => core.compileRuleSet(any(), validateClassical: true),
+      ).thenAnswer(
+        (_) async => (
+          behavior: RuleProviderBehavior.classical,
+          format: RuleProviderFormat.text,
+        ),
+      );
+    });
+
+    test(
+      'install uses the initial managed interval and a host-only label',
+      () async {
+        globalState.container = container;
+        final pending = action().addManagedSurge(source);
+        await downloads.waitFor('/old');
+        downloads.complete('/old', body, userinfo: 'download=42');
+        await pending;
+        final installed = container.read(profilesProvider).last;
+        expect(installed.id, isNot(profile.id));
+        expect(installed.type, ProfileType.url);
+        expect(installed.surgeSource, true);
+        expect(installed.autoUpdateDuration, const Duration(seconds: 125));
+        expect(installed.realLabel, 'example.com');
+        expect(installed.subscriptionInfo?.download, 42);
+        expect(
+          await (await installed.file).readAsString(),
+          contains('MATCH,DIRECT'),
+        );
+      },
+    );
+
+    test(
+      'manual sync keeps concurrent choices, extensions and interval overrides',
+      () async {
+        final update = action().updateProfile(profile);
+        await downloads.waitFor('/old');
+        final local = profile.copyWith(
+          selectedMap: {'Group': 'DIRECT'},
+          label: 'Work',
+          autoUpdate: false,
+        );
+        container.read(profilesProvider.notifier).put(local);
+        downloads.complete('/old', body);
+        await update;
+        final result = container.read(profilesProvider).single;
+        expect(result.copyWith(lastUpdateDate: profile.lastUpdateDate), local);
+        expect(result.lastUpdateDate, isNot(profile.lastUpdateDate));
+        expect(await saved(), isNot(contains('private')));
+        expect(setup.applied, 1);
+        expect(await action().saveProfileFile(result, Uint8List(0)), isFalse);
+        expect(await saved(), contains('MATCH,DIRECT'));
+      },
+    );
+
+    test(
+      'a failed change to the source keeps both the original file and URL',
+      () async {
+        final edit = profile.copyWith(
+          url: 'https://example.com/new?key=sensitive',
+        );
+        final save = action().saveManagedSource(profile, edit);
+        final rejected = expectLater(
+          save,
+          throwsA(
+            isA<MessageException>().having(
+              (e) => e.message,
+              'message',
+              isNot(contains('sensitive')),
+            ),
+          ),
+        );
+        await downloads.waitFor('/new');
+        downloads.pending['/new']!.complete(
+          ResponseBody.fromString('sensitive', 503),
+        );
+        await rejected;
+        expect(container.read(profilesProvider).single, profile);
+        expect(await saved(), 'mode: rule');
+        expect(container.read(updatingKeysProvider), isEmpty);
+        expect(setup.applied, 0);
+      },
+    );
+
+    test(
+      'a source change beats a slower response and skips a queued background sync',
+      () async {
+        final stale = action().updateProfile(profile);
+        await downloads.waitFor('/old');
+        final edit = profile.copyWith(
+          url: 'https://example.com/new',
+          label: 'New',
+        );
+        final saving = action().saveManagedSource(profile, edit);
+        await downloads.waitFor('/new');
+        await action().autoUpdateProfiles();
+        await action().updateProfile(profile);
+        downloads.complete('/new', '[Rule]\nFINAL,REJECT');
+        expect(await saving, isTrue);
+        downloads.complete('/old', body);
+        await stale;
+        await action().updateProfile(profile);
+        final result = container.read(profilesProvider).single;
+        expect(result.url, edit.url);
+        expect(result.label, edit.label);
+        expect(await saved(), contains('MATCH,REJECT'));
+        expect(setup.applied, 1);
+      },
+    );
+
+    test(
+      'invalid content or raw YAML never replaces a valid snapshot',
+      () async {
+        for (final response in [
+          '[Rule]\nFINAL,private',
+          '#!MANAGED-CONFIG $source strict=true\n[Rule]\nFINAL,DIRECT',
+          'mode: global',
+        ]) {
+          nextRound();
+          final update = action().updateProfile(profile);
+          final failed = expectLater(
+            update,
+            throwsA(
+              isA<MessageException>().having(
+                (e) => e.message,
+                'message',
+                isNot(contains('private')),
+              ),
+            ),
+          );
+          await downloads.waitFor('/old');
+          downloads.complete('/old', response);
+          await failed;
+          expect(container.read(profilesProvider).single, profile);
+          expect(await saved(), 'mode: rule');
+        }
+        expect(setup.applied, 0);
+      },
+    );
+
+    test('a linked set failure leaves the last good file intact', () async {
+      final update = action().updateProfile(profile);
+      final failed = expectLater(
+        update,
+        throwsA(
+          isA<MessageException>().having(
+            (e) => e.message,
+            'message',
+            isNot(contains('private')),
+          ),
+        ),
+      );
+      await downloads.waitFor('/old');
+      downloads.complete(
+        '/old',
+        '[Rule]\nRULE-SET,https://a.test/list?key=private,REJECT\nFINAL,DIRECT',
+      );
+      await downloads.waitFor('/list');
+      downloads.complete('/list', 'DOMAIN,a.test\nFINAL,private');
+      await failed;
+      expect(container.read(profilesProvider).single, profile);
+      expect(await saved(), 'mode: rule');
+      expect(setup.applied, 0);
+      verifyNever(() => core.validateConfig(any()));
+    });
+
+    test(
+      'automatic refresh validates cached entries and manual sync fetches again',
+      () async {
+        const content =
+            '[Rule]\nDOMAIN-SET,https://a.test/list?key=private,REJECT,update-interval=-1\nFINAL,DIRECT';
+        final manual = action().updateProfile(profile);
+        await downloads.waitFor('/old');
+        downloads.complete('/old', content);
+        await downloads.waitFor('/list');
+        downloads.complete('/list', '.first.test');
+        await manual;
+        expect(await saved(), contains('+.first.test'));
+        expect(await saved(), isNot(contains('private')));
+        nextRound();
+        await action().autoUpdateProfiles();
+        expect(downloads.pending, isEmpty);
+        container.read(profilesProvider.notifier).put(profile);
+        final automatic = action().autoUpdateProfiles();
+        await downloads.waitFor('/old');
+        downloads.complete('/old', content);
+        await automatic;
+        expect(downloads.pending.keys, ['/old']);
+        expect(await saved(), contains('+.first.test'));
+        nextRound();
+        final refresh = action().updateProfile(
+          container.read(profilesProvider).single,
+        );
+        await downloads.waitFor('/old');
+        downloads.complete('/old', content);
+        await downloads.waitFor('/list');
+        downloads.complete('/list', 'new.test');
+        await refresh;
+        expect(await saved(), contains('new.test'));
+        verify(
+          () => core.compileRuleSet(any(), validateClassical: true),
+        ).called(3);
+        final staged = root
+            .listSync(recursive: true)
+            .where((e) => e.path.endsWith('.new'));
+        expect(staged, isEmpty);
+      },
+    );
+
+    test(
+      'Core rejection is redacted and cannot fall back to a raw proxy list',
+      () async {
+        when(
+          () => core.validateConfig(any()),
+        ).thenAnswer((_) async => 'private proxy credentials');
+        final update = action().updateProfile(profile);
+        final failed = expectLater(
+          update,
+          throwsA(
+            isA<MessageException>().having(
+              (e) => e.message,
+              'message',
+              currentAppLocalizations.surgeConfigRejected,
+            ),
+          ),
+        );
+        await downloads.waitFor('/old');
+        downloads.complete('/old', body);
+        await failed;
+        verifyNever(() => core.convertProxies(any()));
+        expect(await saved(), 'mode: rule');
+        expect(container.read(profilesProvider).single, profile);
+        expect(
+          root.listSync(recursive: true).where((e) => e.path.endsWith('.tmp')),
+          isEmpty,
+        );
+      },
+    );
+  });
 
   test('a slower earlier download cannot replace the latest update', () async {
     final older = action().updateProfile(profile, showLoading: true);

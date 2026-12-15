@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/connection/traffic_export.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/models/traffic_history.dart';
@@ -8,9 +9,12 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 extension _MetricFormat on TrafficMetric {
-  String format(TrafficTotals sample) => this == TrafficMetric.connections
-      ? sample.connections!.toString()
-      : valueOf(sample).traffic.show;
+  String format(TrafficTotals sample) {
+    final amount = valueOf(sample);
+    return this == TrafficMetric.connections
+        ? amount.toString()
+        : amount.traffic.show;
+  }
 }
 
 IconButtonData trafficOrderAction(
@@ -40,12 +44,16 @@ class TrafficSummary extends StatelessWidget {
     required this.capturedAt,
     this.scope,
     required this.metric,
+    this.exportReport,
+    @visibleForTesting this.saveReport,
   });
 
   final TrafficTotals sample;
   final DateTime capturedAt;
   final String? scope;
   final TrafficMetric metric;
+  final TrafficExport Function()? exportReport;
+  final Future<bool> Function(TrafficExport)? saveReport;
 
   @override
   Widget build(BuildContext context) {
@@ -63,17 +71,25 @@ class TrafficSummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 6,
             children: [
-              Text(
-                metric.format(sample),
-                style: AppTextStyle.title2
-                    .of(context, emphasized: true)
-                    .toTabular,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      metric.format(sample),
+                      style: AppTextStyle.title2
+                          .of(context, emphasized: true)
+                          .toTabular,
+                    ),
+                  ),
+                  if (exportReport case final report?)
+                    _ExportButton(report: report, save: saveReport),
+                ],
               ),
               _Breakdown(sample: sample, metric: metric),
             ],
           ),
         ),
-        if (scope case final text?)
+        if (scope case final text? when text.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Text(text, style: styles.secondary),
@@ -81,6 +97,60 @@ class TrafficSummary extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ExportButton extends StatefulWidget {
+  const _ExportButton({required this.report, required this.save});
+
+  final TrafficExport Function() report;
+  final Future<bool> Function(TrafficExport)? save;
+
+  @override
+  State<_ExportButton> createState() => _ExportButtonState();
+}
+
+class _ExportButtonState extends State<_ExportButton> {
+  var _busy = false;
+
+  Future<bool> _save(TrafficExport report) async {
+    final bytes = await report.encode();
+    if (!mounted) return false;
+    return await picker.saveFile(report.fileName, bytes) != null;
+  }
+
+  Future<void> _export() async {
+    if (_busy) return;
+    final l = context.appLocalizations;
+    setState(() => _busy = true);
+    try {
+      final saved = await (widget.save ?? _save)(widget.report());
+      if (mounted && saved) dialogs.showBanner(l.exportSuccess);
+    } catch (error, stackTrace) {
+      commonPrint.log(
+        '${l.trafficReportExport} ${compactError(error)}, $stackTrace',
+        logLevel: LogLevel.warning,
+      );
+      if (mounted) {
+        dialogs.showBanner(
+          userFacingErrorMessage(error, l),
+          level: BannerLevel.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    // Disabling a PressSurface mid-release changes its pressed state in build.
+    key: ValueKey(_busy),
+    tooltip: context.appLocalizations.trafficReportExport,
+    onPressed: _busy ? null : _export,
+    icon: _busy
+        ? const RepaintBoundary(child: ActivityIndicator())
+        : const GlyphIcon(AppGlyphs.export),
+  );
 }
 
 class TrafficRankRow extends StatelessWidget {

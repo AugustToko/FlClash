@@ -30,6 +30,7 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
   label: json['label'] as String? ?? '',
   currentGroupName: json['currentGroupName'] as String?,
   url: json['url'] as String? ?? '',
+  surgeSource: json['surgeSource'] as bool? ?? false,
   ageSecretKey: json['ageSecretKey'] as String? ?? '',
   lastUpdateDate: json['lastUpdateDate'] == null
       ? null
@@ -71,6 +72,7 @@ Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{
   'label': instance.label,
   'currentGroupName': instance.currentGroupName,
   'url': instance.url,
+  'surgeSource': instance.surgeSource,
   'ageSecretKey': instance.ageSecretKey,
   'lastUpdateDate': instance.lastUpdateDate?.toIso8601String(),
   'autoUpdateDuration': instance.autoUpdateDuration.inMicroseconds,

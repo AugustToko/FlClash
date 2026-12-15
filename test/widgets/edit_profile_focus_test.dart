@@ -171,6 +171,32 @@ void main() {
   });
 
   testWidgets(
+    'managed subscriptions hide the URL and lock the generated file',
+    (tester) async {
+      final profile = _urlProfile().copyWith(
+        surgeSource: true,
+        autoUpdateDuration: const Duration(seconds: 125),
+      );
+      await pumpEditProfile(tester, profile: profile);
+      final strings = currentAppLocalizations;
+      expect(find.text(strings.surgeSubscription), findsOneWidget);
+      expect(find.text(strings.surgeSubscriptionTip), findsOneWidget);
+      expect(find.text(strings.ageSecretKey), findsNothing);
+      expect(find.text(strings.profile), findsNothing);
+      expect(find.text(strings.seconds), findsOneWidget);
+      final fields = tester.widgetList<EditableText>(find.byType(EditableText));
+      expect(
+        fields
+            .singleWhere((field) => field.controller.text == profile.url)
+            .obscureText,
+        isTrue,
+      );
+      expect(fields.any((field) => field.controller.text == '125'), isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'the profile file row shows its size and update time without chips',
     (tester) async {
       final profile = _urlProfile();

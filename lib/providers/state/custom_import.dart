@@ -10,11 +10,18 @@ typedef ImportedProvider = ({
 
 typedef ProviderSource = ({String url, String ageSecretKey});
 
+typedef SurgeRuleSetSource = ({
+  String url,
+  SurgeRuleSetType type,
+  int updateInterval,
+});
+
 typedef CustomImportApp = ({
   Set<String> profileLabels,
   Map<ProviderSource, String> profileSources,
   Set<String> ruleProviderLabels,
-  Map<({String url, bool surgeSource}), String> ruleProviderSources,
+  Map<String, String> ruleProviderSources,
+  Map<SurgeRuleSetSource, String> surgeRuleProviderSources,
   List<Map<String, dynamic>> proxies,
   Set<String> groupNames,
 });
@@ -49,7 +56,8 @@ class CustomProfileImport {
   final List<ProxyGroup> proxyGroups;
   final List<Rule> rules;
   final ProfileOverrides overrides;
-  final Map<String, String> surgeRuleSets;
+  final bool isSurge;
+  final Map<String, SurgeRuleSetSource> surgeRuleSets;
 
   final int droppedSubRules;
 
@@ -61,6 +69,7 @@ class CustomProfileImport {
     required this.proxyGroups,
     required this.rules,
     required this.overrides,
+    required this.isSurge,
     required this.surgeRuleSets,
     this.droppedSubRules = 0,
   });
@@ -102,16 +111,37 @@ CustomProfileImport readCustomProfileImport(
     payloadKey: 'proxies',
     readsAgeSecretKey: true,
   );
+  final surgeSources = <String, SurgeRuleSetSource>{
+    if (surge)
+      for (final MapEntry(:key, :value)
+          in (_mapOf(document['rule-providers']) ?? const {}).entries)
+        if (value case {
+          'url': final String url,
+          'surge-type': final String type,
+          'update-interval': final int interval,
+        })
+          key: (
+            url: url,
+            type: SurgeRuleSetType.values.byName(type),
+            updateInterval: interval,
+          ),
+  };
+  final available = surge
+      ? {
+          for (final source in surgeSources.values)
+            source.url: ?app.surgeRuleProviderSources[source],
+        }
+      : app.ruleProviderSources;
   final ruleProviders = _importProviders(
     document['rule-providers'],
     labels: app.ruleProviderLabels,
     sources: {
-      for (final MapEntry(:key, :value) in app.ruleProviderSources.entries)
-        if (key.surgeSource == surge) (url: key.url, ageSecretKey: ''): value,
+      for (final MapEntry(:key, :value) in available.entries)
+        (url: key, ageSecretKey: ''): value,
     },
     payloadKey: 'payload',
     readsAgeSecretKey: false,
-    requireRuleSafeLabels: surge,
+    surge: surge,
   );
   final groups = [
     for (final item in _listOf(document['proxy-groups']))
@@ -137,11 +167,10 @@ CustomProfileImport readCustomProfileImport(
       if (rule.ruleAction != RuleAction.SUB_RULE) rule,
   ];
   return CustomProfileImport(
+    isSurge: surge,
     surgeRuleSets: {
-      if (surge)
-        for (final MapEntry(:key, :value)
-            in (_mapOf(document['rule-providers']) ?? const {}).entries)
-          if (value case {'url': final String url}) ruleSets[key]!: url,
+      for (final MapEntry(:key, :value) in surgeSources.entries)
+        ruleSets[key]!: value,
     },
     proxyProviders: proxyProviders.added,
     ruleProviders: ruleProviders.added,
@@ -183,13 +212,13 @@ String _nameOf(Map<String, Object?> item) => item['name']?.toString() ?? '';
   required Map<ProviderSource, String> sources,
   required String payloadKey,
   required bool readsAgeSecretKey,
-  bool requireRuleSafeLabels = false,
+  bool surge = false,
 }) {
   final taken = {...labels};
   final bySource = {...sources};
   final byUrl = <String, String>{};
   for (final MapEntry(:key, :value) in sources.entries) {
-    if (requireRuleSafeLabels && value.contains(RegExp(r'[(),\r\n]'))) continue;
+    if (surge && value.contains(RegExp(r'[(),\r\n]'))) continue;
     byUrl.putIfAbsent(key.url, () => value);
   }
   final names = <String, String>{};
@@ -213,7 +242,7 @@ String _nameOf(Map<String, Object?> item) => item['name']?.toString() ?? '';
         ? byUrl[url]
         : bySource[source];
     if (label == null) {
-      if (requireRuleSafeLabels) {
+      if (surge) {
         label = freeProxyName(key, taken);
       } else {
         label = uniqueLabelFor(key, fallback: key, taken: taken.contains);
@@ -228,9 +257,11 @@ String _nameOf(Map<String, Object?> item) => item['name']?.toString() ?? '';
         label: label,
         url: url,
         ageSecretKey: source.ageSecretKey,
-        content: type == 'inline' && payload is List
-            ? yaml.encode({payloadKey: payload})
-            : '',
+        content: type != 'inline' || payload is! List
+            ? ''
+            : surge
+            ? payload.join('\n')
+            : yaml.encode({payloadKey: payload}),
       ));
     }
     names[key] = label;

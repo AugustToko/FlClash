@@ -21,7 +21,7 @@ import (
 	httpProxy "github.com/metacubex/mihomo/listener/http"
 )
 
-func mapLocalTable(t *testing.T, rules ...HTTPMapLocalRule) *localHTTPTable {
+func mapLocalTable(t *testing.T, rules ...HTTPMapLocalRule) localHTTPTable {
 	t.Helper()
 	table, err := compileHTTPMapLocal(rules)
 	if err != nil {
@@ -32,10 +32,19 @@ func mapLocalTable(t *testing.T, rules ...HTTPMapLocalRule) *localHTTPTable {
 
 func withLocalHTTP(t *testing.T, rules ...HTTPMapLocalRule) {
 	t.Helper()
-	previous := currentHTTPMapLocal.Swap(mapLocalTable(t, rules...))
+	withHTTPOptions(t, CoreOptions{HTTPMapLocal: rules})
+}
+
+func withHTTPOptions(t *testing.T, options CoreOptions) {
+	t.Helper()
+	rules, err := compileLocalHTTPRules(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := currentHTTPRules.Swap(rules)
 	running := isRunning.Swap(true)
 	t.Cleanup(func() {
-		currentHTTPMapLocal.Store(previous)
+		currentHTTPRules.Store(previous)
 		isRunning.Store(running)
 	})
 }
@@ -113,7 +122,7 @@ func TestHTTPMapLocalRejectsInvalidOrDuplicateRules(t *testing.T) {
 		"http://user:private-value@a.test/", "http://a.test/?private-value", "http://a.test/?",
 		"http://a.test/#", "http://a.test/#private-value", "http://a.test/a b", "http://a.test/%zz",
 		"http://a.test/文件", "http://é.test/", "http://a.test/\r\n", "http://a.test/\\b",
-		valid + strings.Repeat("a", maxHTTPMapLocalURL-len(valid)+1),
+		valid + strings.Repeat("a", maxLocalHTTPURL-len(valid)+1),
 	} {
 		reject(HTTPMapLocalRule{URL: raw})
 	}
@@ -160,12 +169,12 @@ func TestHTTPMapLocalOptionsReplaceOnlyAfterFullValidation(t *testing.T) {
 	if err := applyOptions(setup.Options); err != nil {
 		t.Fatal(err)
 	}
-	before := currentHTTPMapLocal.Load()
+	before := currentHTTPRules.Load()
 	key, _ := parseLocalHTTPURL("http://a.test/")
-	if before == nil || (*before)[key] != (localHTTPReply{status: 200, contentType: "text/plain; charset=utf-8"}) {
+	if before == nil || before.mappings[key] != (localHTTPReply{status: 200, contentType: "text/plain; charset=utf-8"}) {
 		t.Fatal("setup did not apply default status and content type")
 	}
-	if err := updateConfig(&UpdateParams{}); err != nil || currentHTTPMapLocal.Load() != before {
+	if err := updateConfig(&UpdateParams{}); err != nil || currentHTTPRules.Load() != before {
 		t.Fatalf("unrelated update lost the active rules: %v", err)
 	}
 	lan := true
@@ -176,16 +185,16 @@ func TestHTTPMapLocalOptionsReplaceOnlyAfterFullValidation(t *testing.T) {
 			{URL: "https://invalid.test"},
 		},
 	}})
-	if err == nil || currentHTTPMapLocal.Load() != before || skipCertVerify.Load() || currentConfig.General.AllowLan {
+	if err == nil || currentHTTPRules.Load() != before || skipCertVerify.Load() || currentConfig.General.AllowLan {
 		t.Fatal("a rejected batch changed active options")
 	}
 	for _, raw := range []string{`{"http-map-local":[]}`, `{"http-map-local":null}`, `{}`} {
-		currentHTTPMapLocal.Store(before)
+		currentHTTPRules.Store(before)
 		var options CoreOptions
 		if err := json.Unmarshal([]byte(raw), &options); err != nil {
 			t.Fatal(err)
 		}
-		if err := updateConfig(&UpdateParams{Options: &options}); err != nil || currentHTTPMapLocal.Load() != nil {
+		if err := updateConfig(&UpdateParams{Options: &options}); err != nil || currentHTTPRules.Load() != nil {
 			t.Fatalf("%s should disable Map Local: %v", raw, err)
 		}
 	}

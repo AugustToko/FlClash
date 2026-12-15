@@ -566,7 +566,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String trafficHistoryRetention(Object limit) {
-    return '主机、策略、进程及流量合计仅保存在本机，保留本月和上月。每日或每份报表超出 $limit 个的分组并入“其他”。';
+    return '主机、策略、进程、源 IP 及流量合计仅保存在本机，保留本月和上月。每日或每份报表超出 $limit 个的分组并入“其他”。';
   }
 
   @override
@@ -4743,4 +4743,70 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpMapLocalChanged => '编辑期间规则已发生变化，请重新打开规则后再试。';
+
+  @override
+  String get surgeRuleSetIntervalTip =>
+      '遵循资源自动更新总开关和定期检查。填 0 表示每次检查都更新；关闭后仍可手动刷新。';
+
+  @override
+  String get trafficSourceScope => '多台设备可能共用同一个源 IP。未记录源地址的连接归入“未知”。';
+
+  @override
+  String get trafficReportExport => '导出流量报表（JSON）';
+
+  @override
+  String get surgeSubscription => 'Surge 订阅';
+
+  @override
+  String get surgeSubscriptionTip => '同步会替换转换后的配置及其规则集。请在「扩展」中添加本地修改。';
+
+  @override
+  String get surgeSourceMismatch => '#!MANAGED-CONFIG 中的网址必须与订阅网址一致。';
+
+  @override
+  String get surgeStrictUnsupported =>
+      '更新失败时，FlClash 会保留上次可用的配置，因此不支持 strict=true。';
+
+  @override
+  String get surgeConfigRejected => '转换后的 Surge 配置未通过内核校验。';
+
+  @override
+  String get httpUrlRewrite => 'HTTP URL 重写';
+
+  @override
+  String get httpUrlRewriteDescription => '按 HTTP URL 重定向或拦截请求。';
+
+  @override
+  String get httpUrlRewriteScope =>
+      '按顺序采用第一条匹配规则，优先于本地映射。仅处理通过本机 HTTP 代理且不含正文的 GET 和 HEAD 请求。忽略查询参数，不解密 HTTPS。';
+
+  @override
+  String get httpUrlRewriteHint =>
+      '路径末尾的 * 可匹配任意后缀。在可信目标末尾添加 \$1 会转发该后缀，也可能包含路径中的隐私信息。';
+
+  @override
+  String get httpUrlRewriteLimits =>
+      '最多 64 条规则，每个 URL 最长 4096 个 ASCII 字符，其他字符请使用百分号编码。';
+
+  @override
+  String httpUrlRewriteRedirect(Object code) {
+    return '重定向（$code）';
+  }
+
+  @override
+  String get httpUrlRewriteReject => '拦截（403）';
+
+  @override
+  String get httpUrlRewriteInvalidPattern =>
+      '请输入不含凭据、查询参数和片段的 HTTP URL。仅可在路径末尾使用一个 *。';
+
+  @override
+  String get httpUrlRewriteInvalidDestination =>
+      '请输入不含凭据、查询参数和片段的 HTTP 或 HTTPS URL。仅当来源以 * 结尾时，目标末尾才可使用 \$1。';
+
+  @override
+  String get httpUrlRewriteLoop => '目标会再次匹配本条规则。请更换目标以避免循环重定向。';
+
+  @override
+  String get httpUrlRewriteTooManyRules => '最多可保存 64 条 URL 重写规则。';
 }

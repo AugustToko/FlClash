@@ -1846,7 +1846,7 @@ as String,
 /// @nodoc
 mixin _$NetworkProps {
 
- bool get systemProxy; List<String> get bypassDomain; bool get pacMode; String get pacScript; bool get bypassPrivateRoute; bool get appendSystemDns; AuthenticationProps get authentication; bool get httpMapLocalEnabled; List<HttpMapLocalRule> get httpMapLocalRules;
+ bool get systemProxy; List<String> get bypassDomain; bool get pacMode; String get pacScript; bool get bypassPrivateRoute; bool get appendSystemDns; AuthenticationProps get authentication; bool get httpMapLocalEnabled; List<HttpMapLocalRule> get httpMapLocalRules; bool get httpUrlRewriteEnabled; List<HttpUrlRewriteRule> get httpUrlRewriteRules;
 /// Create a copy of NetworkProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1860,20 +1860,20 @@ $NetworkPropsCopyWith<NetworkProps> get copyWith => _$NetworkPropsCopyWithImpl<N
 @override
 bool operator ==(Object other) {
   final _this = this as NetworkProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkProps&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.pacMode, _this.pacMode) || other.pacMode == _this.pacMode)&&(identical(other.pacScript, _this.pacScript) || other.pacScript == _this.pacScript)&&(identical(other.bypassPrivateRoute, _this.bypassPrivateRoute) || other.bypassPrivateRoute == _this.bypassPrivateRoute)&&(identical(other.appendSystemDns, _this.appendSystemDns) || other.appendSystemDns == _this.appendSystemDns)&&(identical(other.authentication, _this.authentication) || other.authentication == _this.authentication)&&(identical(other.httpMapLocalEnabled, _this.httpMapLocalEnabled) || other.httpMapLocalEnabled == _this.httpMapLocalEnabled)&&const DeepCollectionEquality().equals(other.httpMapLocalRules, _this.httpMapLocalRules));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkProps&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.pacMode, _this.pacMode) || other.pacMode == _this.pacMode)&&(identical(other.pacScript, _this.pacScript) || other.pacScript == _this.pacScript)&&(identical(other.bypassPrivateRoute, _this.bypassPrivateRoute) || other.bypassPrivateRoute == _this.bypassPrivateRoute)&&(identical(other.appendSystemDns, _this.appendSystemDns) || other.appendSystemDns == _this.appendSystemDns)&&(identical(other.authentication, _this.authentication) || other.authentication == _this.authentication)&&(identical(other.httpMapLocalEnabled, _this.httpMapLocalEnabled) || other.httpMapLocalEnabled == _this.httpMapLocalEnabled)&&const DeepCollectionEquality().equals(other.httpMapLocalRules, _this.httpMapLocalRules)&&(identical(other.httpUrlRewriteEnabled, _this.httpUrlRewriteEnabled) || other.httpUrlRewriteEnabled == _this.httpUrlRewriteEnabled)&&const DeepCollectionEquality().equals(other.httpUrlRewriteRules, _this.httpUrlRewriteRules));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as NetworkProps;
-  return Object.hash(runtimeType,_this.systemProxy,const DeepCollectionEquality().hash(_this.bypassDomain),_this.pacMode,_this.pacScript,_this.bypassPrivateRoute,_this.appendSystemDns,_this.authentication,_this.httpMapLocalEnabled,const DeepCollectionEquality().hash(_this.httpMapLocalRules));
+  return Object.hash(runtimeType,_this.systemProxy,const DeepCollectionEquality().hash(_this.bypassDomain),_this.pacMode,_this.pacScript,_this.bypassPrivateRoute,_this.appendSystemDns,_this.authentication,_this.httpMapLocalEnabled,const DeepCollectionEquality().hash(_this.httpMapLocalRules),_this.httpUrlRewriteEnabled,const DeepCollectionEquality().hash(_this.httpUrlRewriteRules));
 }
 
 @override
 String toString() {
   final _this = this as NetworkProps;
-  return 'NetworkProps(systemProxy: ${_this.systemProxy}, bypassDomain: ${_this.bypassDomain}, pacMode: ${_this.pacMode}, pacScript: ${_this.pacScript}, bypassPrivateRoute: ${_this.bypassPrivateRoute}, appendSystemDns: ${_this.appendSystemDns}, authentication: ${_this.authentication}, httpMapLocalEnabled: ${_this.httpMapLocalEnabled}, httpMapLocalRules: ${_this.httpMapLocalRules})';
+  return 'NetworkProps(systemProxy: ${_this.systemProxy}, bypassDomain: ${_this.bypassDomain}, pacMode: ${_this.pacMode}, pacScript: ${_this.pacScript}, bypassPrivateRoute: ${_this.bypassPrivateRoute}, appendSystemDns: ${_this.appendSystemDns}, authentication: ${_this.authentication}, httpMapLocalEnabled: ${_this.httpMapLocalEnabled}, httpMapLocalRules: ${_this.httpMapLocalRules}, httpUrlRewriteEnabled: ${_this.httpUrlRewriteEnabled}, httpUrlRewriteRules: ${_this.httpUrlRewriteRules})';
 }
 
 
@@ -1884,7 +1884,7 @@ abstract mixin class $NetworkPropsCopyWith<$Res>  {
   factory $NetworkPropsCopyWith(NetworkProps value, $Res Function(NetworkProps) _then) = _$NetworkPropsCopyWithImpl;
 @useResult
 $Res call({
- bool systemProxy, List<String> bypassDomain, bool pacMode, String pacScript, bool bypassPrivateRoute, bool appendSystemDns, AuthenticationProps authentication, bool httpMapLocalEnabled, List<HttpMapLocalRule> httpMapLocalRules
+ bool systemProxy, List<String> bypassDomain, bool pacMode, String pacScript, bool bypassPrivateRoute, bool appendSystemDns, AuthenticationProps authentication, bool httpMapLocalEnabled, List<HttpMapLocalRule> httpMapLocalRules, bool httpUrlRewriteEnabled, List<HttpUrlRewriteRule> httpUrlRewriteRules
 });
 
 
@@ -1901,7 +1901,7 @@ class _$NetworkPropsCopyWithImpl<$Res>
 
 /// Create a copy of NetworkProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? systemProxy = null,Object? bypassDomain = null,Object? pacMode = null,Object? pacScript = null,Object? bypassPrivateRoute = null,Object? appendSystemDns = null,Object? authentication = null,Object? httpMapLocalEnabled = null,Object? httpMapLocalRules = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? systemProxy = null,Object? bypassDomain = null,Object? pacMode = null,Object? pacScript = null,Object? bypassPrivateRoute = null,Object? appendSystemDns = null,Object? authentication = null,Object? httpMapLocalEnabled = null,Object? httpMapLocalRules = null,Object? httpUrlRewriteEnabled = null,Object? httpUrlRewriteRules = null,}) {
   return _then(NetworkProps(
 systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,bypassDomain: null == bypassDomain ? _self.bypassDomain : bypassDomain // ignore: cast_nullable_to_non_nullable
@@ -1912,7 +1912,9 @@ as bool,appendSystemDns: null == appendSystemDns ? _self.appendSystemDns : appen
 as bool,authentication: null == authentication ? _self.authentication : authentication // ignore: cast_nullable_to_non_nullable
 as AuthenticationProps,httpMapLocalEnabled: null == httpMapLocalEnabled ? _self.httpMapLocalEnabled : httpMapLocalEnabled // ignore: cast_nullable_to_non_nullable
 as bool,httpMapLocalRules: null == httpMapLocalRules ? _self.httpMapLocalRules : httpMapLocalRules // ignore: cast_nullable_to_non_nullable
-as List<HttpMapLocalRule>,
+as List<HttpMapLocalRule>,httpUrlRewriteEnabled: null == httpUrlRewriteEnabled ? _self.httpUrlRewriteEnabled : httpUrlRewriteEnabled // ignore: cast_nullable_to_non_nullable
+as bool,httpUrlRewriteRules: null == httpUrlRewriteRules ? _self.httpUrlRewriteRules : httpUrlRewriteRules // ignore: cast_nullable_to_non_nullable
+as List<HttpUrlRewriteRule>,
   ));
 }
 /// Create a copy of NetworkProps
@@ -2006,10 +2008,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool systemProxy,  List<String> bypassDomain,  bool pacMode,  String pacScript,  bool bypassPrivateRoute,  bool appendSystemDns,  AuthenticationProps authentication,  bool httpMapLocalEnabled,  List<HttpMapLocalRule> httpMapLocalRules)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool systemProxy,  List<String> bypassDomain,  bool pacMode,  String pacScript,  bool bypassPrivateRoute,  bool appendSystemDns,  AuthenticationProps authentication,  bool httpMapLocalEnabled,  List<HttpMapLocalRule> httpMapLocalRules,  bool httpUrlRewriteEnabled,  List<HttpUrlRewriteRule> httpUrlRewriteRules)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NetworkProps() when $default != null:
-return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScript,_that.bypassPrivateRoute,_that.appendSystemDns,_that.authentication,_that.httpMapLocalEnabled,_that.httpMapLocalRules);case _:
+return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScript,_that.bypassPrivateRoute,_that.appendSystemDns,_that.authentication,_that.httpMapLocalEnabled,_that.httpMapLocalRules,_that.httpUrlRewriteEnabled,_that.httpUrlRewriteRules);case _:
   return orElse();
 
 }
@@ -2027,10 +2029,10 @@ return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScri
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool systemProxy,  List<String> bypassDomain,  bool pacMode,  String pacScript,  bool bypassPrivateRoute,  bool appendSystemDns,  AuthenticationProps authentication,  bool httpMapLocalEnabled,  List<HttpMapLocalRule> httpMapLocalRules)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool systemProxy,  List<String> bypassDomain,  bool pacMode,  String pacScript,  bool bypassPrivateRoute,  bool appendSystemDns,  AuthenticationProps authentication,  bool httpMapLocalEnabled,  List<HttpMapLocalRule> httpMapLocalRules,  bool httpUrlRewriteEnabled,  List<HttpUrlRewriteRule> httpUrlRewriteRules)  $default,) {final _that = this;
 switch (_that) {
 case _NetworkProps():
-return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScript,_that.bypassPrivateRoute,_that.appendSystemDns,_that.authentication,_that.httpMapLocalEnabled,_that.httpMapLocalRules);case _:
+return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScript,_that.bypassPrivateRoute,_that.appendSystemDns,_that.authentication,_that.httpMapLocalEnabled,_that.httpMapLocalRules,_that.httpUrlRewriteEnabled,_that.httpUrlRewriteRules);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2047,10 +2049,10 @@ return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScri
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool systemProxy,  List<String> bypassDomain,  bool pacMode,  String pacScript,  bool bypassPrivateRoute,  bool appendSystemDns,  AuthenticationProps authentication,  bool httpMapLocalEnabled,  List<HttpMapLocalRule> httpMapLocalRules)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool systemProxy,  List<String> bypassDomain,  bool pacMode,  String pacScript,  bool bypassPrivateRoute,  bool appendSystemDns,  AuthenticationProps authentication,  bool httpMapLocalEnabled,  List<HttpMapLocalRule> httpMapLocalRules,  bool httpUrlRewriteEnabled,  List<HttpUrlRewriteRule> httpUrlRewriteRules)?  $default,) {final _that = this;
 switch (_that) {
 case _NetworkProps() when $default != null:
-return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScript,_that.bypassPrivateRoute,_that.appendSystemDns,_that.authentication,_that.httpMapLocalEnabled,_that.httpMapLocalRules);case _:
+return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScript,_that.bypassPrivateRoute,_that.appendSystemDns,_that.authentication,_that.httpMapLocalEnabled,_that.httpMapLocalRules,_that.httpUrlRewriteEnabled,_that.httpUrlRewriteRules);case _:
   return null;
 
 }
@@ -2062,7 +2064,7 @@ return $default(_that.systemProxy,_that.bypassDomain,_that.pacMode,_that.pacScri
 @JsonSerializable()
 
 class _NetworkProps implements NetworkProps {
-  const _NetworkProps({this.systemProxy = true,  List<String> bypassDomain = defaultBypassDomain, this.pacMode = false, this.pacScript = defaultPacScript, this.bypassPrivateRoute = true, this.appendSystemDns = false, this.authentication = defaultAuthenticationProps, this.httpMapLocalEnabled = false,  List<HttpMapLocalRule> httpMapLocalRules = const []}): _bypassDomain = bypassDomain,_httpMapLocalRules = httpMapLocalRules;
+  const _NetworkProps({this.systemProxy = true,  List<String> bypassDomain = defaultBypassDomain, this.pacMode = false, this.pacScript = defaultPacScript, this.bypassPrivateRoute = true, this.appendSystemDns = false, this.authentication = defaultAuthenticationProps, this.httpMapLocalEnabled = false,  List<HttpMapLocalRule> httpMapLocalRules = const [], this.httpUrlRewriteEnabled = false,  List<HttpUrlRewriteRule> httpUrlRewriteRules = const []}): _bypassDomain = bypassDomain,_httpMapLocalRules = httpMapLocalRules,_httpUrlRewriteRules = httpUrlRewriteRules;
   factory _NetworkProps.fromJson(Map<String, dynamic> json) => _$NetworkPropsFromJson(json);
 
 @override@JsonKey() final  bool systemProxy;
@@ -2086,6 +2088,14 @@ class _NetworkProps implements NetworkProps {
   return EqualUnmodifiableListView(_httpMapLocalRules);
 }
 
+@override@JsonKey() final  bool httpUrlRewriteEnabled;
+ final  List<HttpUrlRewriteRule> _httpUrlRewriteRules;
+@override@JsonKey() List<HttpUrlRewriteRule> get httpUrlRewriteRules {
+  if (_httpUrlRewriteRules is EqualUnmodifiableListView) return _httpUrlRewriteRules;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_httpUrlRewriteRules);
+}
+
 
 /// Create a copy of NetworkProps
 /// with the given fields replaced by the non-null parameter values.
@@ -2100,18 +2110,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkProps&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.pacMode, pacMode) || other.pacMode == pacMode)&&(identical(other.pacScript, pacScript) || other.pacScript == pacScript)&&(identical(other.bypassPrivateRoute, bypassPrivateRoute) || other.bypassPrivateRoute == bypassPrivateRoute)&&(identical(other.appendSystemDns, appendSystemDns) || other.appendSystemDns == appendSystemDns)&&(identical(other.authentication, authentication) || other.authentication == authentication)&&(identical(other.httpMapLocalEnabled, httpMapLocalEnabled) || other.httpMapLocalEnabled == httpMapLocalEnabled)&&const DeepCollectionEquality().equals(other.httpMapLocalRules, _httpMapLocalRules));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkProps&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.pacMode, pacMode) || other.pacMode == pacMode)&&(identical(other.pacScript, pacScript) || other.pacScript == pacScript)&&(identical(other.bypassPrivateRoute, bypassPrivateRoute) || other.bypassPrivateRoute == bypassPrivateRoute)&&(identical(other.appendSystemDns, appendSystemDns) || other.appendSystemDns == appendSystemDns)&&(identical(other.authentication, authentication) || other.authentication == authentication)&&(identical(other.httpMapLocalEnabled, httpMapLocalEnabled) || other.httpMapLocalEnabled == httpMapLocalEnabled)&&const DeepCollectionEquality().equals(other.httpMapLocalRules, _httpMapLocalRules)&&(identical(other.httpUrlRewriteEnabled, httpUrlRewriteEnabled) || other.httpUrlRewriteEnabled == httpUrlRewriteEnabled)&&const DeepCollectionEquality().equals(other.httpUrlRewriteRules, _httpUrlRewriteRules));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,systemProxy,const DeepCollectionEquality().hash(_bypassDomain),pacMode,pacScript,bypassPrivateRoute,appendSystemDns,authentication,httpMapLocalEnabled,const DeepCollectionEquality().hash(_httpMapLocalRules));
+    return Object.hash(runtimeType,systemProxy,const DeepCollectionEquality().hash(_bypassDomain),pacMode,pacScript,bypassPrivateRoute,appendSystemDns,authentication,httpMapLocalEnabled,const DeepCollectionEquality().hash(_httpMapLocalRules),httpUrlRewriteEnabled,const DeepCollectionEquality().hash(_httpUrlRewriteRules));
 }
 
 @override
 String toString() {
-    return 'NetworkProps(systemProxy: $systemProxy, bypassDomain: $bypassDomain, pacMode: $pacMode, pacScript: $pacScript, bypassPrivateRoute: $bypassPrivateRoute, appendSystemDns: $appendSystemDns, authentication: $authentication, httpMapLocalEnabled: $httpMapLocalEnabled, httpMapLocalRules: $httpMapLocalRules)';
+    return 'NetworkProps(systemProxy: $systemProxy, bypassDomain: $bypassDomain, pacMode: $pacMode, pacScript: $pacScript, bypassPrivateRoute: $bypassPrivateRoute, appendSystemDns: $appendSystemDns, authentication: $authentication, httpMapLocalEnabled: $httpMapLocalEnabled, httpMapLocalRules: $httpMapLocalRules, httpUrlRewriteEnabled: $httpUrlRewriteEnabled, httpUrlRewriteRules: $httpUrlRewriteRules)';
 }
 
 
@@ -2122,7 +2132,7 @@ abstract mixin class _$NetworkPropsCopyWith<$Res> implements $NetworkPropsCopyWi
   factory _$NetworkPropsCopyWith(_NetworkProps value, $Res Function(_NetworkProps) _then) = __$NetworkPropsCopyWithImpl;
 @override @useResult
 $Res call({
- bool systemProxy, List<String> bypassDomain, bool pacMode, String pacScript, bool bypassPrivateRoute, bool appendSystemDns, AuthenticationProps authentication, bool httpMapLocalEnabled, List<HttpMapLocalRule> httpMapLocalRules
+ bool systemProxy, List<String> bypassDomain, bool pacMode, String pacScript, bool bypassPrivateRoute, bool appendSystemDns, AuthenticationProps authentication, bool httpMapLocalEnabled, List<HttpMapLocalRule> httpMapLocalRules, bool httpUrlRewriteEnabled, List<HttpUrlRewriteRule> httpUrlRewriteRules
 });
 
 
@@ -2139,7 +2149,7 @@ class __$NetworkPropsCopyWithImpl<$Res>
 
 /// Create a copy of NetworkProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? systemProxy = null,Object? bypassDomain = null,Object? pacMode = null,Object? pacScript = null,Object? bypassPrivateRoute = null,Object? appendSystemDns = null,Object? authentication = null,Object? httpMapLocalEnabled = null,Object? httpMapLocalRules = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? systemProxy = null,Object? bypassDomain = null,Object? pacMode = null,Object? pacScript = null,Object? bypassPrivateRoute = null,Object? appendSystemDns = null,Object? authentication = null,Object? httpMapLocalEnabled = null,Object? httpMapLocalRules = null,Object? httpUrlRewriteEnabled = null,Object? httpUrlRewriteRules = null,}) {
   return _then(_NetworkProps(
 systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,bypassDomain: null == bypassDomain ? _self._bypassDomain : bypassDomain // ignore: cast_nullable_to_non_nullable
@@ -2150,7 +2160,9 @@ as bool,appendSystemDns: null == appendSystemDns ? _self.appendSystemDns : appen
 as bool,authentication: null == authentication ? _self.authentication : authentication // ignore: cast_nullable_to_non_nullable
 as AuthenticationProps,httpMapLocalEnabled: null == httpMapLocalEnabled ? _self.httpMapLocalEnabled : httpMapLocalEnabled // ignore: cast_nullable_to_non_nullable
 as bool,httpMapLocalRules: null == httpMapLocalRules ? _self._httpMapLocalRules : httpMapLocalRules // ignore: cast_nullable_to_non_nullable
-as List<HttpMapLocalRule>,
+as List<HttpMapLocalRule>,httpUrlRewriteEnabled: null == httpUrlRewriteEnabled ? _self.httpUrlRewriteEnabled : httpUrlRewriteEnabled // ignore: cast_nullable_to_non_nullable
+as bool,httpUrlRewriteRules: null == httpUrlRewriteRules ? _self._httpUrlRewriteRules : httpUrlRewriteRules // ignore: cast_nullable_to_non_nullable
+as List<HttpUrlRewriteRule>,
   ));
 }
 

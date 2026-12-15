@@ -17,6 +17,12 @@ extension TrafficGrouping on TrafficDimension {
         return request.chains.lastOrNull ?? '';
       case TrafficDimension.process:
         return request.metadata.process;
+      case TrafficDimension.sourceIP:
+        // The Core serializes netip.Addr in canonical form.
+        return switch (request.metadata.sourceIP.trim()) {
+          '0.0.0.0' || '::' => '',
+          final ip => ip,
+        };
     }
   }
 }
@@ -44,7 +50,12 @@ extension TrafficValue on TrafficMetric {
   };
 }
 
-typedef TrafficKey = ({String host, String policy, String process});
+typedef TrafficKey = ({
+  String host,
+  String policy,
+  String process,
+  String sourceIP,
+});
 typedef DailyTraffic = Map<TrafficKey?, RequestTraffic>;
 typedef TrafficByDay = Map<int, DailyTraffic>;
 typedef TrafficBreakdown = ({String? key, TrafficTotals totals});
@@ -54,24 +65,27 @@ const historyKeyLimit = 255;
 const historyCursorLimit = 20000;
 
 TrafficKey? trafficKeyOf(TrackerInfo? request) {
-  if (request == null) return (host: '', policy: '', process: '');
+  if (request == null) return (host: '', policy: '', process: '', sourceIP: '');
   final host = TrafficDimension.host.keyOf(request);
   final policy = TrafficDimension.policy.keyOf(request);
   final process = TrafficDimension.process.keyOf(request);
+  final sourceIP = TrafficDimension.sourceIP.keyOf(request);
   if (host.length > historyKeyLimit ||
       policy.length > historyKeyLimit ||
-      process.length > historyKeyLimit) {
+      process.length > historyKeyLimit ||
+      sourceIP.length > historyKeyLimit) {
     return null;
   }
-  return (host: host, policy: policy, process: process);
+  return (host: host, policy: policy, process: process, sourceIP: sourceIP);
 }
 
 int trafficDate(DateTime date) =>
     date.year * 10000 + date.month * 100 + date.day;
 
-int previousMonthStart(DateTime now) => now.month == 1
-    ? (now.year - 1) * 10000 + 1201
-    : now.year * 10000 + (now.month - 1) * 100 + 1;
+({int start, int end}) trafficRetention(DateTime now) => (
+  start: trafficDate(DateTime.utc(now.year, now.month - 1)),
+  end: trafficDate(DateTime.utc(now.year, now.month + 1, 0)),
+);
 
 extension TrafficRange on TrafficPeriod {
   ({int start, int end}) range(DateTime now) {
@@ -81,7 +95,7 @@ extension TrafficRange on TrafficPeriod {
       TrafficPeriod.today => (start: today, end: today),
       TrafficPeriod.thisMonth => (start: first, end: today),
       TrafficPeriod.lastMonth => (
-        start: previousMonthStart(now),
+        start: trafficRetention(now).start,
         end: trafficDate(DateTime.utc(now.year, now.month, 0)),
       ),
     };

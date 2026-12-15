@@ -15,18 +15,57 @@ final trafficHistory = TrafficHistory(
 );
 
 final class _Cursor {
-  _Cursor(TrackerInfo? request, int upload, int download)
+  _Cursor(TrackerInfo? request, int upload, int download, DateTime received)
     : start = request?.start,
+      firstReceipt = received,
       upload = max(0, upload),
       download = max(0, download),
       key = trafficKeyOf(request);
 
   DateTime? start;
-  DateTime? firstReceipt;
+  final DateTime firstReceipt;
   TrafficKey? key;
   int upload;
   int download;
   bool closed = false;
+
+  DateTime get startedBy => start ?? firstReceipt;
+
+  void describe(TrackerInfo info) {
+    if (start == null) {
+      start = info.start;
+      key = trafficKeyOf(info);
+      return;
+    }
+    final known = key;
+    if (known == null) return;
+    final policy = info.ruleMatch == null
+        ? known.policy
+        : TrafficDimension.policy.keyOf(info);
+    final sourceIP = known.sourceIP.isEmpty
+        ? TrafficDimension.sourceIP.keyOf(info)
+        : known.sourceIP;
+    if (policy == known.policy && sourceIP == known.sourceIP) return;
+    key = policy.length > historyKeyLimit || sourceIP.length > historyKeyLimit
+        ? null
+        : (
+            host: known.host,
+            policy: policy,
+            process: known.process,
+            sourceIP: sourceIP,
+          );
+  }
+
+  RequestTraffic advance(int up, int down) {
+    // Each counter can arrive late independently of the other.
+    final delta = (
+      upload: max(up, upload) - upload,
+      download: max(down, download) - download,
+    );
+    upload += delta.upload;
+    download += delta.download;
+    return delta;
+  }
 }
 
 class TrafficHistory extends ChangeNotifier {
@@ -44,6 +83,7 @@ class TrafficHistory extends ChangeNotifier {
   final Future<File> Function()? _file;
   final DateTime Function() _now;
   final _cursors = <String, _Cursor>{};
+  final _named = <int, Set<TrafficKey>>{};
   TrafficByDay _pending = {};
   TrafficHistoryStorage? _storage;
   Future<void>? _tail;
@@ -54,12 +94,15 @@ class TrafficHistory extends ChangeNotifier {
   bool _loaded = false;
   bool _enabled = false;
   bool _available = true;
+  int _availabilityRevision = 0;
+  int _disabling = 0;
   bool _failed = false;
   bool _closed = false;
 
   bool get enabled => _enabled;
   bool get failed => _failed;
-  bool get _recording => _loaded && _enabled && _available && !_closed;
+  bool get _recording =>
+      _loaded && _enabled && _available && !_closed && _disabling == 0;
 
   @visibleForTesting
   int get cursorCount => _cursors.length;
@@ -67,13 +110,16 @@ class TrafficHistory extends ChangeNotifier {
   Future<T?> _queue<T>(Future<T> Function() action) {
     if (_closed) return Future.value();
     final operation = (_tail ?? Future<void>.value()).then<T?>((_) async {
+      final before = (_enabled, _failed);
       try {
         final value = await action();
-        _setFailed(false);
+        _failed = false;
         return value;
       } catch (_) {
-        _setFailed(true);
+        _failed = true;
         return null;
+      } finally {
+        if (before != (_enabled, _failed)) notifyListeners();
       }
     });
     late final Future<void> tail;
@@ -84,43 +130,58 @@ class TrafficHistory extends ChangeNotifier {
     return operation;
   }
 
-  void _setFailed(bool value) {
-    if (_failed == value) return;
-    _failed = value;
-    notifyListeners();
-  }
-
-  Future<void> start() => _queue<void>(_load);
+  Future<void> start() => _loaded ? Future.value() : _queue<void>(_load);
 
   Future<void> _load() async {
     if (_loaded) return;
-    if (_storage == null) {
-      final file = await _file!();
-      if (await file.exists()) _storage = TrafficHistoryStorage.file(file);
-    }
-    final db = _storage;
+    final db = _storage ??= await TrafficHistoryStorage.existing(
+      await _file!(),
+    );
     if (db != null) {
-      final active = await db.isEnabled();
-      await db.prune(_now());
-      _enabled = active;
-      _scheduleExpiry();
+      try {
+        final active = await db.isEnabled();
+        final now = _now();
+        await db.prune(now);
+        if (active) await _restoreGroups(db, trafficDate(now));
+        _enabled = active;
+        _scheduleExpiry();
+      } catch (_) {
+        // Drift remembers a failed migration on the connection.
+        if (_file != null) await _closeFile();
+        rethrow;
+      }
     }
     _loaded = true;
     _resetBaselines();
   }
 
+  Future<void> _restoreGroups(TrafficHistoryStorage db, int day) async {
+    if (_named.containsKey(day)) return;
+    final known = await db.namedGroups(day);
+    _named[day] = known;
+  }
+
+  Duration get untilTomorrow => _untilMidnight();
+
+  Duration _untilMidnight({bool nextMonth = false}) {
+    final now = _now();
+    final midnight = now.isUtc ? DateTime.utc : DateTime.new;
+    final next = nextMonth
+        ? midnight(now.year, now.month + 1)
+        : midnight(now.year, now.month, now.day + 1);
+    return next.difference(now);
+  }
+
   void _scheduleExpiry() {
     _expiry?.cancel();
     if (_closed || _storage == null) return;
-    final now = _now();
-    final next = now.isUtc
-        ? DateTime.utc(now.year, now.month + 1)
-        : DateTime(now.year, now.month + 1);
-    _expiry = Timer(next.difference(now), () {
+    _expiry = Timer(_untilMidnight(nextMonth: true), () {
       unawaited(
         _queue<void>(() async {
           _scheduleExpiry();
-          await _storage?.prune(_now());
+          final now = _now();
+          _expire(now);
+          await _storage?.prune(now);
         }),
       );
     });
@@ -133,8 +194,9 @@ class TrafficHistory extends ChangeNotifier {
   }
 
   void setAvailable(bool available) {
-    if (available == _available) return;
+    if (_closed || available == _available) return;
     _available = available;
+    _availabilityRevision++;
     _resetBaselines();
     if (!available) unawaited(flush());
   }
@@ -142,29 +204,61 @@ class TrafficHistory extends ChangeNotifier {
   Future<void> setEnabled(
     bool value, {
     Iterable<TrackerInfo> baseline = const [],
-  }) => _queue<void>(() async {
-    await _load();
-    if (_enabled == value) return;
-    final db = _storage ??= TrafficHistoryStorage.file(await _file!());
-    await db.setEnabled(value);
-    _enabled = value;
-    _resetBaselines();
-    _scheduleExpiry();
-    if (value && _available) {
-      for (final info in baseline) {
-        if (info.isActive && info.id.isNotEmpty && info.id.length <= 128) {
-          _remember(info.id, _Cursor(info, info.upload, info.download));
+  }) {
+    if (_closed) return Future.value();
+    final revision = _availabilityRevision;
+    if (!value) _disabling++;
+    return _queue<void>(() async {
+      try {
+        await _load();
+        if (_enabled == value) return;
+        await _saveSetting(value);
+        _enabled = value;
+        _resetBaselines();
+        _scheduleExpiry();
+        if (!value) {
+          await _drain();
+          _named.clear();
+        } else if (_available && revision == _availabilityRevision) {
+          for (final info in baseline) {
+            if (info.isActive && _validId(info.id)) {
+              _remember(
+                info.id,
+                _Cursor(info, info.upload, info.download, _since!),
+              );
+            }
+          }
+        }
+      } finally {
+        if (!value) {
+          _disabling--;
+          if (_enabled) _resetBaselines();
         }
       }
-    } else {
-      await _drain();
+    });
+  }
+
+  Future<void> _saveSetting(bool value) async {
+    final creating = _storage == null;
+    try {
+      final db = _storage ??= TrafficHistoryStorage.file(await _file!());
+      if (value) await _restoreGroups(db, trafficDate(_now()));
+      await db.setEnabled(value);
+    } catch (_) {
+      if (creating) {
+        await _closeFile();
+        _loaded = false;
+      }
+      rethrow;
     }
-  });
+  }
+
+  static bool _validId(String id) => id.isNotEmpty && id.length <= 128;
 
   void _remember(String id, _Cursor cursor) {
     if (_cursors.length >= historyCursorLimit && !_cursors.containsKey(id)) {
       final retired = _cursors.remove(_cursors.keys.first)!;
-      final start = retired.start ?? retired.firstReceipt!;
+      final start = retired.startedBy;
       if ((retired.upload > 0 || retired.download > 0) &&
           (_evictedThrough == null || start.isAfter(_evictedThrough!))) {
         _evictedThrough = start;
@@ -181,24 +275,16 @@ class TrafficHistory extends ChangeNotifier {
       (_evictedThrough == null || start.isAfter(_evictedThrough!));
 
   void opened(TrackerInfo request) {
-    if (!_recording || request.id.isEmpty || request.id.length > 128) return;
-    final old = _cursors[request.id];
-    if (old != null) {
-      if (old.start == null) {
-        old.start = request.start;
-        old.key = trafficKeyOf(request);
-        return;
-      }
-      if (!request.start.isAfter(old.start!)) return;
-      _cursors.remove(request.id);
-    }
-    final cursor = _Cursor(request, request.upload, request.download)
-      ..closed = !request.isActive;
-    if (_fresh(request.start)) {
-      _add(trafficDate(_now()), cursor.key, request.upload, request.download);
-      _scheduleFlush();
-    }
-    _remember(request.id, cursor);
+    if (!_recording || !_validId(request.id)) return;
+    final now = _now();
+    _observe(
+      request.id,
+      (upload: request.upload, download: request.download),
+      now,
+      trafficDate(now),
+      opening: request,
+    );
+    _scheduleFlush();
   }
 
   void changed(
@@ -209,34 +295,48 @@ class TrafficHistory extends ChangeNotifier {
     final now = _now();
     final day = trafficDate(now);
     for (final MapEntry(key: id, value: sample) in changes.entries) {
-      if (id.isEmpty || id.length > 128) continue;
-      final cursor = _cursors.remove(id);
-      if (cursor == null) {
-        final first = _Cursor(lookup?.call(id), sample.upload, sample.download);
-        if (first.start == null) first.firstReceipt = now;
-        if (_fresh(first.start)) {
-          _add(day, first.key, first.upload, first.download);
-        }
-        _remember(id, first);
-        continue;
-      }
-      _cursors[id] = cursor;
-      if (cursor.closed) continue;
-      if (cursor.start == null && lookup != null) {
-        final info = lookup(id);
-        if (info != null) {
-          cursor.start = info.start;
-          cursor.key = trafficKeyOf(info);
-        }
-      }
-      // Within one connection a lower cumulative reading can be an old report.
-      final up = max(sample.upload, cursor.upload);
-      final down = max(sample.download, cursor.download);
-      _add(day, cursor.key, up - cursor.upload, down - cursor.download);
-      cursor.upload = up;
-      cursor.download = down;
+      if (!_validId(id)) continue;
+      _observe(id, sample, now, day, lookup: lookup);
     }
     _scheduleFlush();
+  }
+
+  void _observe(
+    String id,
+    RequestTraffic sample,
+    DateTime now,
+    int day, {
+    TrackerInfo? opening,
+    TrackerInfo? Function(String id)? lookup,
+  }) {
+    final cursor = _cursors.remove(id);
+    final needsInfo =
+        cursor == null ||
+        cursor.start == null ||
+        cursor.closed ||
+        sample.upload < cursor.upload ||
+        sample.download < cursor.download;
+    final info = opening ?? (needsInfo ? lookup?.call(id) : null);
+    if (cursor == null ||
+        info != null && info.start.isAfter(cursor.startedBy)) {
+      final first = _Cursor(info, sample.upload, sample.download, now)
+        ..closed = opening != null && !opening.isActive;
+      if (_fresh(first.start)) {
+        _add(day, first.key, first.upload, first.download);
+      }
+      _remember(id, first);
+      return;
+    }
+    _cursors[id] = cursor;
+    if (cursor.closed) return;
+    if (info != null) {
+      final start = cursor.start;
+      if (start != null && info.start.isBefore(start)) return;
+      cursor.describe(info);
+      if (opening != null) cursor.closed = !opening.isActive;
+    }
+    final delta = cursor.advance(sample.upload, sample.download);
+    _add(day, cursor.key, delta.upload, delta.download);
   }
 
   void closed(Iterable<String> ids) {
@@ -246,29 +346,36 @@ class TrafficHistory extends ChangeNotifier {
     }
   }
 
+  void _expire(DateTime now) {
+    final (:start, :end) = trafficRetention(now);
+    _pending.removeWhere((day, _) => day < start || day > end);
+    _named.removeWhere((day, _) => day < start || day > end);
+  }
+
   void _add(int day, TrafficKey? key, int upload, int download) {
     if (upload <= 0 && download <= 0) return;
     if (_pending.isNotEmpty && !_pending.containsKey(day)) {
-      final now = _now();
-      final floor = previousMonthStart(now);
-      final today = trafficDate(now);
-      _pending.removeWhere((day, _) => day < floor || day > today);
+      _expire(_now());
     }
     final groups = _pending[day] ??= {};
-    final named = groups.length - (groups.containsKey(null) ? 1 : 0);
-    if (named >= historyGroupLimit && !groups.containsKey(key)) {
-      key = null;
+    if (key != null) {
+      final names = _named[day] ??= groups.keys.nonNulls.toSet();
+      if (names.length < historyGroupLimit) {
+        names.add(key);
+      } else if (!names.contains(key)) {
+        key = null;
+      }
     }
     final old = groups[key];
     groups[key] = (
-      upload: (old?.upload ?? 0) + max(upload, 0),
-      download: (old?.download ?? 0) + max(download, 0),
+      upload: (old?.upload ?? 0) + upload,
+      download: (old?.download ?? 0) + download,
     );
   }
 
-  void _scheduleFlush() {
-    if (_pending.isEmpty || _closed || !_enabled) return;
-    _flushTimer ??= Timer(Duration(seconds: _failed ? 60 : 15), () {
+  void _scheduleFlush({bool retry = false}) {
+    if (_pending.isEmpty || _closed) return;
+    _flushTimer ??= Timer(Duration(seconds: retry ? 60 : 15), () {
       _flushTimer = null;
       unawaited(flush());
     });
@@ -287,19 +394,31 @@ class TrafficHistory extends ChangeNotifier {
     final changes = _pending;
     _pending = {};
     try {
-      await _storage!.append(changes, _now());
+      if (!_loaded) await _load();
+      final db = _storage;
+      if (db == null) {
+        _loaded = false;
+        throw const FileSystemException('Traffic history is unavailable');
+      }
+      await db.append(changes, _now());
     } catch (_) {
-      final now = _now();
-      final floor = previousMonthStart(now);
-      for (final MapEntry(key: day, value: groups) in changes.entries) {
-        if (day < floor || day > trafficDate(now)) continue;
+      final received = _pending;
+      _pending = changes;
+      for (final MapEntry(key: day, value: groups) in received.entries) {
+        if (!_pending.containsKey(day)) {
+          _pending[day] = groups;
+          continue;
+        }
         for (final MapEntry(:key, :value) in groups.entries) {
           _add(day, key, value.upload, value.download);
         }
       }
-      _scheduleFlush();
+      _expire(_now());
+      _scheduleFlush(retry: true);
       rethrow;
     }
+    final day = trafficDate(_now());
+    _named.removeWhere((key, _) => key != day && !_pending.containsKey(key));
   }
 
   Future<TrafficReport?> read({
@@ -324,48 +443,50 @@ class TrafficHistory extends ChangeNotifier {
   });
 
   Future<void> clear() => _queue<void>(() async {
-    _discard();
-    final wasEnabled = _enabled;
-    _loaded = false;
-    _enabled = false;
-    if (_file == null) {
-      await _storage!.clear();
-    } else {
-      await _eraseFile();
-      if (wasEnabled) {
-        _storage = TrafficHistoryStorage.file(await _file());
-        await _storage!.setEnabled(true);
-      }
+    _stop();
+    final file = _file;
+    if (file != null) {
+      await _closeFile();
+      _storage = await TrafficHistoryStorage.existing(await file());
     }
-    _enabled = wasEnabled;
-    _loaded = true;
-    _scheduleExpiry();
+    try {
+      await _storage?.clear();
+    } catch (error) {
+      if (file == null || !TrafficHistoryStorage.isDamaged(error)) {
+        await _load();
+        _scheduleFlush();
+        rethrow;
+      }
+      await _eraseFile();
+    }
+    _pending.clear();
+    _named.clear();
+    await _load();
   });
 
-  void _discard() {
+  void _stop() {
     _flushTimer?.cancel();
     _flushTimer = null;
     _expiry?.cancel();
     _expiry = null;
-    _pending.clear();
+    _loaded = false;
+    _enabled = false;
+    _availabilityRevision++;
     _resetBaselines();
   }
 
-  Future<void> _eraseFile() async {
+  Future<void> _closeFile() async {
     try {
       await _storage?.close();
     } catch (_) {
       // An unreadable database can fail to close and still needs removing.
     }
     _storage = null;
-    final file = await _file!();
-    for (final suffix in ['-journal', '-wal', '-shm', '']) {
-      try {
-        await File('${file.path}$suffix').delete();
-      } on PathNotFoundException {
-        continue;
-      }
-    }
+  }
+
+  Future<void> _eraseFile() async {
+    await _closeFile();
+    await TrafficHistoryStorage.erase(await _file!());
   }
 
   Future<void> close({bool erase = false}) async {
@@ -374,13 +495,14 @@ class TrafficHistory extends ChangeNotifier {
     try {
       if (!erase) await _drain();
     } finally {
-      _discard();
+      _stop();
+      _pending.clear();
+      _named.clear();
       if (erase && _file != null) {
         await _eraseFile();
       } else {
         await _storage?.close();
       }
-      _enabled = false;
     }
   }
 }

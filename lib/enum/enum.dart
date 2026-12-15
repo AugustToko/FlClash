@@ -179,7 +179,7 @@ extension RecordToneExt on RecordTone {
 
 enum TrafficUnit { B, KB, MB, GB, TB }
 
-enum TrafficDimension { host, policy, process }
+enum TrafficDimension { host, policy, process, sourceIP }
 
 enum TrafficMetric { total, download, upload, connections }
 
@@ -848,6 +848,8 @@ enum ProviderKind { proxy, rule }
 enum RuleProviderBehavior { domain, ipcidr, classical }
 
 enum RuleProviderFormat { yaml, text, mrs }
+
+enum SurgeRuleSetType { ruleSet, domainSet }
 
 enum RestoreStrategy { compatible, override }
 

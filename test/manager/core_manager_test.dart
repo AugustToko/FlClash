@@ -301,7 +301,12 @@ void main() {
           data: {
             'id': 'a',
             'start': '2026-11-21T08:00:00Z',
-            'metadata': {'network': 'tcp', 'host': 'observed.test'},
+            'metadata': {
+              'network': 'tcp',
+              'host': 'observed.test',
+              'sourceIP': '2001:db8::7',
+              'sourcePort': '30303',
+            },
             'chains': ['Proxy'],
             'rule': 'Match',
             'rulePayload': '',
@@ -326,6 +331,9 @@ void main() {
       await tester.pump();
       expect(container.read(requestsProvider)['a']!.isActive, isFalse);
       expect((await history.read())!.totals.total, 60);
+      final sources = await history.read(dimension: TrafficDimension.sourceIP);
+      expect(sources!.groups.single.key, '2001:db8::7');
+      expect(sources.groups.single.totals.total, 60);
       container.read(coreStatusProvider.notifier).value =
           CoreStatus.disconnected;
       expect(history.cursorCount, 0);

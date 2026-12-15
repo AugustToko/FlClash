@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/surge_profile.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/pages/scan.dart';
 import 'package:fl_clash/plugins/app.dart';
@@ -82,6 +83,21 @@ class AddProfileMenu extends ConsumerWidget {
     }
   }
 
+  Future<void> _toManagedSurge(BuildContext context, WidgetRef ref) async {
+    final strings = context.appLocalizations;
+    final result = await showNamedUrlForm(
+      context,
+      title: strings.surgeSubscription,
+      urlValidator: (value) => isSurgeProfileUrl(value?.trim() ?? '')
+          ? null
+          : strings.profileUrlInvalidValidationDesc,
+    );
+    if (result == null || !context.mounted) return;
+    await ref
+        .read(profilesActionProvider.notifier)
+        .addManagedSurge(result.url, label: result.label);
+  }
+
   Future<void> _toSendFromPhone(WidgetRef ref) async {
     final profilesAction = ref.read(profilesActionProvider.notifier);
     if (!(await app?.requestLocalNetworkPermission() ?? true)) {
@@ -145,6 +161,11 @@ class AddProfileMenu extends ConsumerWidget {
             glyph: AppGlyphs.cloudDownload,
             label: appLocalizations.link,
             onPressed: () => _toAdd(context, ref),
+          ),
+          PopupMenuItem(
+            glyph: AppGlyphs.link,
+            label: appLocalizations.surgeSubscription,
+            onPressed: () => _toManagedSurge(context, ref),
           ),
           if (system.isTV)
             PopupMenuItem(

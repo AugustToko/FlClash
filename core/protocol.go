@@ -193,9 +193,10 @@ type CoreOptions struct {
 	SkipCertVerify bool   `json:"skip-cert-verify"`
 	// In milliseconds, for every delay test whose config names no timeout; zero
 	// keeps the timeout in force.
-	DelayTestTimeout int64              `json:"delay-test-timeout"`
-	MITMCapture      bool               `json:"mitm-capture"`
-	HTTPMapLocal     []HTTPMapLocalRule `json:"http-map-local,omitempty"`
+	DelayTestTimeout int64                `json:"delay-test-timeout"`
+	MITMCapture      bool                 `json:"mitm-capture"`
+	HTTPMapLocal     []HTTPMapLocalRule   `json:"http-map-local,omitempty"`
+	HTTPURLRewrite   []HTTPURLRewriteRule `json:"http-url-rewrite,omitempty"`
 }
 
 type SetupBase struct {
